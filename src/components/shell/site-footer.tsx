@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/brand-logo";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
 import { Link } from "@/i18n/navigation";
-import { getContactDetails, getCopyrightYear, getKhmerTranslationStatus, getNavItems, getSocialLinks } from "@/lib/data";
+import { getContactDetails, getCopyrightYear, getKhmerTranslationStatus, getNavItems, getSocialLinks, getTelegramLink } from "@/lib/data";
 import { showKhmerDraftNotice } from "@/lib/khmer-status";
 
 /** Dark like the page, but one step deeper with a hairline on top (.site-footer in globals.css). */
@@ -17,13 +17,25 @@ export async function SiteFooter() {
   const navItems = getNavItems();
   const contacts = getContactDetails();
   const socials = getSocialLinks();
+  const telegram = getTelegramLink();
+  // "Chat on Telegram", opening in a new tab (Contact column and Follow list).
+  const telegramLink = telegram && (
+    <a href={telegram} rel="noopener noreferrer" target="_blank" className="hover:underline" lang={f("telegramChat")}>
+      {t("telegramChat")}
+      {" "}
+      <span className="sr-only" lang={lang("a11y.newTab")}>
+        {tNewTab("newTab")}
+      </span>
+    </a>
+  );
 
   return (
     <footer id="site-footer" data-surface="dark" className="site-footer relative overflow-hidden">
       <div className="container-page pt-20 pb-10 md:pt-28">
-        {/* Light logo: the footer is always dark. */}
+        {/* The full logo with its tagline, white version (the footer is always dark). Tall enough
+            for the tagline to stay legible: 144px on phones, 176px from 1024px. */}
         <Link href="/" aria-label={tHeader("logo")} lang={lang("header.logo")} className="inline-block rounded-md focus-visible:outline-2 focus-visible:outline-offset-4">
-          <BrandLogo variant="light" className="h-14 sm:h-16 lg:h-20" />
+          <BrandLogo variant="footer" className="h-36 lg:h-44" />
         </Link>
         <p className="display-xl mt-12 max-w-[14ch] text-balance md:mt-16" lang={f("campaign")}>
           {t("campaign")}
@@ -62,9 +74,13 @@ export async function SiteFooter() {
                   <dt className="body-sm font-semibold" lang={f(c.key)}>
                     {t(c.key)}
                   </dt>
-                  <dd className="body-sm text-muted-foreground" lang={c.value ? undefined : f("placeholder")}>
-                    {c.value ?? t("placeholder")}
-                  </dd>
+                  {c.key === "telegram" && telegramLink ? (
+                    <dd className="body-sm flex min-h-11 items-center">{telegramLink}</dd>
+                  ) : (
+                    <dd className="body-sm text-muted-foreground" lang={c.value ? undefined : f("placeholder")}>
+                      {c.value ?? t("placeholder")}
+                    </dd>
+                  )}
                 </div>
               ))}
             </dl>
@@ -77,7 +93,9 @@ export async function SiteFooter() {
             <ul className="mt-4 space-y-1">
               {socials.map((s) => (
                 <li key={s.id} className="body flex min-h-11 items-center gap-2">
-                  {s.href ? (
+                  {s.id === "telegram" && telegramLink ? (
+                    telegramLink
+                  ) : s.href ? (
                     <a href={s.href} rel="noopener noreferrer" target="_blank" className="hover:underline">
                       {s.name}
                       {" "}

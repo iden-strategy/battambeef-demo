@@ -1,7 +1,7 @@
 // Beef Knowledge page (/business/knowledge): quick links, cooking methods, storage, recipes and FAQ.
 // Wording lives in messages (beefKnowledge.*). Recipes reference cuts by id (cuts.ts).
 // Storage: general food-safety basics only. Nothing here states shelf life or handling of
-// BattamBeef products (TODO-VERIFY).
+// Best Beef products (TODO-VERIFY).
 
 import type { CookingMethod } from "@/lib/data/cuts";
 
@@ -32,7 +32,7 @@ export const STORAGE_CARDS: { id: StorageId; icon: KnowledgeIcon }[] = [
 ];
 
 /** Shown under the storage cards until product-specific guidance is confirmed. */
-export const STORAGE_VERIFY = "TODO-VERIFY: storage times and packaging for BattamBeef products.";
+export const STORAGE_VERIFY = "TODO-VERIFY: storage times and packaging for Best Beef products.";
 
 export type RecipeId = "lok-lak" | "pan-seared-ribeye" | "brisket-soup" | "pepper-stir-fry";
 
@@ -97,11 +97,11 @@ export const FEATURED_RECIPE_IDS: RecipeId[] = ["lok-lak", "pan-seared-ribeye", 
 
 export type FaqId = "origin" | "chilling" | "homeCooks" | "delivery" | "customCuts" | "storage";
 
-/** verify: answers that are placeholders until confirmed (their copy says "Details being confirmed"). */
+/** verify: answers that rest on something not yet confirmed (internal; never displayed). */
 export const FAQ: { id: FaqId; verify: string | null }[] = [
   { id: "origin", verify: null },
   { id: "chilling", verify: null },
-  { id: "homeCooks", verify: "TODO-VERIFY: whether and how home cooks can buy." },
+  { id: "homeCooks", verify: "TODO-VERIFY: home orders. Confirmed (owner's change list, K3 / G10): orders go through Telegram, minimum 10 kg per cut. Nothing about home delivery." },
   { id: "delivery", verify: "TODO-VERIFY: delivery areas, schedules and cold-chain (not confirmed)." },
   { id: "customCuts", verify: "TODO-VERIFY: which custom cuts can be offered." },
   { id: "storage", verify: null },

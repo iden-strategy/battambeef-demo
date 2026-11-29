@@ -76,8 +76,8 @@ export async function FeaturedCuts() {
           <FeaturedCutCard
             key={cut.id}
             cut={cut}
-            code={cut.code ? t("code", { code: cut.code }) : t("noCode")}
-            codeLang={k(cut.code ? "code" : "noCode")}
+            code={t("code", { code: cut.code })}
+            codeLang={k("code")}
             methodsLabel={t("methods")}
             methodsLang={k("methods")}
             methods={cut.methods.map((m) => ({ id: m, label: tm(m), lang: lang(`cutOptions.methods.${m}`) }))}
@@ -89,13 +89,6 @@ export async function FeaturedCuts() {
           />
         ))}
       </DragCarousel>
-      {cuts.some((c) => c.image) && (
-        <div className="container-page">
-          <p data-illustration-note="" className="label mt-6 text-muted-foreground" lang={k("illustrationNote")}>
-            {t("illustrationNote")}
-          </p>
-        </div>
-      )}
     </section>
   );
 }

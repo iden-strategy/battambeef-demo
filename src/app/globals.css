@@ -2,6 +2,155 @@
 @import "tw-animate-css";
 @import "./shadcn-tailwind.css";
 
+/* Fallback for Montserrat while it loads (src/lib/fonts.ts). Arial resized per weight band so the
+   fallback text is as wide and as tall as Montserrat: size-adjust matches the width, the
+   overrides are Montserrat's metrics (ascender 96.8%, descender 25.1%, no line gap) divided by
+   size-adjust. Numbers were measured in the browser against the site's own strings: heavier
+   weights are relatively wider than the regular weight, uppercase text is narrower than mixed
+   case, and Montserrat's tabular digits are much wider than Arial's, so one number cannot fit
+   all. "Arial Bold" is named explicitly because on Windows weights 800-900 of "Arial" resolve to
+   Arial Black.
+   The bands 600-699, 700-799, 800 and 900 are each followed by a digits-only face (unicode-range)
+   with the IDENTICAL font-weight range (the 100-599 band has none): faces only combine when their
+   weight descriptors are equal, so a digits face with a different range would take over weight
+   matching and drop the letters to a default font. Weights 801-899 have no face of their own and
+   snap to 800 or 900. How the numbers were measured, and how to re-measure: kit/font-fallback-measure.md */
+@font-face {
+  font-family: "Montserrat Tuned";
+  src: local("Arial");
+  font-weight: 100 599;
+  size-adjust: 112.83%;
+  ascent-override: 85.79%;
+  descent-override: 22.25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Montserrat Tuned";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 600 699;
+  size-adjust: 105%;
+  ascent-override: 92.19%;
+  descent-override: 23.90%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Montserrat Tuned";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 600 699;
+  unicode-range: U+0030-0039;
+  size-adjust: 122%;
+  ascent-override: 79.34%;
+  descent-override: 20.57%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Montserrat Tuned";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 700 799;
+  size-adjust: 109.3%;
+  ascent-override: 88.56%;
+  descent-override: 22.96%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Montserrat Tuned";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 700 799;
+  unicode-range: U+0030-0039;
+  size-adjust: 123%;
+  ascent-override: 78.70%;
+  descent-override: 20.41%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Montserrat Tuned";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 800;
+  size-adjust: 113.5%;
+  ascent-override: 85.29%;
+  descent-override: 22.11%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Montserrat Tuned";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 800;
+  unicode-range: U+0030-0039;
+  size-adjust: 124%;
+  ascent-override: 78.06%;
+  descent-override: 20.24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Montserrat Tuned";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 900;
+  size-adjust: 109%;
+  ascent-override: 88.81%;
+  descent-override: 23.03%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Montserrat Tuned";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 900;
+  unicode-range: U+0030-0039;
+  size-adjust: 125%;
+  ascent-override: 77.44%;
+  descent-override: 20.08%;
+  line-gap-override: 0%;
+}
+
+/* Noto Sans Khmer, self-hosted (public/fonts, licence in OFL.txt there). Same three files next/font
+   used to download: khmer (the only one preloaded, and only on /km pages), latin-ext and latin
+   (fetched on demand when Latin glyphs are set in Noto). Variable font, weights 100-900.
+   Family name "Noto Sans Khmer Web": a name no installed font has. When the file arrives too late
+   for font-display optional, the text must not flip to a locally installed Noto Sans Khmer
+   (different metrics, the paragraph re-wraps).
+   font-display optional: the font is never swapped in after first paint, so it cannot shift the
+   layout. If it is not ready within about 100 ms (a first visit on a slow connection) that page
+   keeps the system Khmer font; the Khmer preload makes this rare, and later pages use the cache.
+   "Noto Sans Khmer Fallback" is the Arial-based Latin fallback with the metrics next/font
+   computed for it (Khmer glyphs themselves come from the system). */
+@font-face {
+  font-family: "Noto Sans Khmer Web";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 100%;
+  font-display: optional;
+  src: url("/fonts/NotoSansKhmer-khmer.woff2") format("woff2");
+  unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: "Noto Sans Khmer Web";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 100%;
+  font-display: optional;
+  src: url("/fonts/NotoSansKhmer-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Noto Sans Khmer Web";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 100%;
+  font-display: optional;
+  src: url("/fonts/NotoSansKhmer-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Noto Sans Khmer Fallback";
+  src: local("Arial");
+  ascent-override: 100.54%;
+  descent-override: 27.56%;
+  line-gap-override: 0%;
+  size-adjust: 106.33%;
+}
+:root {
+  --font-noto-khmer: "Noto Sans Khmer Web", "Noto Sans Khmer Fallback";
+}
+
 /* ------------------------------------------------------------------ */
 /* Theme: static brand values + breakpoints                            */
 /* ------------------------------------------------------------------ */
@@ -77,8 +226,9 @@
   --steel: #b9bec2;
   /* The one exception to "crimson never on charcoal" (CLAUDE.md section 6): a lighter signature red
      for large display text on the dark base, at least 3:1 against the rendered background. Used
-     only for the hero title's full stop (measured behind it, charcoal + glow: 3.16:1 at worst, at
-     768px portrait; 3.3:1 at 390px, 3.9:1 at 1440px). */
+     only for the hero title's full stop (measured on the worst pixel behind it, charcoal + glow,
+     with the "Best Beef." layout of 2026-11-28: 3.30:1 at 768px portrait, 3.40:1 at 390px (en and
+     km), 3.50:1 at 1440px). */
   --brand-red-on-dark: #e85a50;
 
   /* Extra tokens from CLAUDE.md section 6 */
@@ -218,6 +368,42 @@
   }
 }
 
+/* Slow-navigation progress bar (nav-progress.tsx). Above the header (z-50) and the skip link (z-60),
+   below dialogs (z-80). Never takes clicks. Crimson on its own is faint on charcoal (1.4:1), so the
+   bar has a thin white hairline and a kraft leading edge; on light and kraft surfaces the crimson
+   carries it. Animates transform only: eases out towards 85% and waits for the page. Reduced
+   motion: a still, full-width bar. */
+.nav-progress {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  z-index: 70;
+  height: 4px;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--white) 55%, transparent);
+  overflow: hidden;
+}
+.nav-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-brand-crimson) 70%, var(--color-brand-kraft));
+  transform-origin: left center;
+  animation: nav-progress-grow 8s cubic-bezier(0.1, 0.6, 0.2, 1) forwards;
+}
+@keyframes nav-progress-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress-bar {
+    animation: none;
+  }
+}
+
 /* Scrolled over dark content: translucent charcoal with a hairline. */
 .site-header:is([data-theme="dark"], [data-theme="auto"])[data-scrolled="true"] {
   background-color: color-mix(in srgb, var(--charcoal) 86%, transparent);
@@ -246,6 +432,28 @@ body:has(#main-content > div > :is([data-surface="light"], [data-surface="kraft"
   background-color: var(--white);
   color: var(--charcoal);
   border-bottom-color: color-mix(in srgb, var(--steel) 55%, transparent);
+}
+
+/* Header logo (brand-logo.tsx): the white-"Best" version over dark surfaces, the charcoal-"Best"
+   version over light and kraft ones. A 200ms cross-fade, in step with the header's colours; the
+   same three cases as above (dark/auto, light, auto on a page that opens light). */
+.brand-logo-img {
+  transition: opacity 0.2s cubic-bezier(0, 0, 0.2, 1);
+}
+
+.site-header [data-logo="on-light"],
+.site-header[data-theme="light"] [data-logo="on-dark"],
+body:has(#main-content > div > :is([data-surface="light"], [data-surface="kraft"]):first-child)
+  .site-header[data-theme="auto"]
+  [data-logo="on-dark"] {
+  opacity: 0;
+}
+
+.site-header[data-theme="light"] [data-logo="on-light"],
+body:has(#main-content > div > :is([data-surface="light"], [data-surface="kraft"]):first-child)
+  .site-header[data-theme="auto"]
+  [data-logo="on-light"] {
+  opacity: 1;
 }
 
 /* Home hero load sequence: the header fades down into place (0.2s delay). First page load only:
@@ -424,6 +632,12 @@ html.app-stalled:not(.motion-ready) :is(
     html {
       scroll-padding-bottom: calc(var(--bottom-bar-h) + env(safe-area-inset-bottom) + 1rem);
     }
+
+    /* A field that is already on screen, but under the bar, is not scrolled by the page padding alone:
+       the field's own margin makes Tab bring it above the bar too. */
+    :where(input, select, textarea, button, [role="radio"], [role="checkbox"]) {
+      scroll-margin-bottom: calc(var(--bottom-bar-h) + env(safe-area-inset-bottom) + 1rem);
+    }
   }
 
   body {
@@ -552,6 +766,131 @@ html.app-stalled:not(.motion-ready) :is(
 
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Wholesale prices, quantity first (owner's change list, G9 / C4). The quantity options are the
+     headline: a segmented choice of native radios (TierPrice), larger than the price line under it.
+     Narrow blocks (2-column phone cards): 10 kg | 20 kg on one row, "Above 20 kg" across the next.
+     From 16rem: three equal segments on one row; a long label wraps inside its segment and the
+     row's segments stay the same height. Every segment is at least 44px tall (touch target). */
+  .tier-segments {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+
+  .tier-segments > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  @container tiers (min-width: 16rem) {
+    .tier-segments {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .tier-segments > :last-child:nth-child(odd) {
+      grid-column: auto;
+    }
+  }
+
+  .tier-segment {
+    --fs: 1.125rem;
+    display: flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 0.375rem 0.5rem;
+    color: var(--foreground);
+    font-family: var(--font-display);
+    font-size: var(--fs);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    text-align: center;
+    text-wrap: balance;
+    user-select: none;
+    transition:
+      background-color 150ms,
+      color 150ms,
+      border-color 150ms;
+  }
+
+  .tier-segment:has(:checked) {
+    border-color: var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
+  }
+
+  .tier-segment:has(:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .tier-segment:not(:has(:checked)):hover {
+      border-color: color-mix(in srgb, var(--foreground) 70%, transparent);
+    }
+  }
+
+  /* The price line under the choice. All three lines share one grid cell and only the chosen one
+     is visible, so the cell is always as tall as the tallest line: switching never moves anything. */
+  .tier-lines {
+    display: grid;
+  }
+
+  .tier-lines > * {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .tier-lines > [data-active] {
+    visibility: visible;
+  }
+
+  .tier-lines,
+  .price-line {
+    --fs: 0.9375rem;
+    color: var(--foreground);
+    font-size: var(--fs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+  }
+
+  /* Khmer follows the type scale's rules: Khmer font, 8% larger, no negative tracking, open leading. */
+  :is(.tier-segment, .tier-lines, .price-line):lang(km),
+  .tier-segment :lang(km),
+  .tier-lines :lang(km) {
+    font-family: var(--font-khmer);
+    letter-spacing: normal;
+    line-height: 1.4;
+  }
+
+  .tier-segment :lang(km),
+  .tier-lines :lang(km),
+  .price-line:lang(km) {
+    font-size: calc(var(--fs) * 1.08);
+  }
+
+  /* The cut map panel's list. Every row has the same fixed height, so a list of n cuts is exactly
+     n rows tall; min-height reserves the tallest part's list (--cut-rows, counted on the server),
+     and switching parts never moves the content below the panel. The 1px terms are the dividers.
+     Priced rows (Our Cuts): thumbnail, name, code and one "From $x / kg" line; the tallest content
+     is 86.5px (Khmer name on two lines at 360px), so 6.5rem (104px) holds every row. */
+  .cut-list {
+    --cut-row-h: 6.5rem;
+    min-height: calc(var(--cut-rows, 1) * (var(--cut-row-h) + 1px) + 1px);
+  }
+
+  .cut-list[data-names-only] {
+    --cut-row-h: 4.5rem;
+  }
+
+  .cut-row {
+    height: var(--cut-row-h);
   }
 
   /* Section padding: the same two steps on every page. `.section` for full sections,
@@ -761,17 +1100,31 @@ html.js-motion .dial-lit > line {
 }
 
 /* ------------------------------------------------------------------ */
-/* Home hero: "HOLY COW." depth reveal (components/home/hero.tsx)       */
+/* Home hero: title and floating steak (components/home/hero.tsx)       */
 /* ------------------------------------------------------------------ */
 
 /* A dark stage at least one screen tall. Everything sits in one centred column in normal flow
-   (eyebrow, title, steak slider with its caption and controls, action pill, note), so nothing can
-   overlap except the steak, which a negative margin pulls up over the lower half of the title.
-   On short screens the hero simply grows.
+   (eyebrow, title, the scene: steak above its plate, then the caption and controls, then the
+   action pill), so nothing can overlap except the steak, which a negative margin pulls up over the
+   lower half of the title's last line. On short screens the hero simply grows.
 
-   --hero-title-size: the title's font size, capped by both the width and the height.
-   --hero-steak-w: the steak box width (keep in step with STEAK_SIZES in hero.tsx).
-   --hero-steak-ratio: the steak images' size (src/lib/data/hero.ts, HERO_STEAK_IMAGE). */
+   --hero-title-size: the title's font size, capped by both the width and the height. Sized for
+   the two-word headline ("Best Beef."): two lines on portrait screens (BEST / BEEF.), one on
+   landscape ones (line length: .hero-title below).
+   --hero-steak-w: the steak box's width (keep in step with STEAK_SIZES and PLATE_SIZES in
+   hero.tsx). Big: about 350px on a 390px phone, half the width on landscape screens (720px at
+   1440). It is capped by the height the rest of the hero leaves (--hero-steak-cap), so at every
+   size the caption, the dots and the action pill are on the first screen (phones: above the sticky
+   bottom bar). On screens 820px tall or more the cap is not the limit (the width is), so those sizes
+   stay; on shorter screens the cap shrinks the steak (and plate) just enough. --hero-steak-min is
+   only a sanity floor for very short screens. --hero-rest differs for short portrait screens
+   (below), measured at 360×740 and 375×667.
+   --hero-scene-w: the scene's width, which is the plate's: 1.07 × the steak box (about 112% of the
+   visible steak, whose image has a transparent margin). Not more: the first steak must stay the
+   page's LCP element, and Chrome picks the LCP by box area, so the steak box (0.412 × s²) is kept
+   larger than the plate box (0.379 × s²).
+   The scene is 0.787 × the steak width tall (steak box 0.412, gap 0.021, plate box 0.354).
+   --hero-steak-ratio / --hero-plate-ratio: the images' sizes (src/lib/data/hero.ts). */
 .hero {
   position: relative;
   overflow: clip;
@@ -780,10 +1133,24 @@ html.js-motion .dial-lit > line {
 }
 
 .hero-stage {
-  --hero-title-size: min(26vw, 15svh);
-  --hero-steak-w: min(94vw, 44rem);
+  --hero-title-size: min(22vw, 11svh);
+  /* Portrait: the title takes 1.83 × its size (two lines of 0.9, plus the small gap to the steak);
+     --hero-rest is everything else above the pill's bottom edge (header, padding, eyebrow,
+     caption, controls, pill), plus the phone action bar below it and 8px to spare (measured). The
+     scene gets what is left of the screen height. */
+  --hero-rest: 26.75rem;
+  --hero-steak-cap: calc((100svh - var(--hero-rest) - var(--hero-title-size) * 1.83) / 0.787);
+  --hero-steak-min: 10rem;
+  /* The plate (1.07 × the steak) stays at least 0.5rem inside the screen. */
+  --hero-steak-w: min(calc((100vw - 1rem) / 1.07), calc(100vw - 2.5rem), 44rem, max(var(--hero-steak-cap), var(--hero-steak-min)));
+  --hero-scene-w: calc(var(--hero-steak-w) * 1.07);
   --hero-steak-ratio: 2000 / 823;
-  --hero-overlap: calc(var(--hero-title-size) * -0.42);
+  --hero-plate-ratio: 1800 / 595;
+  /* Portrait: the full stop ends "BEEF." right above the steak's tallest part, so there the steak
+     box starts just below the title, a hair apart (see the full stop note below). */
+  --hero-overlap: calc(var(--hero-title-size) * 0.03);
+  /* How far the steak floats up above the plate (desktop only, see hero-float). */
+  --hero-float: 4px;
 
   position: relative;
   display: flex;
@@ -797,17 +1164,59 @@ html.js-motion .dial-lit > line {
   padding-inline: var(--gutter);
 }
 
-@media (min-width: 48rem) {
+/* Short portrait screens (under 820px tall, e.g. 360×740): the phone's own rest is smaller (the
+   svh-based gaps shrink with the height), measured so the pill ends about 8px above the bottom bar. */
+@media (max-height: 819.98px) and (max-aspect-ratio: 99/100) {
   .hero-stage {
-    padding-bottom: calc(env(safe-area-inset-bottom) + 2rem);
+    --hero-rest: 23rem;
+  }
+  /* Khmer: the caption wraps to two lines on a phone. */
+  .hero-stage:lang(km) {
+    --hero-rest: 25.1rem;
   }
 }
 
-/* Landscape screens: the title on one line, the steak half the screen wide. */
+/* Very short phones (about 667px): the gaps have reached their minimums, so the rest is larger. */
+@media (max-height: 43.75rem) and (max-aspect-ratio: 99/100) {
+  .hero-stage {
+    --hero-rest: 23.9rem;
+  }
+  .hero-stage:lang(km) {
+    --hero-rest: 26rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .hero-stage {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 2rem);
+    /* No phone action bar from 768px. */
+    --hero-rest: 21rem;
+  }
+}
+
+/* The red full stop must never be covered (checked in e2e/home.spec.ts, also at the top of the
+   desktop float). It ends the title's last line; the overlaps are measured so every steak's
+   visible top edge stays at least 4px clear of it: on landscape screens the stop sits over the
+   steak's lower right end, so the steak can come up over the line's lower third; on portrait
+   screens it sits over the steak's tallest part, so the steak starts just below the title. A Khmer headline (only if the
+   title ever becomes Khmer text: today it is the Latin brand name on every page) overlaps much
+   less: its tall ។ sits low in the open line-height. */
+@media (aspect-ratio < 1) {
+  .hero-stage:has(.hero-title:lang(km)) {
+    --hero-overlap: calc(var(--hero-title-size) * -0.02);
+  }
+}
+
+/* Landscape screens: the title on one line, the steak half the screen wide (at most 50rem),
+   capped by the height. The title takes 0.58 × its size (one line of 0.9, less the overlap). */
 @media (min-aspect-ratio: 1/1) {
   .hero-stage {
-    --hero-title-size: min(13vw, 22svh);
-    --hero-steak-w: 50vw;
+    --hero-title-size: min(9vw, 12svh);
+    --hero-overlap: calc(var(--hero-title-size) * -0.32);
+    --hero-rest: 20.25rem;
+    --hero-steak-cap: calc((100svh - var(--hero-rest) - var(--hero-title-size) * 0.58) / 0.787);
+    --hero-steak-min: 16rem;
+    --hero-steak-w: min(50vw, 50rem, max(var(--hero-steak-cap), var(--hero-steak-min)));
   }
 }
 
@@ -829,36 +1238,48 @@ html.js-motion .dial-lit > line {
   font-size: var(--hero-title-size);
   font-weight: 900;
   letter-spacing: -0.04em;
-  line-height: 0.85;
+  line-height: 0.9;
   text-transform: uppercase;
   color: var(--white);
 }
 
-/* The signature red full stop (also the Khmer ។ if the title is ever Khmer). Brand crimson on
-   charcoal is 1.4:1, so it uses the lighter --brand-red-on-dark. */
+/* English line length, in em, so the title breaks in the same places in Montserrat and in its
+   fallback (a late font swap then moves nothing). Portrait: a line narrower than "BEST BEEF."
+   gives BEST / BEEF.; landscape: no limit, one line. Re-measure if the headline or the font
+   changes. */
+.hero-title:not(:lang(km)) {
+  max-width: 4.2em;
+  margin-inline: auto;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .hero-title:not(:lang(km)) {
+    max-width: none;
+  }
+}
+
+/* The signature red full stop (also the Khmer ។). Brand crimson on charcoal is 1.4:1, so it
+   uses the lighter --brand-red-on-dark. */
 .hero-title .split-accent {
   color: var(--brand-red-on-dark);
 }
 
-/* Portrait: one word per line ("HOLY" / "COW."). */
+/* Words wrap naturally between each other, never inside. */
 .hero-title [data-word] {
-  display: block;
-}
-
-@media (min-aspect-ratio: 1/1) {
-  .hero-title [data-word] {
-    display: inline-block;
-  }
+  display: inline-block;
 }
 
 /* Khmer headline: open line-height (stacked vowels and subscripts), no uppercase or negative
-   tracking, words wrap naturally. Re-tune the size once the Khmer title is written (TODO-KM). */
+   tracking, words wrap naturally. A step smaller than the English capitals: Khmer's stacked
+   glyphs need the taller line. */
 .hero-title:lang(km) {
   font-family: var(--font-khmer);
+  font-size: calc(var(--hero-title-size) * 0.85);
   font-weight: 700;
   letter-spacing: normal;
   line-height: 1.3;
   text-transform: none;
+  text-wrap: balance;
 }
 
 .hero-eyebrow {
@@ -869,23 +1290,26 @@ html.js-motion .dial-lit > line {
 
 /* ---- Steak slider (components/home/hero-slider.tsx) ---- */
 
-/* No z-index here: the spotlight (z-index -1) must stay behind the title, and the slides paint
-   above the title simply because they come later.
-   Only the caption and the controls catch the pointer: the slider box, the slides, the steak and
-   its wrappers never do (pointer-events is inherited). Steak hover is a position check in
-   hero-slider.tsx. */
+/* No z-index here: the spotlight (z-index -1) must stay behind the title, and the plate and then
+   the slides paint above the title simply because they come later.
+   Only the caption and the controls catch the pointer: the slider box, the slides, the steak, the
+   plate and their wrappers never do (pointer-events is inherited). Steak hover is a position check
+   in hero-slider.tsx. */
 .hero-slider {
   pointer-events: none;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: var(--hero-steak-w);
-  max-width: 100%;
+  /* The plate may reach into the side gutters (it stays 0.5rem inside the screen): no max-width,
+     and the centred column lets it overflow its padding evenly on both sides. */
+  width: var(--hero-scene-w);
   margin-top: var(--hero-overlap);
 }
 
-/* All slides share one grid cell: the box never changes size when the slide changes. */
+/* All slides share one grid cell with the spotlight frame and the plate: the box never changes
+   size when the slide changes. Every size below is a percentage of the slider's width (margins
+   resolve against the width too), so the boxes are exact before any image has loaded. */
 .hero-slides {
   display: grid;
   width: 100%;
@@ -895,11 +1319,13 @@ html.js-motion .dial-lit > line {
   grid-area: 1 / 1;
 }
 
-/* The steak box, without the steak: holds the spotlight and the floor shadow (the same for every
-   slide, so they never fade with the steak). */
+/* The steak box, without the steak: holds the spotlight (the same for every slide, so it never
+   fades with the steak). */
 .hero-steak-frame {
   position: relative;
   align-self: start;
+  justify-self: center;
+  width: calc(100% / 1.07);
   aspect-ratio: var(--hero-steak-ratio);
   pointer-events: none;
 }
@@ -919,14 +1345,38 @@ html.js-motion .dial-lit > line {
   );
 }
 
-/* A soft shadow on the "floor" under the floating steak. */
-.hero-steak-frame::after {
+/* The plate: as wide as the scene, just under the steak box (a 2% gap; with the images'
+   transparent margins the visible gap is about 5% of the width). The steak floats above it and
+   never touches it. */
+.hero-plate {
+  position: relative;
+  align-self: start;
+  width: 100%;
+  aspect-ratio: var(--hero-plate-ratio);
+  margin-top: calc(100% / 1.07 * 823 / 2000 + 2%);
+  pointer-events: none;
+}
+
+/* The scene's one shadow, on the "floor" under the plate (the steak has none of its own). It sits
+   before the image (both positioned, no z-index), so it paints under the plate. */
+.hero-plate::before {
   content: "";
   position: absolute;
-  inset-inline: 16%;
-  bottom: 1%;
-  height: 16%;
+  inset-inline: 6%;
+  bottom: -5%;
+  height: 20%;
   background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.2) 60%, transparent);
+}
+
+.hero-plate-img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .hero-slide {
@@ -957,15 +1407,35 @@ html.js-motion .dial-lit > line {
   pointer-events: none;
 }
 
+/* The steak box: 1/1.07 of the scene, centred; its bottom margin holds the gap and the plate, so
+   the caption starts below the plate. */
 .hero-steak {
-  width: 100%;
+  width: calc(100% / 1.07);
   aspect-ratio: var(--hero-steak-ratio);
+  margin-bottom: calc(2% + 100% * 595 / 1800);
 }
 
 .hero-steak-settle {
   width: 100%;
   height: 100%;
   animation: hero-settle 2.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Desktop only: after settling, the steak floats very slowly a few pixels up above the plate and
+   back (transform only, on the compositor). Upwards only, so the gap to the plate never shrinks.
+   No float on touch screens or with reduced motion. */
+@keyframes hero-float {
+  to {
+    translate: 0 calc(-1 * var(--hero-float));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-steak-settle {
+    animation:
+      hero-settle 2.2s cubic-bezier(0.22, 1, 0.36, 1) both,
+      hero-float 3.5s ease-in-out 2.2s infinite alternate;
+  }
 }
 
 .hero-steak-img {
@@ -1100,17 +1570,19 @@ html:not(.js-motion) .hero-slider-controls {
   animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1.1s both;
 }
 
+/* Narrow phones: tighter buttons, so both labels (also the Khmer ones) fit on one row at 360px. */
+@media (max-width: 29.99rem) {
+  .hero-actions > a {
+    padding-inline: 0.75rem;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .hero-actions {
     background-color: color-mix(in srgb, var(--white) 86%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(1.3);
     backdrop-filter: blur(14px) saturate(1.3);
   }
-}
-
-.hero-note {
-  margin-top: 0.75rem;
-  color: var(--muted-foreground);
 }
 
 /* Scroll melt: a charcoal gradient rising from the bottom (opacity and position are driven by
@@ -1137,7 +1609,7 @@ html:not(.js-motion) .hero-slider-controls {
   }
 }
 
-/* Reduced motion: no settle, no crossfade (slides switch instantly), no rotation (so no
+/* Reduced motion: no settle, no float, no crossfade (slides switch instantly), no rotation (so no
    pause/play button); the rest fades in briefly. */
 @media (prefers-reduced-motion: reduce) {
   .hero-steak-settle {
@@ -1165,7 +1637,7 @@ html:not(.js-motion) .hero-slider-controls {
 /* Home sections                                                       */
 /* ------------------------------------------------------------------ */
 
-/* Statement: "LOCAL BEEF ● FROM / BATTAMBANG ● / CHILLED 72 HOURS ●" */
+/* Statement: "CAMBODIAN BEEF, ● HELD TO / A HIGHER STANDARD. ● / CHILLED 72 HOURS ●" */
 .display-statement {
   font-family: var(--font-display);
   font-size: clamp(2.25rem, 7vw, 7.5rem);
@@ -1173,6 +1645,14 @@ html:not(.js-motion) .hero-slider-controls {
   letter-spacing: -0.02em;
   line-height: 1.02;
   text-transform: uppercase;
+}
+
+/* From 1024px the statement breaks into its three lines; the longest English line ("CAMBODIAN
+   BEEF, ● HELD TO") is about 17em wide, so the capitals step down to fit the content width. */
+@media (min-width: 64rem) {
+  .display-statement:not(:lang(km)) {
+    font-size: min(5.2vw, 4.875rem);
+  }
 }
 
 /* Marquee band words */

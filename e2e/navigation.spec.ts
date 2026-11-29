@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { escapeRegExp } from "./helpers";
+import { escapeRegExp, FONT_SWAP_BUDGET, readLayoutShifts, waitForMotionReady, watchLayoutShifts } from "./helpers";
 
 // Site structure after the navigation restructure: the menu (About · For Business · Order
 // Inquiry, no Home), the logo as the way home, active states, the For Business sub-navigation,
@@ -40,8 +40,8 @@ test.describe("menu", () => {
       "About",
       "For Business",
       "Overview",
-      "Beef Cuts",
-      "Beef Knowledge",
+      "Our Cuts",
+      "The Beef Guide",
       "Order Inquiry",
     ]);
     await expect(dialog.getByRole("link", { name: "Home" })).toHaveCount(0);
@@ -66,10 +66,10 @@ test.describe("menu", () => {
 
 test.describe("logo", () => {
   for (const locale of ["en", "km"]) {
-    test(`${locale}: links home, named "BattamBeef home", reachable with Tab and a visible focus ring`, async ({ page }) => {
+    test(`${locale}: links home, named "Best Beef home", reachable with Tab and a visible focus ring`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/${locale}/business`);
-      const name = locale === "km" ? KM.header.logo : "BattamBeef home";
+      const name = locale === "km" ? KM.header.logo : "Best Beef home";
       const logo = page.locator("header.site-header").getByRole("link", { name, exact: true });
       await expect(logo).toHaveAttribute("href", `/${locale}`);
       if (locale === "km") expect(await logo.getAttribute("lang")).toBeNull(); // translated, so not marked English
@@ -118,7 +118,7 @@ test.describe("active states", () => {
     await page.getByRole("button", { name: "Open menu" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("link", { name: "For Business" })).toHaveAttribute("aria-current", "true");
-    await expect(dialog.getByRole("link", { name: "Beef Knowledge" })).toHaveAttribute("aria-current", "page");
+    await expect(dialog.getByRole("link", { name: "The Beef Guide" })).toHaveAttribute("aria-current", "page");
     expect(await dialog.locator('a[aria-current="page"]').count()).toBe(1);
   });
 });
@@ -126,18 +126,18 @@ test.describe("active states", () => {
 test.describe("For Business sub-navigation", () => {
   const PAGES = [
     { path: "/en/business", current: "Overview" },
-    { path: "/en/business/cuts", current: "Beef Cuts" },
-    { path: "/en/business/knowledge", current: "Beef Knowledge" },
+    { path: "/en/business/cuts", current: "Our Cuts" },
+    { path: "/en/business/knowledge", current: "The Beef Guide" },
   ];
 
   for (const { path, current } of PAGES) {
     for (const width of [360, 390, 1440]) {
-      test(`${width}px ${path}: Overview · Beef Cuts · Beef Knowledge, ${current} current, one row, fits the screen`, async ({ page }) => {
+      test(`${width}px ${path}: Overview · Our Cuts · The Beef Guide, ${current} current, one row, fits the screen`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(path);
         const sub = page.getByRole("navigation", { name: "For Business sections" });
         await expect(sub).toBeVisible();
-        expect(await linkNames(sub)).toEqual(["Overview", "Beef Cuts", "Beef Knowledge"]);
+        expect(await linkNames(sub)).toEqual(["Overview", "Our Cuts", "The Beef Guide"]);
         const marked = await sub.locator('a[aria-current="page"]').evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
         expect(marked).toEqual([current]);
         // Above the page title, every link a full tap target, nothing off screen.
@@ -175,14 +175,35 @@ test.describe("For Business sub-navigation", () => {
     }
   });
 
+  // First visit on a slow connection: the Khmer font (font-display optional) is not ready in time, so
+  // the page keeps the system Khmer font. The row must hold with that font too.
+  test("360px Khmer with the fallback font (font files blocked): still one row inside the screen", async ({ page }) => {
+    await page.route("**/*.woff2", (route) => route.abort());
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/km/business/cuts");
+    // Real Khmer labels (from messages/km.json), not the English fallback.
+    const sub = page.getByRole("navigation", { name: KM.businessNav.label });
+    expect(await linkNames(sub)).toEqual([KM.businessNav.overview, KM.businessNav.cuts, KM.businessNav.knowledge]);
+    const boxes = await sub
+      .getByRole("link")
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+    expect(boxes.length).toBe(3);
+    expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1);
+    for (const box of boxes) {
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.right).toBeLessThanOrEqual(360);
+    }
+  });
+
   test("links move between the three pages", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business");
+    await waitForMotionReady(page); // client-side navigation, as for a visitor
     const sub = page.getByRole("navigation", { name: "For Business sections" });
-    await sub.getByRole("link", { name: "Beef Cuts" }).click();
+    await sub.getByRole("link", { name: "Our Cuts" }).click();
     await expect(page).toHaveURL(/\/en\/business\/cuts$/);
-    await expect(sub.getByRole("link", { name: "Beef Cuts" })).toHaveAttribute("aria-current", "page");
-    await sub.getByRole("link", { name: "Beef Knowledge" }).click();
+    await expect(sub.getByRole("link", { name: "Our Cuts" })).toHaveAttribute("aria-current", "page");
+    await sub.getByRole("link", { name: "The Beef Guide" }).click();
     await expect(page).toHaveURL(/\/en\/business\/knowledge$/);
     await sub.getByRole("link", { name: "Overview" }).click();
     await expect(page).toHaveURL(/\/en\/business$/);
@@ -231,21 +252,11 @@ test.describe("redirects from old URLs", () => {
 });
 
 test.describe("About: the Farm to Table section", () => {
-  /** Total layout shift from page load (buffered), ignoring shifts right after user input. */
-  const CLS_SCRIPT = () => {
-    const w = window as unknown as { __cls: number };
-    w.__cls = 0;
-    new PerformanceObserver((list) => {
-      for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.__cls += e.value;
-    }).observe({ type: "layout-shift", buffered: true });
-  };
-  const cls = (page: Page) => page.evaluate(() => (window as unknown as { __cls: number }).__cls);
-
   test("is on /about with its heading, journey, 72 hours and aims; one h1 on the page", async ({ page }) => {
     await page.goto("/en/about");
     const section = page.locator("#farm-to-table");
     await expect(section).toHaveCount(1);
-    await expect(section.locator("#farm-to-table-heading")).toContainText("From Battambang to your table.");
+    await expect(section.locator("#farm-to-table-heading")).toContainText("From Cambodia to your table.");
     await expect(section.locator("#journey")).toHaveCount(1);
     await expect(section.locator("#chill")).toHaveCount(1);
     await expect(section.locator("#result-heading")).toHaveCount(1);
@@ -257,7 +268,7 @@ test.describe("About: the Farm to Table section", () => {
   for (const width of [390, 1440]) {
     test(`${width}px: /about#farm-to-table lands on the section below the header; no layout shift`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      await page.addInitScript(CLS_SCRIPT);
+      await page.addInitScript(watchLayoutShifts);
       await page.goto("/en/about#farm-to-table", { waitUntil: "networkidle" });
       const top = await page.locator("#farm-to-table").evaluate((el) => el.getBoundingClientRect().top);
       const header = await page.locator("header.site-header").evaluate((el) => el.getBoundingClientRect().height);
@@ -281,26 +292,30 @@ test.describe("About: the Farm to Table section", () => {
       } else {
         await expect(page.locator('[data-journey="stacked"]')).toBeVisible();
       }
-      expect(await cls(page)).toBe(0);
+      // Total layout shift from page load. A late font swap is budgeted in font-swap.spec.ts.
+      const { cls, fontSwap, shifts } = await readLayoutShifts(page);
+      expect(cls, shifts.join("\n")).toBe(0);
+      expect(fontSwap, shifts.join("\n")).toBeLessThanOrEqual(FONT_SWAP_BUDGET);
     });
   }
 
-  test("Home links to the section (statement and journey preview)", async ({ page }) => {
+  test("Home links to the section (journey preview); the statement links to the About story", async ({ page }) => {
     await page.goto("/en");
     const hrefs = await page
       .locator("#main-content a")
       .evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? "").filter((h) => h.includes("farm-to-table")));
-    expect(hrefs).toEqual(["/en/about#farm-to-table", "/en/about#farm-to-table"]);
+    expect(hrefs).toEqual(["/en/about#farm-to-table"]);
+    await expect(page.locator("#main-content").getByRole("link", { name: "Discover our story" })).toHaveAttribute("href", "/en/about");
   });
 });
 
 test.describe("Order Inquiry: quote-link allow-list", () => {
   const preset = (page: Page) => page.getByText("We have filled in the cut from your quote request.");
 
-  test("a quote from Beef Cuts still preselects; unknown values are still rejected", async ({ page }) => {
+  test("a quote from Our Cuts still preselects; unknown values are still rejected", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/contact?part=loin&cut=striploin");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Let's talk about your order.");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Let us prepare your order.");
     await expect(preset(page)).toBeVisible();
     await expect(page.locator("#contact-form-enquiryType")).toHaveValue("order");
     await expect(page.locator("#contact-form-interest")).toHaveValue("cut:striploin");

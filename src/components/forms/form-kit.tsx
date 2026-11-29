@@ -74,12 +74,16 @@ type PreviewFormProps = {
   multi?: readonly string[];
   /** Message key (under "forms") for the submit button. */
   submitKey?: string;
+  /** Shown beside the submit button (e.g. "Chat on Telegram"). */
+  secondaryAction?: ReactNode;
+  /** Shown under the form, above the submit button (e.g. the minimum order). */
+  note?: ReactNode;
   children: ReactNode;
   className?: string;
   "aria-labelledby"?: string;
 };
 
-export function PreviewForm({ id, validate, multi = [], submitKey = "submit", children, className, ...aria }: PreviewFormProps) {
+export function PreviewForm({ id, validate, multi = [], submitKey = "submit", secondaryAction, note, children, className, ...aria }: PreviewFormProps) {
   const t = useFormsT();
   const lang = useFallbackLang();
   const hydrated = useHydrated();
@@ -182,6 +186,8 @@ export function PreviewForm({ id, validate, multi = [], submitKey = "submit", ch
         {children}
 
         <div className="flex flex-col items-start gap-3 pt-2">
+          {note}
+          <div className="flex flex-wrap items-center gap-3">
           <Button
             type="submit"
             size="lg"
@@ -204,6 +210,8 @@ export function PreviewForm({ id, validate, multi = [], submitKey = "submit", ch
               t(submitKey)
             )}
           </Button>
+          {secondaryAction}
+          </div>
           <p role="status" className="body-sm min-h-[1.5em] text-muted-foreground" lang={status === "sent" ? lang("forms.previewBody") : undefined}>
             {status === "sent" ? `${t("previewTitle")}. ${t("previewBody")}` : ""}
           </p>
@@ -388,6 +396,56 @@ export function SelectField({ name, optional = false, emptyLabel, options, group
         <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-muted-foreground" />
       </div>
     </Shell>
+  );
+}
+
+/**
+ * One choice from a short list, drawn as chips (native radio buttons: arrow keys move the choice).
+ * Each chip is a 44px touch target. Optional fields start with nothing chosen.
+ */
+export function RadioChips({
+  name,
+  options,
+  optional = true,
+  emptyOption,
+  className,
+}: {
+  name: string;
+  options: Option[];
+  optional?: boolean;
+  /** A first, preselected option with an empty value ("No preference"), so an optional choice can be undone. */
+  emptyOption?: { label: string; lang?: string };
+  className?: string;
+}) {
+  const f = useField(name, optional);
+  const all: Option[] = emptyOption ? [{ value: "", label: emptyOption.label, lang: emptyOption.lang }, ...options] : options;
+  return (
+    <fieldset className={cn("grid gap-2", className)} aria-describedby={f.describedBy} data-field={name}>
+      <legend className="body mb-2 font-semibold">
+        <LabelText f={f} />
+      </legend>
+      <HintAndError f={f} />
+      <div className="mt-1 flex flex-wrap gap-2">
+        {all.map((o, i) => (
+          <label
+            key={o.value}
+            className="group body-sm inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] border-input px-4 font-medium transition-colors duration-150 select-none has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring [@media(hover:hover)]:hover:border-foreground/70"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={o.value}
+              id={i === 0 ? f.id : undefined}
+              required={!optional}
+              defaultChecked={emptyOption ? o.value === "" : undefined}
+              className="sr-only"
+            />
+            <Check aria-hidden className="hidden size-4 group-has-checked:block" />
+            <span lang={o.lang}>{o.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

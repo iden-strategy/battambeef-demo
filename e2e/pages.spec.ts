@@ -57,11 +57,11 @@ test.describe("beef knowledge", () => {
   test("FAQ accordion opens one answer at a time", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en/business/knowledge#faq");
-    const q1 = page.getByRole("button", { name: "Where does BattamBeef come from?" });
+    const q1 = page.getByRole("button", { name: "Where does Best Beef come from?" });
     const q2 = page.getByRole("button", { name: "Do you deliver?" });
     await q1.click();
     await expect(q1).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText("raised in Battambang province and processed")).toBeVisible();
+    await expect(page.getByText("Our beef is Cambodian, processed with a trusted slaughterhouse partner")).toBeVisible();
     await q2.click();
     await expect(q2).toHaveAttribute("aria-expanded", "true");
     await expect(q1).toHaveAttribute("aria-expanded", "false");
@@ -81,14 +81,14 @@ test.describe("beef knowledge", () => {
 const ALL_PAGES = ["", "/about", "/business", "/business/cuts", "/business/knowledge", "/contact"];
 
 test.describe("polish", () => {
-  test("every page: own title and description, Open Graph image, noindex", async ({ page }) => {
-    // Read in the browser: pages rendered on request (404) stream their metadata in with
-    // JavaScript (link-preview bots get it in the HTML head).
-    const titles = new Set<string>();
-    for (const locale of ["en", "km"]) {
-      for (const path of [...ALL_PAGES, "/no-such-page"]) {
+  // Read in the browser: pages rendered on request (404) stream their metadata in with
+  // JavaScript (link-preview bots get it in the HTML head). One page per test: 14 loads in one
+  // test ran past the limit on a busy machine.
+  for (const locale of ["en", "km"]) {
+    for (const path of [...ALL_PAGES, "/no-such-page"]) {
+      test(`${locale} ${path || "/"}: own title and description, Open Graph image, noindex`, async ({ page }) => {
         const res = (await page.goto(`/${locale}${path}`))!;
-        await expect(page).toHaveTitle(/BattamBeef/);
+        await expect(page).toHaveTitle(/Best Beef/);
         const metas = await page.evaluate(() =>
           Object.fromEntries(
             [...document.querySelectorAll("meta[name], meta[property]")].map((m) => [
@@ -99,15 +99,23 @@ test.describe("polish", () => {
         );
         const meta = (name: string) => metas[name] ?? null;
         const title = await page.title();
-        expect(title, path).toMatch(/ · BattamBeef$/);
+        expect(title, path).toMatch(/ · Best Beef$/);
         expect(meta("description"), path).toBeTruthy();
         expect(meta("og:title"), path).toBeTruthy();
-        expect(meta("og:image"), path).toMatch(/\/images\/og\/og-placeholder\.jpg$/);
+        expect(meta("og:image"), path).toMatch(/\/images\/og\/og-best-beef\.jpg$/);
         expect(meta("og:image:alt"), path).toBeTruthy();
         expect(meta("robots"), path).toContain("noindex");
         expect(res.headers()["x-robots-tag"], path).toContain("noindex");
-        if (locale === "en") titles.add(title);
-      }
+      });
+    }
+  }
+
+  test("every English page has its own title", async ({ page }) => {
+    const titles = new Set<string>();
+    for (const path of [...ALL_PAGES, "/no-such-page"]) {
+      await page.goto(`/en${path}`);
+      await expect(page).toHaveTitle(/ · Best Beef$/);
+      titles.add(await page.title());
     }
     expect(titles.size, "every page has its own title").toBe(ALL_PAGES.length + 1);
   });
@@ -115,8 +123,8 @@ test.describe("polish", () => {
   test("404: brand message with links home and to the cuts", async ({ page }) => {
     const res = await page.goto("/en/no-such-page");
     expect(res?.status()).toBe(404);
-    await expect(page.getByRole("heading", { level: 1, name: "Holy Cow. This page isn't here." })).toBeVisible();
-    await expect(page).toHaveTitle("Page not found · BattamBeef");
+    await expect(page.getByRole("heading", { level: 1, name: "This page isn't on the menu." })).toBeVisible();
+    await expect(page).toHaveTitle("Page not found · Best Beef");
     const main = page.locator("#main-content");
     await expect(main.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/en");
     await main.getByRole("link", { name: "Explore our cuts" }).click();

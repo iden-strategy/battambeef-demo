@@ -16,20 +16,27 @@ import {
 import { useFallbackLang } from "@/i18n/use-fallback-lang";
 import type { CowPartGeometry, CowPartId } from "@/lib/data/cow-map";
 import type { Cut } from "@/lib/data/cuts";
+import type { CutPriceView } from "@/lib/prices";
 
 export type CutMapClientProps = {
   parts: CowPartGeometry[];
   /** Cuts of each part, keyed by part id. */
   cutsByPart: Record<string, Cut[]>;
+  /** The most cuts any one part has (counted on the server from the data). */
+  maxCuts: number;
+  /** Wholesale price per cut id (full map only, formatted on the server). */
+  prices?: Record<string, CutPriceView>;
+  /** The prices are still samples: the panel shows the "Sample" tag. */
+  showSampleTag?: boolean;
   silhouette: string;
   image: { src: string; width: number; height: number };
   /** The photo is the page's LCP image: preload it and fetch it at high priority. */
   preload?: boolean;
-  /** Compact: panel shows the part name, top two cuts and a link. Does not touch the URL hash. */
+  /** Compact: panel shows the part name, its cut names and a link (no prices). Does not touch the URL hash. */
   compact?: boolean;
 };
 
-export function CutMapClient({ parts, cutsByPart, silhouette, image, preload, compact = false }: CutMapClientProps) {
+export function CutMapClient({ parts, cutsByPart, maxCuts, prices, showSampleTag, silhouette, image, preload, compact = false }: CutMapClientProps) {
   const t = useTranslations("cutMap");
   const locale = useLocale();
   const lang = useFallbackLang();
@@ -93,6 +100,9 @@ export function CutMapClient({ parts, cutsByPart, silhouette, image, preload, co
             part={part}
             total={parts.length}
             cuts={cutsByPart[part.id] ?? []}
+            maxCuts={maxCuts}
+            prices={prices}
+            showSampleTag={showSampleTag}
             compact={compact}
           />
         </div>

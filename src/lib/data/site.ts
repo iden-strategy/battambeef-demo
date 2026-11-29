@@ -1,5 +1,6 @@
-// Site structure and contact placeholders.
+// Site structure and contact details.
 // Contact details are PLACEHOLDERS until the team provides real ones (CLAUDE.md section 12).
+// Provided so far: the Telegram account (owner's change list, H21 / O2).
 
 /** Main menu. Home is reached through the logo. "contact" is labelled "Order Inquiry". */
 export type NavKey = "about" | "forBusiness" | "contact";
@@ -33,9 +34,17 @@ export type ContactDetail = {
 export const CONTACT_DETAILS: ContactDetail[] = [
   { key: "phone", value: null },
   { key: "email", value: null },
-  { key: "telegram", value: null },
+  // The one source of the Telegram account: the footer, the Order Inquiry page and the phone
+  // bottom bar all link to it through telegramLink().
+  { key: "telegram", value: "@Sao_Socheata_Official" },
   { key: "address", value: null },
 ];
+
+/** https://t.me/<handle> from the Telegram contact detail, or null while there is none. */
+export function telegramLink(): string | null {
+  const handle = CONTACT_DETAILS.find((c) => c.key === "telegram")?.value?.replace(/^@/, "").trim();
+  return handle ? `https://t.me/${encodeURIComponent(handle)}` : null;
+}
 
 export type SocialLink = {
   id: "facebook" | "instagram" | "tiktok" | "telegram";
@@ -48,7 +57,7 @@ export const SOCIAL_LINKS: SocialLink[] = [
   { id: "facebook", name: "Facebook", href: null },
   { id: "instagram", name: "Instagram", href: null },
   { id: "tiktok", name: "TikTok", href: null },
-  { id: "telegram", name: "Telegram", href: null },
+  { id: "telegram", name: "Telegram", href: telegramLink() },
 ];
 
 export const COPYRIGHT_YEAR = 2026;
@@ -60,8 +69,8 @@ export const COPYRIGHT_YEAR = 2026;
 export type KhmerTranslationStatus = "draft" | "reviewed";
 export const KHMER_TRANSLATION_STATUS: KhmerTranslationStatus = "draft";
 
-/** Link preview image (Open Graph). A crop of the hero illustration until a real one exists. */
-export const OG_IMAGE = { src: "/images/og/og-placeholder.jpg", width: 1200, height: 630 };
+/** Link preview image (Open Graph): the Best Beef logo beside the hero's ribeye illustration. */
+export const OG_IMAGE = { src: "/images/og/og-best-beef.jpg", width: 1200, height: 630 };
 
 /** Contact page cards. Each lists which CONTACT_DETAILS it shows (placeholders until provided). */
 export type ContactCardId = "orders" | "partnerships" | "location";
@@ -85,9 +94,9 @@ export type QuickActions = {
 
 /** Quick actions (mobile bottom bar). The Telegram handle has one source: CONTACT_DETAILS. */
 export function buildQuickActions(): QuickActions {
-  const handle = CONTACT_DETAILS.find((c) => c.key === "telegram")?.value?.replace(/^@/, "").trim();
+  const telegram = telegramLink();
   return {
-    contact: handle ? { kind: "telegram", href: `https://t.me/${encodeURIComponent(handle)}` } : { kind: "page", href: "/contact" },
+    contact: telegram ? { kind: "telegram", href: telegram } : { kind: "page", href: "/contact" },
     quote: "/business#enquiry", // straight to the business inquiry form
   };
 }

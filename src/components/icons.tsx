@@ -14,7 +14,6 @@ import {
   Sparkles,
   Refrigerator,
   Thermometer,
-  Users,
   Warehouse,
   type LucideIcon,
 } from "lucide-react";
@@ -26,7 +25,6 @@ const ICONS: Record<AboutIcon | BusinessIcon | KnowledgeIcon | ContactIcon, Luci
   "shield-check": ShieldCheck,
   "chef-hat": ChefHat,
   sparkles: Sparkles,
-  users: Users,
   warehouse: Warehouse,
   scissors: Scissors,
   handshake: Handshake,

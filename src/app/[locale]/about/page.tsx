@@ -9,28 +9,29 @@ import { PageHero } from "@/components/page-hero";
 import { PlaceholderWord } from "@/components/placeholder-word";
 import { SectionHeading } from "@/components/section-heading";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
-import { getAboutImages, getAboutValues } from "@/lib/data";
+import { getAboutImages, getAboutStoryChapters, getAboutValues } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = () => pageMetadata("about");
 
 /**
- * About: rooted in Battambang, with the Farm to Table journey as a chapter (#farm-to-table).
- * Surfaces: dark hero and story, kraft mission and vision, then Farm to Table (dark intro and
- * journey, light 72 hours, dark aims), light values, and a raised marquee band before the footer.
- * Only verified facts (CLAUDE.md section 12); the landscape and journey photos are illustrations.
+ * About: Cambodian beef, given the time it deserves, with the Farm to Table journey as a chapter
+ * (#farm-to-table). Surfaces: dark hero and story, kraft mission and vision, then Farm to Table
+ * (dark intro and journey, light 72 hours, dark aims), light values, and a raised marquee band
+ * before the footer. Only verified facts (CLAUDE.md section 12); the landscape and journey photos
+ * are illustrations.
  */
 export default async function Page() {
   const t = await getTranslations("about");
-  // "Battambang", the big word on the story photo placeholder.
-  const tPlace = await getTranslations("home.statement");
+  // The brand name, the big word on the story photo placeholder.
+  const tMeta = await getTranslations("meta");
   const lang = await getFallbackLang();
   const tx = (key: Parameters<typeof t>[0]) => ({ text: t(key), lang: lang(`about.${key}`) });
   const images = getAboutImages();
 
   return (
     <>
-      {/* 1. Hero band (dark) with the Battambang landscape. Above the fold: the photo loads
+      {/* 1. Hero band (dark) with the rice-field landscape. Above the fold: the photo loads
           early and drifts with the scroll; the text reveals with CSS. */}
       <PageHero
         label={tx("hero.label")}
@@ -52,15 +53,18 @@ export default async function Page() {
         }
       />
 
-      {/* 2. Our story (dark): text and photo side by side from 1024px. */}
+      {/* 2. Our story (dark): four short chapters and a photo, side by side from 1024px. */}
       <section data-surface="dark" aria-labelledby="story-heading" className="section">
         <div className="container-page grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-20">
           <div>
-            <SectionHeading id="story-heading" label={tx("story.label")} title={tx("story.title")} titleClassName="max-w-[14ch]" />
+            <SectionHeading id="story-heading" title={tx("story.title")} titleClassName="max-w-[14ch]" />
             <Reveal stagger={0.1} className="mt-8 grid max-w-xl gap-5">
-              {(["p1", "p2", "p3"] as const).map((p) => (
-                <RevealItem key={p} as="p" className="body-lg text-muted-foreground">
-                  <span lang={lang(`about.story.${p}`)}>{t(`story.${p}`)}</span>
+              {getAboutStoryChapters().map((id) => (
+                <RevealItem key={id} as="p" className="body-lg text-muted-foreground">
+                  <strong className="font-semibold text-foreground" lang={lang(`about.story.chapters.${id}.title`)}>
+                    {t(`story.chapters.${id}.title`)}
+                  </strong>{" "}
+                  <span lang={lang(`about.story.chapters.${id}.body`)}>{t(`story.chapters.${id}.body`)}</span>
                 </RevealItem>
               ))}
             </Reveal>
@@ -75,10 +79,7 @@ export default async function Page() {
           ) : (
             <ImageReveal className="aspect-[4/3] rounded-2xl lg:aspect-[4/5]">
               <div className="stage-placeholder placeholder-fit absolute inset-0 flex flex-col justify-end gap-3 p-6 md:p-8">
-                <PlaceholderWord variant="recipe" text={tPlace("c")} lang={lang("home.statement.c")} className="text-accent-text/80" />
-                <span className="body-sm text-muted-foreground" lang={lang("about.story.photoSoon")}>
-                  {t("story.photoSoon")}
-                </span>
+                <PlaceholderWord variant="recipe" text={tMeta("siteName")} lang="en" className="text-accent-text/80" />
               </div>
             </ImageReveal>
           )}
@@ -111,7 +112,7 @@ export default async function Page() {
       <section data-surface="light" aria-labelledby="values-heading" className="section">
         <div className="container-page">
           <SectionHeading id="values-heading" label={tx("values.label")} title={tx("values.title")} />
-          <Reveal as="ul" stagger={0.08} className="mt-10 grid gap-4 sm:grid-cols-2 md:mt-14 lg:grid-cols-3 xl:grid-cols-5">
+          <Reveal as="ul" stagger={0.08} className="mt-10 grid gap-4 sm:grid-cols-2 md:mt-14 lg:grid-cols-3">
             {getAboutValues().map(({ id, icon }) => (
               <RevealItem key={id} as="li" className="flex flex-col gap-4 rounded-2xl bg-card p-6">
                 <IconBadge name={icon} />

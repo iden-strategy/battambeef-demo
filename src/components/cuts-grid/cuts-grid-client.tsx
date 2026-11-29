@@ -5,7 +5,7 @@ import * as m from "motion/react-m";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChipRow } from "@/components/chip-row";
-import { FILTER_PART_EVENT } from "@/components/cut-map/cut-events";
+import { FILTER_PART_EVENT, OPEN_CUT_EVENT } from "@/components/cut-map/cut-events";
 import { selectCowPart } from "@/components/cut-map/cut-selection";
 import { CutCard } from "@/components/cuts-grid/cut-card";
 import { CutDetail } from "@/components/cuts-grid/cut-detail-lazy";
@@ -24,16 +24,20 @@ const NO_FILTERS: Filters = { part: ALL, method: ALL, tier: ALL };
 
 type CutsGridClientProps = {
   cuts: Cut[];
-  /** Retail price per cut id, formatted on the server. */
+  /** Wholesale prices per cut id, formatted on the server. */
   prices: Record<string, CutPriceView>;
-  /** True while the prices are samples: each card's price block carries a small "Sample" tag. */
+  /** True while the prices are samples: each price block carries a small "Sample" tag. */
   showSampleTag: boolean;
+  /** The smallest order per cut, in kg (from the data). */
+  minimumOrderKg: number;
+  /** The Telegram chat link for "Buy on Telegram" (site.ts); null hides the buttons. */
+  telegramHref: string | null;
   parts: CowPartGeometry[];
   methods: CookingMethod[];
   tiers: CutTier[];
 };
 
-export function CutsGridClient({ cuts, prices, showSampleTag, parts, methods, tiers }: CutsGridClientProps) {
+export function CutsGridClient({ cuts, prices, showSampleTag, minimumOrderKg, telegramHref, parts, methods, tiers }: CutsGridClientProps) {
   const t = useTranslations("beefCuts.grid");
   const tp = useTranslations("cutMap.parts");
   const tm = useTranslations("cutOptions.methods");
@@ -46,6 +50,9 @@ export function CutsGridClient({ cuts, prices, showSampleTag, parts, methods, ti
   const [openId, setOpenId] = useState<string | null>(null);
   const cardRefs = useRef(new Map<string, HTMLButtonElement>());
   const showOnCowRef = useRef<CowPartId | null>(null);
+  // Set while the dialog was opened from the cut map's panel: focus goes back to that row, and the
+  // photo does not morph from the card (which may be far off screen or filtered out).
+  const [panelOpener, setPanelOpener] = useState<HTMLElement | null>(null);
 
   const scrollTo = useCallback(
     (id: string) => {
@@ -66,6 +73,18 @@ export function CutsGridClient({ cuts, prices, showSampleTag, parts, methods, ti
     return () => window.removeEventListener(FILTER_PART_EVENT, onFilterPart);
   }, [scrollTo]);
 
+  // A cut row in the map panel: open that cut's detail dialog.
+  useEffect(() => {
+    const onOpenCut = (e: Event) => {
+      const { cutId, opener } = (e as CustomEvent<{ cutId: string; opener: HTMLElement }>).detail;
+      if (!cuts.some((c) => c.id === cutId)) return;
+      setPanelOpener(opener);
+      setOpenId(cutId);
+    };
+    window.addEventListener(OPEN_CUT_EVENT, onOpenCut);
+    return () => window.removeEventListener(OPEN_CUT_EVENT, onOpenCut);
+  }, [cuts]);
+
   const visible = useMemo(
     () =>
       cuts.filter(
@@ -82,13 +101,6 @@ export function CutsGridClient({ cuts, prices, showSampleTag, parts, methods, ti
   const listLocale = lang("beefCuts.detail.description") ?? locale;
   const partNames = (cut: Cut) =>
     new Intl.ListFormat(listLocale, { type: "conjunction" }).format(cut.parts.map((id) => tp(id)));
-  // The card's small label: the code, else the part(s), else the tier (bones and trimmings).
-  const cardLabel = (cut: Cut) =>
-    cut.code
-      ? { text: cut.code, lang: undefined }
-      : cut.parts.length > 0
-        ? { text: partNames(cut), lang: lang(`cutMap.parts.${cut.parts[0]}`) }
-        : { text: tt(cut.tier), lang: lang(`cutOptions.tiers.${cut.tier}`) };
   const openCut = cuts.find((c) => c.id === openId) ?? null;
   const filtered = filters.part !== ALL || filters.method !== ALL || filters.tier !== ALL;
 
@@ -106,16 +118,31 @@ export function CutsGridClient({ cuts, prices, showSampleTag, parts, methods, ti
     ...tiers.map((x) => ({ id: x as string, label: tt(x), lang: lang(`cutOptions.tiers.${x}`) })),
   ];
 
-  // After the dialog has gone: focus goes back to the card, or to the map chip for "Show on the cow".
+  // After the dialog has gone: focus goes back to the card (or the panel row that opened it), or
+  // to the map chip for "Show on the cow".
   const onClosed = () => {
     const part = showOnCowRef.current;
     showOnCowRef.current = null;
+    const opener = panelOpener;
+    setPanelOpener(null);
     if (part) {
       scrollTo("cut-map");
       document.querySelector<HTMLElement>("#cut-map [aria-pressed='true']")?.focus({ preventScroll: true });
-    } else if (openId) {
-      cardRefs.current.get(openId)?.focus();
+    } else {
+      // The first of these that can take focus: the panel row, the card (it may be filtered out),
+      // the selected cut-map chip, the grid heading.
+      const targets: [HTMLElement | null | undefined, boolean][] = [
+        [opener?.isConnected ? opener : null, true],
+        [openId ? cardRefs.current.get(openId) : null, false], // the card scrolls into view, as before
+        [document.querySelector<HTMLElement>("#cut-map [aria-pressed='true']"), true],
+        [document.getElementById("all-cuts-heading"), true],
+      ];
+      for (const [el, preventScroll] of targets) if (el && tryFocus(el, preventScroll)) break;
     }
+  };
+  const openCard = (id: string) => {
+    setPanelOpener(null);
+    setOpenId(id);
   };
 
   return (
@@ -185,9 +212,9 @@ export function CutsGridClient({ cuts, prices, showSampleTag, parts, methods, ti
                 cut={cut}
                 price={prices[cut.id]}
                 showSampleTag={showSampleTag}
-                label={cardLabel(cut)}
+                telegramHref={telegramHref}
                 imageLayoutId={reduced ? undefined : `cut-image-${cut.id}`}
-                onOpen={() => setOpenId(cut.id)}
+                onOpen={() => openCard(cut.id)}
               />
             </m.li>
           ))}
@@ -203,7 +230,11 @@ export function CutsGridClient({ cuts, prices, showSampleTag, parts, methods, ti
             partNames={partNames(openCut)}
             totalParts={parts.length}
             tierName={tt(openCut.tier)}
-            imageLayoutId={reduced ? undefined : `cut-image-${openCut.id}`}
+            price={prices[openCut.id]}
+            showSampleTag={showSampleTag}
+            minimumOrderKg={minimumOrderKg}
+            telegramHref={telegramHref}
+            imageLayoutId={reduced || panelOpener ? undefined : `cut-image-${openCut.id}`}
             reduced={reduced}
             onClose={() => setOpenId(null)}
             // Cuts that are not on the map (bones, trimmings) have no "Show on the cow".
@@ -224,6 +255,12 @@ export function CutsGridClient({ cuts, prices, showSampleTag, parts, methods, ti
       </AnimatePresence>
     </MotionMaxProvider>
   );
+}
+
+/** Focus an element and report whether it really took focus (a hidden or removed one does not). */
+function tryFocus(el: HTMLElement, preventScroll: boolean) {
+  el.focus({ preventScroll });
+  return document.activeElement === el;
 }
 
 function FilterGroup({ label, lang, children }: { label: string; lang?: "en"; children: React.ReactNode }) {

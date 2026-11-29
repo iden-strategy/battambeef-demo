@@ -1,59 +1,72 @@
-// TODO-VERIFY: consumer (B2C) retail prices for the cut cards on Beef Cuts (/business/cuts).
-// Every figure below is a SAMPLE for the investor demo: round illustration numbers, not market
-// prices and not BattamBeef's real prices. While `status` is "sample" the page labels them
-// "Sample prices, for illustration only"; set it to "verified" once the team has confirmed every
-// price, and the label disappears.
-// Rules (CLAUDE.md section 12): retail prices only, shown on the cut cards only, never on the
-// business pages. Never put supplier prices, cost prices, quotations or yields here.
+// TODO-VERIFY: wholesale prices per kg, in three quantity tiers, for the cuts on Our Cuts
+// (/business/cuts). Every figure below is a SAMPLE for the investor demo: round illustration
+// numbers, not market prices and not Best Beef's real prices. While `status` is "sample" the page
+// labels them "Sample prices, for illustration only" and tags each price block "Sample"; set it to
+// "verified" once the team has confirmed every price, and the labels disappear.
+// Rules (CLAUDE.md section 12): wholesale prices only, shown only on the For Business cut pages
+// (cut cards, cut-map panel and cut dialog on /business/cuts). No consumer or retail prices.
+// Never put supplier prices, cost prices, quotations or yields here.
 
 export type PriceStatus = "sample" | "verified";
 
-export type PriceUnit = "kg" | "piece" | "pack";
+/**
+ * The quantity options a business can order per cut (owner's change list, G9 / C4): 10 kg, 20 kg
+ * and above 20 kg. `kind: "exact"` is an order of exactly `kg`; `kind: "above"` is any order of
+ * more than `kg`. Components read the sizes from here, never a fixed number.
+ */
+export type QuantityTierId = "kg10" | "kg20" | "above20";
+export type QuantityTier = { id: QuantityTierId; kg: number; kind: "exact" | "above" };
+
+export const QUANTITY_TIERS: readonly QuantityTier[] = [
+  { id: "kg10", kg: 10, kind: "exact" },
+  { id: "kg20", kg: 20, kind: "exact" },
+  { id: "above20", kg: 20, kind: "above" },
+];
 
 /**
- * One way a cut is sold. `currency` is an ISO 4217 code ("USD" today; "KHR" can be added later
- * without changing any component: the amount is formatted with Intl.NumberFormat).
+ * A price per kg. `currency` is an ISO 4217 code ("USD" today; "KHR" can be added later without
+ * changing any component: the amount is formatted with Intl.NumberFormat).
  */
-export type PriceOption = { amount: number; currency: string } & (
-  | { unit: "kg" }
-  /** `pieceWeight`: the approximate weight of one piece in grams, shown as "per ~300 g piece". */
-  | { unit: "piece"; pieceWeight: number }
-  /** `packSize`: the pack's weight in grams, shown as "per 500 g pack". */
-  | { unit: "pack"; packSize: number }
-);
+export type PerKgPrice = { amount: number; currency: string };
 
 export type CutPricing = {
   status: PriceStatus;
-  /** Keyed by cut id (cuts.ts). The first option is the one shown on the card. */
-  prices: Record<string, PriceOption[]>;
+  /** The smallest order per cut, in kg (owner's change list, G10). */
+  minimumOrderKg: number;
+  /** Keyed by cut id (cuts.ts), then by quantity tier: the price per kg at that quantity. */
+  prices: Record<string, Record<QuantityTierId, PerKgPrice>>;
 };
 
-const kg = (amount: number): PriceOption => ({ amount, currency: "USD", unit: "kg" });
-const piece = (amount: number, pieceWeight: number): PriceOption => ({ amount, currency: "USD", unit: "piece", pieceWeight });
-const pack = (amount: number, packSize: number): PriceOption => ({ amount, currency: "USD", unit: "pack", packSize });
+/** Sample prices per kg at 10 kg, 20 kg and above 20 kg (cheaper per kg as the order grows). */
+const usd = (kg10: number, kg20: number, above20: number): Record<QuantityTierId, PerKgPrice> => ({
+  kg10: { amount: kg10, currency: "USD" },
+  kg20: { amount: kg20, currency: "USD" },
+  above20: { amount: above20, currency: "USD" },
+});
 
 export const CUT_PRICING: CutPricing = {
   status: "sample",
+  minimumOrderKg: 10,
   prices: {
-    "neck-chuck": [kg(9), pack(5, 500)],
-    blade: [kg(10)],
-    "shoulder-clod": [kg(10)],
-    "oyster-blade": [piece(6, 250), kg(18)],
-    ribeye: [piece(12, 300), kg(28)],
-    "short-rib": [kg(14)],
-    striploin: [piece(10, 300), kg(24)],
-    tenderloin: [piece(14, 250), kg(32)],
-    rump: [kg(13)],
-    topside: [kg(12), pack(7, 500)],
-    silverside: [kg(11)],
-    knuckle: [kg(11)],
-    "eye-round": [kg(12)],
-    brisket: [kg(12)],
-    "short-plate": [kg(11), pack(6, 500)],
-    "thin-flank": [kg(10)],
-    shin: [kg(11)],
-    "heel-muscle": [kg(12)],
-    "trimmings-mince": [pack(5, 500), kg(9)],
-    "soup-bones": [kg(4)],
+    "neck-chuck": usd(9, 8, 7.5),
+    blade: usd(10, 9, 8.5),
+    "shoulder-clod": usd(10, 9, 8.5),
+    "oyster-blade": usd(16.5, 15, 14),
+    ribeye: usd(26.5, 24, 23),
+    "short-rib": usd(14.5, 13, 12.5),
+    striploin: usd(23, 21, 20),
+    tenderloin: usd(31, 28, 26.5),
+    rump: usd(13, 12, 11.5),
+    topside: usd(12, 11, 10.5),
+    silverside: usd(11, 10, 9.5),
+    knuckle: usd(11, 10, 9.5),
+    "eye-round": usd(12, 11, 10.5),
+    brisket: usd(12, 11, 10.5),
+    "short-plate": usd(11, 10, 9.5),
+    "thin-flank": usd(10, 9, 8.5),
+    shin: usd(11, 10, 9.5),
+    "heel-muscle": usd(12, 11, 10.5),
+    "trimmings-mince": usd(9, 8, 7.5),
+    "soup-bones": usd(3.5, 3, 2.5),
   },
 };

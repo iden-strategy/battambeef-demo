@@ -5,17 +5,20 @@ import { X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
 import { CutImage } from "@/components/cuts-grid/cut-image";
+import { BuyOnTelegram } from "@/components/cuts-grid/buy-on-telegram";
+import { TierPrice, WholesaleLabel } from "@/components/cuts-grid/wholesale-price";
 import { EASE_OUT_EXPO } from "@/components/motion/tokens";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { useFallbackLang } from "@/i18n/use-fallback-lang";
 import type { CowPartGeometry } from "@/lib/data/cow-map";
 import type { Cut } from "@/lib/data/cuts";
+import type { CutPriceView } from "@/lib/prices";
 import { cutQuoteHref } from "@/lib/quote-link";
 
 type Text = { text: string; lang?: string };
 
-/** "2360 · Part 10 of 11", "2360 · Parts 10 and 11 of 11", or just the code for a cut not on the map. */
+/** "005 · Part 3 of 11", "017 · Parts 10 and 11 of 11", or just the code for a cut not on the map. */
 function PartLabel({
   code,
   numbers,
@@ -23,7 +26,7 @@ function PartLabel({
   many,
   listLocale,
 }: {
-  code: string | null;
+  code: string;
   numbers: number[];
   one: (n: number) => Text;
   many: (list: string) => Text;
@@ -35,12 +38,15 @@ function PartLabel({
       : numbers.length === 1
         ? one(numbers[0])
         : many(new Intl.ListFormat(listLocale, { type: "conjunction" }).format(numbers.map(String)));
-  if (!code && !part) return null;
   return (
     <p className="label tabular text-label">
       {code}
-      {code && part ? " · " : ""}
-      {part && <span lang={part.lang}>{part.text}</span>}
+      {part && (
+        <>
+          {" · "}
+          <span lang={part.lang}>{part.text}</span>
+        </>
+      )}
     </p>
   );
 }
@@ -53,6 +59,14 @@ export type CutDetailProps = {
   partNames: string;
   totalParts: number;
   tierName: string;
+  /** Wholesale prices, formatted on the server; undefined shows no price block. */
+  price?: CutPriceView;
+  /** The prices are still samples: the price block carries the "Sample" tag. */
+  showSampleTag?: boolean;
+  /** The smallest order per cut, in kg (from the data): "Minimum order: 10 kg per cut". */
+  minimumOrderKg: number;
+  /** The Telegram chat link for "Buy on Telegram"; null hides the button. */
+  telegramHref: string | null;
   imageLayoutId?: string;
   reduced: boolean;
   onClose: () => void;
@@ -73,6 +87,10 @@ export function CutDetail({
   partNames,
   totalParts,
   tierName,
+  price,
+  showSampleTag,
+  minimumOrderKg,
+  telegramHref,
   imageLayoutId,
   reduced,
   onClose,
@@ -80,9 +98,9 @@ export function CutDetail({
   onClosed,
 }: CutDetailProps) {
   const t = useTranslations("beefCuts.detail");
-  const tg = useTranslations("beefCuts.grid");
   const tc = useTranslations("cutMap");
   const tm = useTranslations("cutOptions.methods");
+  const tp = useTranslations("beefCuts.grid.price");
   const lang = useFallbackLang();
   const locale = useLocale();
   // Photo description from messages; a cut added later without one falls back to its name.
@@ -138,7 +156,6 @@ export function CutDetail({
                 <CutImage
                   cut={cut}
                   alt={`${t("illustrationPrefix")} ${hasAlt ? t(altKey) : cut.nameEn}`}
-                  soonLabel={tg("photoSoon")}
                   sizes="(min-width: 896px) 448px, (min-width: 768px) 46vw, 92vw"
                 />
               </m.div>
@@ -172,6 +189,16 @@ export function CutDetail({
                   </Dialog.Description>
                 )}
 
+                {price && (
+                  <div data-detail-order="" className="flex flex-col gap-2.5">
+                    <WholesaleLabel showSampleTag={showSampleTag} />
+                    <TierPrice cutId={cut.id} cutName={locale === "km" && cut.nameKm ? cut.nameKm : cut.nameEn} price={price} />
+                  </div>
+                )}
+                <p data-minimum-order="" className="body-sm font-semibold text-label" lang={lang("beefCuts.grid.price.minimumOrder")}>
+                  {tp("minimumOrder", { kg: minimumOrderKg })}
+                </p>
+
                 <div>
                   <p className="label text-label" lang={lang("beefCuts.detail.methods")}>
                     {t("methods")}
@@ -189,14 +216,9 @@ export function CutDetail({
                   </ul>
                 </div>
 
-                {cut.image && (
-                  <p data-illustration-note="" className="label text-muted-foreground" lang={lang("beefCuts.detail.illustrationNote")}>
-                    {t("illustrationNote")}
-                  </p>
-                )}
-
                 <div className="mt-auto flex flex-wrap gap-3 pt-2">
-                  <Button asChild>
+                  {price && telegramHref && <BuyOnTelegram cut={cut} price={price} telegramHref={telegramHref} variant="default" />}
+                  <Button asChild variant={price && telegramHref ? "outline" : "default"}>
                     <Link href={cutQuoteHref(cut)} lang={lang("beefCuts.detail.requestQuote")}>
                       {t("requestQuote")}
                     </Link>

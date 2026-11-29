@@ -11,7 +11,9 @@ const MELT_AT = 0.6;
  * The hero <section>, with its two effects. Everything inside is server-rendered (hero.tsx);
  * this only finds the layers by their data attributes:
  * - [data-depth="scene"]: the floating steak (one per slide, so they all move together)
- * - [data-depth="title"]: the title, which moves against it: a subtle parallax
+ * - [data-depth="plate"]: the plate under it, a little less (it reads as further away; the two
+ *   shift against each other by at most 0.3% of the hero's height, well inside the gap)
+ * - [data-depth="title"]: the title, which moves against them: a subtle parallax
  * - [data-hero-stage], [data-hero-title-scroll], [data-hero-melt], for scrolling
  *
  * Pointer depth: desktop with a fine pointer only (pointer-effects.ts is never downloaded on
@@ -29,6 +31,7 @@ export function HeroEffects(props: ComponentProps<"section">) {
     const q = (sel: string) => Array.from(root.querySelectorAll<HTMLElement>(sel));
     return fx.attachDepth(root, [
       ...q('[data-depth="scene"]').map((el) => ({ el, amount: -1.2 })),
+      ...q('[data-depth="plate"]').map((el) => ({ el, amount: -0.9 })),
       ...q('[data-depth="title"]').map((el) => ({ el, amount: 0.6 })),
     ]);
   }, []);

@@ -1,4 +1,4 @@
-# BattamBeef website (investor demo)
+# Best Beef website (investor demo)
 
 Frontend-only demo. Project rules live in `CLAUDE.md`; the build kit and daily prompts in `kit/`.
 

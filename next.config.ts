@@ -59,7 +59,15 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Self-hosted fonts never change under the same name: cache for a year. (font-display optional
+      // relies on the cache: a revalidation round trip would make the font miss its 100 ms window.)
+      // Because of "immutable", replacing a font file REQUIRES a new file name (and updating the
+      // @font-face in globals.css and the preload in app/[locale]/layout.tsx): visitors keep the old
+      // file under the old name for a year.
+      { source: "/fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
   },
 };
 

@@ -8,8 +8,11 @@ import { expect, test } from "@playwright/test";
 test.describe.configure({ mode: "serial" });
 
 test.describe("home: LCP element", () => {
+  // The plate under the steak must never take over: its box is kept smaller than the steak's
+  // (home.spec.ts checks the areas at every size). 412×823 is Lighthouse's mobile screen.
   for (const { width, height } of [
     { width: 390, height: 844 },
+    { width: 412, height: 823 },
     { width: 1440, height: 900 },
   ]) {
     test(`${width}px: the LCP element is the first hero steak`, async ({ page }) => {
@@ -157,7 +160,7 @@ test.describe("For Business dropdown: timing", () => {
     await nav.getByRole("link", { name: "For Business", exact: true }).hover();
     const panel = page.locator("#forBusiness-menu");
     await expect(panel).toBeVisible();
-    await panel.getByRole("link", { name: "Beef Knowledge" }).hover();
+    await panel.getByRole("link", { name: "The Beef Guide" }).hover();
     await expect(panel).toHaveCSS("opacity", "1");
 
     // Record when the pointer leaves the item and when the panel closes, inside the page.

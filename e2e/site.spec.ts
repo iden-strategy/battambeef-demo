@@ -2,9 +2,11 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { getKhmerTranslationStatus } from "@/lib/data";
 import { showKhmerDraftNotice } from "@/lib/khmer-status";
-import { effectiveLang, escapeRegExp } from "./helpers";
+import { effectiveLang, escapeRegExp, nextFrames, waitForMotionReady, waitForSettledPage } from "./helpers";
 
 const WIDTHS = [360, 390, 768, 1024, 1280, 1440, 1920];
+/** The Telegram chat (owner's change list, H21 / O2). */
+const TELEGRAM = "https://t.me/Sao_Socheata_Official";
 const PAGES = ["", "/about", "/business", "/business/cuts", "/business/knowledge", "/contact"];
 
 const headerTheme = (page: Page) => page.locator("header.site-header").getAttribute("data-theme");
@@ -21,18 +23,19 @@ async function scrollToSelector(page: Page, selector: string, offset = 120) {
 }
 
 test.describe("layout", () => {
+  // One page load per test: 12 loads in one test ran past the 30 s limit on a busy machine.
   for (const width of WIDTHS) {
-    test(`no sideways scroll at ${width}px (en + km)`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      for (const locale of ["en", "km"]) {
-        for (const path of PAGES) {
+    for (const locale of ["en", "km"]) {
+      for (const path of PAGES) {
+        test(`no sideways scroll at ${width}px: /${locale}${path}`, async ({ page }) => {
+          await page.setViewportSize({ width, height: 800 });
           await page.goto(`/${locale}${path}`);
-          await page.waitForTimeout(150);
+          await waitForSettledPage(page); // hydrated, fonts in: nothing is still about to reflow
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-          expect(overflow, `/${locale}${path}`).toBeLessThanOrEqual(0);
-        }
+          expect(overflow).toBeLessThanOrEqual(0);
+        });
       }
-    });
+    }
   }
 
   test("bottom bar only below 768px, desktop nav from 1024px", async ({ page }) => {
@@ -70,7 +73,7 @@ test.describe("layout", () => {
     }
   });
 
-  test("bottom bar: translucent charcoal, Contact us while no Telegram handle exists", async ({ page }) => {
+  test("bottom bar: translucent charcoal, Contact on Telegram opens the Telegram chat", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en/about");
     const bar = page.locator("#bottom-bar");
@@ -80,35 +83,42 @@ test.describe("layout", () => {
     expect(bg).not.toBe("rgb(41, 43, 45)");
     expect(alpha).toBeLessThan(1);
     expect(alpha).toBeGreaterThan(0.85);
-    const contact = bar.getByRole("link", { name: "Contact us" });
-    await expect(contact).toHaveAttribute("href", "/en/contact");
-    await expect(bar.getByRole("link", { name: "Contact on Telegram" })).toHaveCount(0);
+    // The Telegram account exists (site.ts), so the "Contact us" fallback is gone.
+    const contact = bar.getByRole("link", { name: /^Contact on Telegram/ });
+    await expect(contact).toHaveAttribute("href", TELEGRAM);
+    await expect(contact).toHaveAttribute("target", "_blank");
+    await expect(contact).toHaveAttribute("rel", /noopener/);
+    await expect(contact).toHaveAttribute("rel", /noreferrer/);
+    await expect(bar.getByRole("link", { name: "Contact us" })).toHaveCount(0);
   });
 
-  test("bottom bar: Request a quote goes straight to the business inquiry form", async ({ page }) => {
+  test("bottom bar: Request a proposal goes straight to the business inquiry form", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en/about");
-    const quote = page.locator("#bottom-bar").getByRole("link", { name: "Request a quote" });
+    await waitForMotionReady(page); // hydrated: the click is a client-side navigation, as for a visitor
+    const quote = page.locator("#bottom-bar").getByRole("link", { name: "Request a proposal" });
     await expect(quote).toHaveAttribute("href", "/en/business#enquiry");
     await quote.click();
     await expect(page).toHaveURL(/\/en\/business#enquiry$/);
     await expect(page.locator("#enquiry-heading")).toBeInViewport();
   });
 
-  test("bottom bar never covers the end of the page (every page, 360 and 390px)", async ({ page }) => {
-    for (const width of [360, 390]) {
-      await page.setViewportSize({ width, height: 800 });
-      for (const path of PAGES) {
+  // One page load per test: 12 loads in one test ran past the 30 s limit on a busy machine.
+  for (const width of [360, 390]) {
+    for (const path of PAGES) {
+      test(`bottom bar never covers the end of the page: ${width}px /en${path}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
         await page.goto(`/en${path}`);
-        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-        await page.waitForTimeout(400);
+        await waitForSettledPage(page); // the page height is final before scrolling to its end
+        await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+        await nextFrames(page, 2);
         const rights = page.locator("#site-footer p").last();
         const bar = await page.locator("#bottom-bar").boundingBox();
         const text = await rights.boundingBox();
-        expect(text!.y + text!.height, `${width}px ${path}`).toBeLessThanOrEqual(bar!.y);
-      }
+        expect(text!.y + text!.height).toBeLessThanOrEqual(bar!.y);
+      });
     }
-  });
+  }
 
   test("a form field reached with Tab is never hidden behind the bottom bar", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
@@ -138,7 +148,7 @@ test.describe("header", () => {
       names.push(await page.evaluate(() => (document.activeElement?.getAttribute("aria-label") || document.activeElement?.textContent || "").trim()));
     }
     // The For Business dropdown's chevron follows its link; its closed panel is skipped.
-    expect(names).toEqual(["BattamBeef home", "About", "For Business", "For Business pages", "Order Inquiry", "English", "ភាសាខ្មែរ"]);
+    expect(names).toEqual(["Best Beef home", "About", "For Business", "For Business pages", "Order Inquiry", "English", "ភាសាខ្មែរ"]);
   });
 });
 
@@ -219,11 +229,15 @@ test.describe("language", () => {
     expect(await effectiveLang(about)).toBe("km");
     expect(await effectiveLang(page.locator("h1"))).toBe("km");
     await expect(page.locator("html")).toHaveAttribute("lang", "km");
-    // Brand lines kept in English (still TODO-KM on purpose) fall back and are marked lang="en".
+    // The Home hero headline is the brand name "Best Beef." in Latin letters on every page, so it is
+    // marked as English, while the eyebrow above it is a Khmer draft, read as Khmer. (The English
+    // fallback for TODO-KM lines is covered by the fallback tests in messages.spec.ts; the only
+    // TODO-KM lines left are on the development-only styleguide.)
     await page.goto("/km");
-    expect(km.home.hero.title).toContain("TODO-KM");
-    await expect(page.locator("h1")).toHaveAttribute("lang", "en");
-    await expect(page.locator("h1")).toContainText(/holy cow/i);
+    expect(km.home.hero.title).toBe("Best Beef.");
+    expect(await effectiveLang(page.locator("h1"))).toBe("en");
+    await expect(page.locator("h1")).toHaveAccessibleName(km.home.hero.title);
+    expect(await effectiveLang(page.locator(".hero-eyebrow"))).toBe("km");
     // The language switch stays visible and keeps its own languages.
     await expect(page.getByRole("link", { name: "English" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "ភាសាខ្មែរ" }).first()).toHaveAttribute("lang", "km");
@@ -266,7 +280,7 @@ test.describe("language", () => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("/en/about");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Rooted in Battambang");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Cambodian beef, given the time it deserves.");
     await page.getByRole("link", { name: "ភាសាខ្មែរ" }).first().click();
     await expect(page).toHaveURL(/\/km\/about$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "km");
@@ -277,25 +291,29 @@ test.describe("language", () => {
     await context.close();
   });
 
-  test("language switch works on every page", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    for (const path of PAGES) {
+  // One page per test (six pages with two navigations each ran past the limit on a busy machine).
+  for (const path of PAGES) {
+    test(`language switch works on ${path || "/"}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/en${path}`);
+      await waitForMotionReady(page); // client-side navigation, as for a visitor
       await page.getByRole("link", { name: "ភាសាខ្មែរ" }).first().click();
       await expect(page).toHaveURL(new RegExp(`/km${escapeRegExp(path)}$`));
       await page.getByRole("link", { name: "English" }).first().click();
       await expect(page).toHaveURL(new RegExp(`/en${escapeRegExp(path)}$`));
-    }
-  });
+    });
+  }
 });
 
 test.describe("interaction kit", () => {
   test("page transition: new page rises in on navigation", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/about");
+    // The transition plays on client-side navigation only: before hydration the click is a full page load.
+    await waitForMotionReady(page);
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Order Inquiry" }).click();
     await expect(page).toHaveURL(/\/en\/contact$/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Let's talk about your order.");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Let us prepare your order.");
   });
 });
 
@@ -309,13 +327,17 @@ test.describe("without JavaScript", () => {
       expect(h1, path).not.toMatch(/opacity:\s*0/);
     }
 
+    const km = JSON.parse(readFileSync("messages/km.json", "utf8"));
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
-    for (const path of ["/en", "/km"]) {
+    for (const [path, title] of [
+      ["/en", "Best Beef."],
+      ["/km", km.home.hero.title],
+    ]) {
       await page.goto(path);
       const h1 = page.getByRole("heading", { level: 1 });
       await expect(h1).toBeVisible();
-      await expect(h1).toContainText("Holy Cow");
+      await expect(h1).toHaveAccessibleName(title);
       // The letters finish their CSS rise and end fully visible.
       await expect
         .poll(() => h1.locator("[data-piece]").evaluateAll((els) => els.length > 0 && els.every((el) => getComputedStyle(el).opacity === "1")))
@@ -398,26 +420,29 @@ test.describe("privacy and security", () => {
     }
   });
 
-  test("no requests to external domains, no console errors (CSP)", async ({ page }) => {
-    const external: string[] = [];
-    const errors: string[] = [];
-    page.on("request", (r) => {
-      const url = new URL(r.url());
-      if (!["localhost", "127.0.0.1"].includes(url.hostname) && url.protocol.startsWith("http")) external.push(r.url());
-    });
-    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-    page.on("pageerror", (e) => errors.push(e.message));
-    await page.setViewportSize({ width: 1440, height: 900 });
+  // One page per test (the old single test loaded 13 pages in a row).
+  for (const locale of ["en", "km"]) {
     for (const path of PAGES) {
-      await page.goto(`/en${path}`);
-      await page.goto(`/km${path}`);
+      test(`no requests to external domains, no console errors (CSP): /${locale}${path}`, async ({ page }) => {
+        const external: string[] = [];
+        const errors: string[] = [];
+        page.on("request", (r) => {
+          const url = new URL(r.url());
+          if (!["localhost", "127.0.0.1"].includes(url.hostname) && url.protocol.startsWith("http")) external.push(r.url());
+        });
+        page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+        page.on("pageerror", (e) => errors.push(e.message));
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(`/${locale}${path}`);
+        await waitForSettledPage(page);
+        // Scroll to the end so lazy media is requested, then wait until the network is quiet.
+        await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+        await page.waitForLoadState("networkidle");
+        expect(external).toEqual([]);
+        expect(errors).toEqual([]);
+      });
     }
-    await page.goto("/en/business/cuts");
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await page.waitForTimeout(800);
-    expect(external).toEqual([]);
-    expect(errors).toEqual([]);
-  });
+  }
 
   test("security headers present", async ({ request }) => {
     const res = await request.get("/en");
@@ -433,52 +458,71 @@ test.describe("privacy and security", () => {
 });
 
 test.describe("logo and icons", () => {
-  /** Which header logo is showing: "dark" (charcoal wordmark) or "light" (white wordmark). */
+  /** Which header logo is showing: "on-dark" (white "Best") or "on-light" (charcoal "Best"). */
   const shownLogo = (page: Page) =>
     page.evaluate(() => {
-      const fill = getComputedStyle(document.querySelector("header.site-header svg.brand-logo path:last-child")!).fill;
-      return fill === "rgb(41, 43, 45)" ? "dark" : fill === "rgb(245, 243, 239)" ? "light" : fill;
+      const shown = [...document.querySelectorAll<HTMLElement>("header.site-header [data-logo]")].filter(
+        (img) => getComputedStyle(img).opacity === "1",
+      );
+      return shown.length === 1 ? shown[0].dataset.logo : `${shown.length} shown`;
     });
 
   for (const width of [360, 1440]) {
-    test(`${width}px: header logo follows the surface; named "BattamBeef home", links home`, async ({ page }) => {
+    test(`${width}px: header logo follows the surface; named "Best Beef home", links home, sharp at 2x`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/en/about");
-      const link = page.locator("header.site-header").getByRole("link", { name: "BattamBeef home", exact: true });
+      const link = page.locator("header.site-header").getByRole("link", { name: "Best Beef home", exact: true });
       await expect(link).toHaveAttribute("href", "/en");
-      const box = (await link.locator("svg").first().boundingBox())!;
+      // The Best Beef logo (steak and wordmark, no tagline), decorative, at the header's logo height.
+      const mark = link.locator(".brand-logo");
+      await expect(mark).toHaveAttribute("aria-hidden", "true");
+      const imgs = mark.locator("img");
+      await expect(imgs).toHaveCount(2);
+      for (const img of await imgs.all()) await expect(img).toHaveAttribute("alt", "");
+      const box = (await mark.boundingBox())!;
       expect(box.height).toBe(width >= 1024 ? 44 : 36);
-      expect(box.width / box.height).toBeCloseTo(2224 / 952, 1);
+      expect(box.width).toBeGreaterThan(box.height * 2);
+      // Both versions share the box (a cross-fade, no shift), and the files are at least 2x.
+      for (const img of await imgs.all()) {
+        const b = (await img.boundingBox())!;
+        expect([b.x, b.y, b.width, b.height]).toEqual([box.x, box.y, box.width, box.height]);
+        await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalHeight)).toBeGreaterThanOrEqual(box.height * 2);
+      }
       // Tap target and clear space inside the header bar.
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      // About opens on a dark section: white wordmark.
-      await expect.poll(() => shownLogo(page)).toBe("light");
-      // Over a light section: charcoal wordmark.
+      // About opens on a dark section: white "Best".
+      await expect.poll(() => shownLogo(page)).toBe("on-dark");
+      // Over a light section: charcoal "Best".
       await scrollToSelector(page, "[data-surface=light]", 10);
       await expect.poll(() => headerTheme(page)).toBe("light");
-      await expect.poll(() => shownLogo(page)).toBe("dark");
+      await expect.poll(() => shownLogo(page)).toBe("on-light");
 
-      // Home: the hero is a dark stage, so the white wordmark from the start, and still white once
+      // Home: the hero is a dark stage, so the white version from the start, and still white once
       // scrolled onto the charcoal header background.
       await page.goto("/en");
       await expect.poll(() => headerTheme(page)).toBe("dark");
-      await expect.poll(() => shownLogo(page)).toBe("light");
+      await expect.poll(() => shownLogo(page)).toBe("on-dark");
       await scrollToSelector(page, "#statement-heading", 300);
-      await expect.poll(() => shownLogo(page)).toBe("light");
+      await expect.poll(() => shownLogo(page)).toBe("on-dark");
     });
   }
 
-  test("footer shows the white logo, linked home", async ({ page }) => {
+  test("footer shows the full white logo with its tagline, linked home", async ({ page }) => {
     await page.goto("/en/contact");
-    const link = page.locator("#site-footer").getByRole("link", { name: "BattamBeef home", exact: true });
+    const link = page.locator("#site-footer").getByRole("link", { name: "Best Beef home", exact: true });
     await expect(link).toHaveAttribute("href", "/en");
-    // One inline SVG: white wordmark, fixed red parts, no image request.
-    await expect(link.locator("img")).toHaveCount(0);
-    await expect(link.locator("svg.brand-logo path").nth(1)).toHaveCSS("fill", "rgb(245, 243, 239)");
-    await expect(link.locator("svg.brand-logo path").nth(0)).toHaveAttribute("fill", "#A30113");
+    const img = link.locator("img");
+    await expect(img).toHaveCount(1);
+    await expect(img).toHaveAttribute("src", "/brand/best-beef-footer-on-dark.webp");
+    await expect(img).toHaveAttribute("alt", "");
+    await img.scrollIntoViewIfNeeded();
+    const box = (await img.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(144); // tall enough for the tagline to stay legible
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalHeight)).toBeGreaterThanOrEqual(box.height * 2);
   });
 
-  test("favicon, app icons and the manifest are the real logo", async ({ page, request }) => {
+  // The steak icon (white steak on the logo's red tile), the same steak as in the Best Beef logo.
+  test("favicon, app icons and the manifest are in place", async ({ page, request }) => {
     await page.goto("/en");
     const href = (sel: string) => page.locator(`head ${sel}`).first().getAttribute("href");
     expect(await href('link[rel="icon"][type="image/svg+xml"]')).toMatch(/^\/icon\.svg/);
@@ -487,12 +531,59 @@ test.describe("logo and icons", () => {
 
     const svg = await request.get("/icon.svg");
     expect(svg.ok()).toBe(true);
-    expect(await svg.text()).toContain("#A30113");
+    const svgText = await svg.text();
+    expect(svgText).toContain("#A30113"); // the logo's red tile
+    expect(svgText).toContain("#F5F3EF"); // white steak
+    expect(svgText).not.toContain("M0 0H19C31"); // the interim "BB" letters are gone
     for (const path of ["/favicon.ico", "/apple-icon.png", "/brand/icon-192.png", "/brand/icon-512.png"]) {
       expect((await request.get(path)).ok(), path).toBe(true);
     }
+    // PNG sizes as declared, and the old logo files are gone.
+    for (const [path, size] of [["/apple-icon.png", 180], ["/brand/icon-192.png", 192], ["/brand/icon-512.png", 512]] as const) {
+      const body = await (await request.get(path)).body();
+      expect(body.readUInt32BE(16), `${path} width`).toBe(size);
+      expect(body.readUInt32BE(20), `${path} height`).toBe(size);
+    }
+    const ico = await (await request.get("/favicon.ico")).body();
+    expect(ico.readUInt16LE(2), "favicon.ico type").toBe(1);
+    expect(ico.readUInt16LE(4), "favicon.ico image count").toBe(3);
+    for (const path of ["/brand/battambeef-icon.svg", "/brand/battambeef-logo-light.svg", "/brand/battambeef-logo-dark.svg", "/images/og/og-bbeef.jpg"]) {
+      expect((await request.get(path)).status(), path).toBe(404);
+    }
+    // The share image is the Best Beef one.
+    expect(await page.locator('head meta[property="og:image"]').first().getAttribute("content")).toMatch(/\/images\/og\/og-best-beef\.jpg$/);
     const manifest = await (await request.get("/manifest.webmanifest")).json();
-    expect(manifest.name).toBe("BattamBeef");
+    expect(manifest.name).toBe("Best Beef");
+    expect(manifest.short_name).toBe("Best Beef");
     expect(manifest.icons.map((i: { src: string }) => i.src)).toEqual(["/brand/icon-192.png", "/brand/icon-512.png"]);
   });
+});
+
+test.describe("Telegram", () => {
+  // A plain link to the chat this round (owner's change list H21, O2, O4): new tab, no referrer.
+  for (const locale of ["en", "km"] as const) {
+    test(`${locale}: footer, Order Inquiry card and social section link to the Telegram chat, "Chat on Telegram"`, async ({ page }) => {
+      const messages = JSON.parse(readFileSync(`messages/${locale}.json`, "utf8"));
+      const label = messages.footer.telegramChat as string;
+      await page.goto(`/${locale}/contact`);
+      const check = async (link: ReturnType<Page["locator"]>, where: string) => {
+        await expect(link, where).toHaveCount(1);
+        await expect(link, where).toHaveAttribute("href", TELEGRAM);
+        await expect(link, where).toHaveAttribute("target", "_blank");
+        await expect(link, where).toHaveAttribute("rel", "noopener noreferrer");
+        await expect(link, where).toHaveText(new RegExp(`^${escapeRegExp(label)}\\s`));
+      };
+      const byName = (scope: ReturnType<Page["locator"]>) => scope.getByRole("link", { name: new RegExp(`^${escapeRegExp(label)}`) });
+      const footer = page.locator("#site-footer");
+      // Footer: in the Contact column and in the Follow list.
+      await check(byName(footer.locator("dl")), "footer contact");
+      await check(byName(footer.locator("ul").filter({ hasText: "Facebook" })), "footer follow");
+      // Order Inquiry: the orders card and the social section's button (no second Telegram pill).
+      await check(byName(page.locator("#main-content ul").first()), "orders card");
+      const social = page.locator("section[aria-labelledby=social-heading]");
+      await check(byName(social), "social section");
+      await expect(social.getByRole("link")).toHaveCount(1);
+      await expect(social.getByRole("heading", { name: messages.contact.social.title })).toHaveCount(1);
+    });
+  }
 });

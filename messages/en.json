@@ -1,29 +1,29 @@
 {
   "meta": {
-    "siteName": "BattamBeef",
-    "titleTemplate": "%s · BattamBeef",
-    "description": "From Battambang, with a better standard of beef.",
+    "siteName": "Best Beef",
+    "titleTemplate": "%s · Best Beef",
+    "description": "Exceptional Cambodian beef, chilled for 72 hours.",
     "titles": {
-      "home": "Holy Cow. That's Local Beef?",
+      "home": "Best Beef? From Cambodia",
       "about": "About",
-      "beefCuts": "Beef Cuts",
+      "beefCuts": "Our Cuts",
       "forBusiness": "For Business",
-      "beefKnowledge": "Beef Knowledge",
+      "beefKnowledge": "The Beef Guide",
       "contact": "Order Inquiry",
       "styleguide": "Styleguide",
       "notFound": "Page not found"
     },
     "descriptions": {
-      "home": "Cambodian premium beef from Battambang, chilled for 72 hours after slaughter. For restaurants, food businesses and home cooks.",
-      "about": "BattamBeef is a Cambodian beef brand from Battambang. Our story, the journey from Battambang to your table, our mission, vision and values.",
-      "beefCuts": "Explore every BattamBeef cut on an interactive cow map, with cooking methods for each cut.",
-      "forBusiness": "Beef for restaurants, hotels and food businesses. Wholesale, custom cuts and partnerships. Send a business inquiry.",
+      "home": "Exceptional Cambodian beef, chilled for 72 hours after slaughter and cut with precision for professional kitchens.",
+      "about": "Our story: Cambodian beef, handled with patience, from the chiller to your plate.",
+      "beefCuts": "Explore every Best Beef cut on an interactive map, with wholesale prices per kg from {kg} kg per cut.",
+      "forBusiness": "Best Beef for restaurants, hotels and fine kitchens: wholesale supply, bespoke cuts and partnerships.",
       "beefKnowledge": "Cooking methods, storage basics, recipes and answers to common questions about beef.",
-      "contact": "Send BattamBeef an order inquiry, or ask about business partnerships and general questions.",
+      "contact": "Place an order inquiry with Best Beef, or begin a conversation about partnership.",
       "styleguide": "Internal styleguide.",
       "notFound": "This page could not be found."
     },
-    "ogAlt": "Illustration: a white cow standing in a green rice field with sugar palms and hills behind"
+    "ogAlt": "Illustration: a ribeye steak on a dark stage, beside the Best Beef logo."
   },
   "a11y": {
     "skipToContent": "Skip to content",
@@ -42,11 +42,11 @@
   "businessNav": {
     "label": "For Business sections",
     "overview": "Overview",
-    "cuts": "Beef Cuts",
-    "knowledge": "Beef Knowledge"
+    "cuts": "Our Cuts",
+    "knowledge": "The Beef Guide"
   },
   "header": {
-    "logo": "BattamBeef home"
+    "logo": "Best Beef home"
   },
   "language": {
     "label": "Language",
@@ -58,30 +58,31 @@
   "bottomBar": {
     "label": "Quick actions",
     "telegram": "Contact on Telegram",
-    "quote": "Request a quote",
+    "quote": "Request a proposal",
     "contactUs": "Contact us"
   },
   "footer": {
-    "campaign": "Holy Cow. That's Local Beef?",
-    "tagline": "From Battambang, with a better standard of beef.",
+    "campaign": "Best Beef? From Cambodia",
+    "tagline": "Exceptional Cambodian beef, chilled for 72 hours.",
     "navTitle": "Explore",
     "contactTitle": "Contact",
     "socialTitle": "Follow",
     "phone": "Phone",
     "email": "Email",
     "telegram": "Telegram",
+    "telegramChat": "Chat on Telegram",
     "address": "Address",
     "placeholder": "Placeholder: details coming soon",
     "socialSoon": "Coming soon",
     "preview": "Preview",
     "previewNote": "Investor preview. Content and images are placeholders.",
     "khmerDraft": "Khmer translation is a draft and is being reviewed.",
-    "rights": "© {year} BattamBeef"
+    "rights": "© {year} Best Beef"
   },
   "pages": {
     "notFound": {
-      "title": "Holy Cow. This page isn't here.",
-      "line": "The page may have moved, or the link may be wrong. Try one of these instead.",
+      "title": "This page isn't on the menu.",
+      "line": "It may have moved, or the link may be mistyped. Allow us to guide you back.",
       "back": "Back to home",
       "label": "Error 404",
       "cuts": "Explore our cuts"
@@ -89,18 +90,17 @@
   },
   "home": {
     "hero": {
-      "eyebrow": "Cambodian Premium Beef · Battambang",
-      "title": "Holy Cow.",
+      "eyebrow": "The best beef on plate",
+      "title": "Best Beef.",
       "actionsLabel": "Get started",
-      "exploreCuts": "Explore our cuts",
+      "exploreCuts": "Discover the cuts",
       "forRestaurants": "For restaurants",
       "sliderLabel": "Featured steaks",
       "showSlide": "Show {cut}",
       "pause": "Pause slideshow",
       "play": "Play slideshow",
-      "seeCut": "See this cut",
-      "seeCutAria": "See this cut: {cut}",
-      "illustrationNote": "Images are illustrations.",
+      "seeCut": "Discover this cut",
+      "seeCutAria": "Discover this cut: {cut}",
       "steaks": {
         "ribeye": {
           "name": "Ribeye Steak",
@@ -117,66 +117,63 @@
       }
     },
     "statement": {
-      "label": "From Battambang",
-      "a": "Local beef",
-      "b": "from",
-      "c": "Battambang",
+      "label": "Our standard",
+      "a": "Cambodian beef,",
+      "b": "held to",
+      "c": "a higher standard.",
       "d": "Chilled",
       "e": "72 hours",
-      "body": "Cattle raised in Battambang province, processed with a slaughterhouse partner in Battambang and chilled for 72 hours after slaughter.",
-      "link": "See our farm-to-table journey"
+      "body": "Cattle raised in Cambodia, processed with a slaughterhouse partner and chilled for 72 hours after slaughter.",
+      "link": "Discover our story"
     },
-    "marquee": "Holy Cow|That's Local Beef?|From Battambang|Chilled 72 hours",
+    "marquee": "Best Beef?|From Cambodia|The Best Beef on Plate|Chilled 72 hours",
     "cutMap": {
-      "label": "Explore our beef cuts",
-      "title": "Know your beef. Choose your cut.",
-      "body": "Tap any part of the cow to see where each cut comes from.",
-      "link": "See all beef cuts"
+      "label": "The cuts",
+      "title": "Every cut, considered.",
+      "body": "Select a part to see its cuts.",
+      "link": "View all cuts"
     },
     "featured": {
-      "label": "Featured cuts",
-      "title": "Premium and popular cuts",
+      "label": "Our selection",
+      "title": "Our signature cuts",
       "carouselLabel": "Featured cuts",
       "code": "Code {code}",
-      "noCode": "No standard code",
       "methods": "Good for",
-      "view": "See {cut} on the cut map",
-      "illustrationNote": "Images are illustrations."
+      "view": "See {cut} on the cut map"
     },
     "farm": {
       "label": "From farm to table",
-      "title": "From Battambang farm to your table.",
+      "title": "From the chiller to your plate.",
       "stepOf": "Step {n} of {total}",
       "hours": "hours",
       "link": "Follow the full journey"
     },
     "business": {
       "label": "For business",
-      "title": "A reliable beef partner for your kitchen",
-      "body": "For restaurants, hotels and food businesses that want local beef cut to a clear standard.",
+      "title": "Your reliable Best Beef partner.",
+      "body": "For restaurants, hotels and food businesses that want beef cut to the best standard.",
       "points": {
         "consistentCuts": {
-          "title": "Consistent cuts",
-          "body": "Cuts prepared to a clear standard. Details being confirmed."
+          "title": "Exacting cuts",
+          "body": "Every cut prepared to the same specification. Details being confirmed."
         },
         "customCutting": {
-          "title": "Custom cutting",
-          "body": "Tell us your menu and portion sizes, and we will talk through the cuts that fit."
+          "title": "Bespoke cutting",
+          "body": "Share your menu and portions, and we will propose the cuts to match. Details being confirmed."
         },
         "regularSupply": {
-          "title": "Regular supply",
-          "body": "Ordering on a schedule that suits your kitchen. Details being confirmed."
+          "title": "Dependable supply",
+          "body": "Deliveries on a schedule set around your kitchen. Details being confirmed."
         }
       },
-      "cta": "Request a quote",
-      "link": "See wholesale options"
+      "cta": "Request a proposal",
+      "link": "View wholesale pricing"
     },
     "knowledge": {
-      "label": "Beef knowledge",
-      "title": "Cook it better.",
-      "body": "Simple recipes and guides for every cut.",
-      "photoSoon": "Photo coming soon",
-      "link": "Explore Beef Knowledge"
+      "label": "The guide",
+      "title": "Cook it beautifully.",
+      "body": "Recipes and guides to honour every cut.",
+      "link": "Explore the guide"
     }
   },
   "errors": {
@@ -244,11 +241,11 @@
       "english": "English",
       "khmer": "Khmer",
       "khmerSource": "Khmer samples use cut names checked with the team.",
-      "sampleHero": "Holy Cow.",
-      "sampleXl": "That's Local Beef?",
-      "sampleTitle": "From Battambang farm to your table",
-      "sampleLabel": "Part 3 of 11 · Code 2243",
-      "sampleBody": "From Battambang, with a better standard of beef. Chilled for 72 hours after slaughter. For restaurants, food businesses and home cooks."
+      "sampleHero": "Best Beef.",
+      "sampleXl": "The best beef on plate.",
+      "sampleTitle": "From the chiller to your plate",
+      "sampleLabel": "Part 3 of 11 · Code 005",
+      "sampleBody": "Exceptional Cambodian beef, chilled for 72 hours. Every cut begins in Cambodia, is processed with a trusted partner, and is chilled for 72 hours after slaughter."
     },
     "buttons": {
       "primary": "Primary",
@@ -266,14 +263,14 @@
     },
     "kit": {
       "splitTitle": "SplitTextReveal",
-      "splitEn": "Holy Cow. That's Local Beef?",
+      "splitEn": "The best beef on plate.",
       "replay": "Replay",
       "revealTitle": "Reveal",
       "revealItem": "Card {n}",
       "imageRevealTitle": "ImageReveal",
       "pillTitle": "InlinePill",
-      "pillBefore": "Raised in Battambang",
-      "pillMiddle": "and chilled",
+      "pillBefore": "Cambodian beef,",
+      "pillMiddle": "chilled",
       "pillAfter": "for 72 hours.",
       "parallaxTitle": "ParallaxImage",
       "magneticTitle": "MagneticButton",
@@ -284,7 +281,7 @@
       "card": "Sample card {n}",
       "cardBody": "Drag, swipe or use the arrows. Tab to the button to move here.",
       "marqueeTitle": "Marquee",
-      "marqueeItems": "Holy Cow. That's Local Beef?|From Battambang|Chilled 72 hours|BattamBeef",
+      "marqueeItems": "Best Beef?|From Cambodia|The Best Beef on Plate|Chilled 72 hours",
       "countTitle": "CountUp",
       "countLabel": "hours of chilling",
       "tiltTitle": "TiltCard",
@@ -299,7 +296,7 @@
     "chipsLabel": "Choose a part of the cow",
     "partOf": "Part {n} of {total}",
     "partsOf": "Parts {list} of {total}",
-    "cutsHeading": "Cuts in this part",
+    "cutsHeading": "Available cuts",
     "parts": {
       "neck": "Neck",
       "chuck": "Chuck",
@@ -313,21 +310,8 @@
       "fore-shank": "Fore shank",
       "hind-shank": "Hind shank"
     },
-    "descriptions": {
-      "neck": "A hard-working muscle with plenty of flavour. Best cooked low and slow, or minced.",
-      "chuck": "The shoulder. Rich cuts for braises, stews and mince, plus the oyster blade for the grill.",
-      "rib": "Tender, rich meat from along the back. Home of the ribeye.",
-      "loin": "The most tender part, from along the spine. Striploin and tenderloin come from here.",
-      "rump": "Lean and full of flavour. Good for the grill, lok lak and stir-fries.",
-      "round": "The hindquarter. Lean, versatile cuts for roasting, thin slicing, lok lak and stir-fry.",
-      "brisket": "The chest. Slow cooking makes it tender, for smoking, braising and soups.",
-      "plate": "The belly below the ribs. Flavourful meat for braising and grilling.",
-      "flank": "The lower belly. Long-fibred meat for stir-fries, the grill and mince.",
-      "fore-shank": "The front leg. Full of collagen, it makes rich soups and braises.",
-      "hind-shank": "The back leg. Slow-cooked for deep, rich soups and braises."
-    },
-    "requestQuote": "Request a quote for {part} cuts",
-    "seeAll": "See all {part} cuts",
+    "requestQuote": "Request a proposal for {part} cuts",
+    "seeAll": "View all {part} cuts",
     "exploreAll": "Explore all cuts",
     "topCuts": "Top cuts"
   },
@@ -346,21 +330,21 @@
       "thin-slice": "Thin-slice"
     },
     "tiers": {
-      "premium": "Premium",
-      "everyday": "Everyday",
+      "premium": "Signature",
+      "everyday": "Classic",
       "slow-cook": "Slow-cook"
     }
   },
   "beefCuts": {
     "intro": {
-      "label": "Explore our beef cuts",
-      "title": "Know your beef. Choose your cut.",
-      "body": "Every part of the animal has its own character. Tap the cow to see where each cut comes from, then filter the full list by part, cooking method or tier."
+      "label": "The cuts",
+      "title": "Know your cut. Choose with confidence.",
+      "body": "Each part of the animal has its own character. Select a part to see its cuts and wholesale prices, then refine by cooking method or tier."
     },
     "mapHeading": "Beef cut map",
     "grid": {
       "label": "All cuts",
-      "title": "Every cut, in one place",
+      "title": "The full collection",
       "filtersLabel": "Filter the cuts",
       "byPart": "Cow part",
       "byMethod": "Cooking method",
@@ -369,33 +353,36 @@
       "count": "Showing {shown} of {total} cuts",
       "empty": "No cuts match these filters.",
       "clear": "Clear filters",
-      "photoSoon": "Photo coming soon",
-      "illustrationNote": "Images are illustrations.",
       "price": {
-        "label": "Retail price",
-        "units": {
-          "kg": "per kg",
-          "piece": "per ~{size} g piece",
-          "pack": "per {size} g pack"
-        },
-        "more": "+{count} more",
-        "moreAria": "+{count} more price options",
+        "label": "Wholesale",
         "sampleTag": "Sample",
         "sampleNote": "Sample prices, for illustration only.",
-        "businessLink": "Business pricing on request"
+        "businessLink": "Larger volumes? Request a proposal",
+        "tierExact": "{kg} kg",
+        "tierAbove": "Above {kg} kg",
+        "lineExact": "{perKg} / kg · {total}",
+        "lineAbove": "From {perKg} / kg",
+        "lineEntry": "{perKg} / kg at {kg} kg",
+        "srExact": "{perKg} per kg, {total} for {kg} kg",
+        "srAbove": "From {perKg} per kg, above {kg} kg",
+        "srEntry": "{perKg} per kg at {kg} kg",
+        "groupLabel": "Quantity for {cut}",
+        "minimumOrder": "Minimum order: {kg} kg per cut",
+        "buy": "Buy on Telegram",
+        "buyFor": "{cut}, {quantity}",
+        "orderMessage": "Hello Best Beef, I'd like to order {tier, select, above {more than {kg} kg} other {{kg} kg}} of {cut}, code {code}."
       }
     },
     "detail": {
       "close": "Close",
       "illustrationPrefix": "Illustration:",
-      "illustrationNote": "Images are illustrations.",
       "description": "From the {part}. Tier: {tier}.",
       "descriptionNoPart": "Comes from several parts of the cow, so it is not on the cut map. Tier: {tier}.",
       "code": "Code",
       "part": "Cow part",
       "tier": "Tier",
       "methods": "Good for",
-      "requestQuote": "Request a quote",
+      "requestQuote": "Request a proposal",
       "showOnCow": "Show on the cow",
       "loading": "Loading cut details…",
       "loadError": "The cut details could not be loaded. Check your connection and try again.",
@@ -425,21 +412,21 @@
     },
     "byProducts": {
       "label": "By-products",
-      "title": "Ask about bones and by-products",
+      "title": "Bones and by-products, on request.",
       "line": "Questions about bones and by-products? Get in touch.",
       "cta": "Ask about by-products"
     },
     "quote": {
-      "title": "Need a cut for your menu?",
-      "line": "Tell us what you cook and we will help you choose.",
-      "cta": "Request a quote"
+      "title": "Looking for something specific?",
+      "line": "Tell us what you are creating, and we will find the cut.",
+      "cta": "Request a proposal"
     }
   },
   "farmToTable": {
     "intro": {
       "label": "From farm to table",
-      "title": "From Battambang to your table.",
-      "body": "Follow the beef from Battambang to the chiller, the cutting table and your kitchen.",
+      "title": "From Cambodia to your table.",
+      "body": "Follow the beef from Cambodia to the chiller, the cutting table and your kitchen.",
       "scrollCue": "Follow the journey"
     },
     "journey": {
@@ -448,19 +435,17 @@
       "stageOf": "Stage {n} of {total}",
       "goTo": "Go to stage {n}: {name}",
       "pendingNote": "Details being confirmed",
-      "photoSoon": "Photo coming soon",
-      "illustrationNote": "Images are illustrations.",
       "stages": {
         "raising": {
           "short": "Raising",
-          "title": "Raised in Battambang",
-          "body": "Every cut begins with cattle raised in Battambang province. This is where the BattamBeef story starts.",
+          "title": "Raised in Cambodia",
+          "body": "Every cut begins with cattle raised in Cambodia. This is where our story starts.",
           "imageAlt": "Illustration: white cattle grazing in a green field with sugar palms behind"
         },
         "processing": {
           "short": "Processing",
           "title": "Slaughter and processing",
-          "body": "Cattle are processed with a slaughterhouse partner in Battambang. Details of the process are being confirmed.",
+          "body": "Cattle are processed with a trusted slaughterhouse partner. Details of the process are being confirmed.",
           "imageAlt": "Illustration: a worker in a hairnet, mask and gloves checking a hanging beef carcass"
         },
         "chilling": {
@@ -478,7 +463,7 @@
         "delivery": {
           "short": "Delivery",
           "title": "Delivery",
-          "body": "We're preparing deliveries to restaurants and home kitchens.",
+          "body": "We are preparing deliveries to restaurants, hotels and fine kitchens.",
           "imageAlt": "Illustration: a delivery truck with a beef brand on its side, parked on a tree-lined street"
         }
       }
@@ -509,63 +494,68 @@
       "items": {
         "consistentCuts": "Consistent cuts",
         "freshFlavour": "Fresh flavour",
-        "restaurants": "Ready for restaurants",
-        "homeKitchens": "Ready for home kitchens"
+        "restaurants": "Ready for restaurants"
       },
       "ctaCuts": "Explore our cuts",
-      "ctaQuote": "Request a quote"
+      "ctaQuote": "Request a proposal",
+      "pendingNote": "Details being confirmed"
     }
   },
   "about": {
     "hero": {
-      "label": "About BattamBeef",
-      "title": "Rooted in Battambang. Raised with purpose.",
-      "body": "BattamBeef is a Cambodian beef brand from Battambang. We want local beef to meet a better standard, for restaurants, food businesses and home cooks.",
+      "label": "About Best Beef",
+      "title": "Cambodian beef, given the time it deserves.",
+      "body": "Best Beef is a Cambodian beef brand. We want beef to meet a better standard, for restaurants, food businesses and home cooks.",
       "imageAlt": "Illustration: a white cow in a green rice field with sugar palms and hills behind"
     },
     "story": {
-      "label": "Our story",
-      "title": "Local beef, held to a better standard.",
-      "p1": "BattamBeef starts in Battambang, a province known for its rice fields and farming. Our cattle are raised in Battambang province and processed with a slaughterhouse partner in Battambang.",
-      "p2": "After slaughter, the beef is chilled for 72 hours. It is one step in a simple idea: Cambodian beef can stand with the best when it is handled with care.",
-      "p3": "We are building BattamBeef for the restaurants, food businesses and home cooks who want to know where their beef comes from.",
-      "photoSoon": "Photo coming soon"
+      "title": "Our story.",
+      "chapters": {
+        "belief": {
+          "title": "The belief.",
+          "body": "We began with a simple conviction: Cambodian beef can stand beside the finest when it is treated with care."
+        },
+        "time": {
+          "title": "The time.",
+          "body": "After slaughter, every carcass rests in the chiller for 72 hours. It is a step we never rush."
+        },
+        "cut": {
+          "title": "The cut.",
+          "body": "Each part of the animal is cut with intent, so every kitchen receives the cut its dish deserves."
+        },
+        "plate": {
+          "title": "The plate.",
+          "body": "From the chiller to your plate, every step leads to a single moment: the first bite."
+        }
+      }
     },
     "missionVision": {
       "label": "What drives us",
       "title": "Mission and vision.",
       "mission": {
         "label": "Our mission",
-        "body": "To bring Cambodian kitchens local beef from Battambang, handled with care and cut for the way they cook."
+        "body": "To serve exceptional Cambodian beef, handled with patience and cut with precision, to every kitchen that cares about the plate."
       },
       "vision": {
         "label": "Our vision",
-        "body": "A Cambodia where \"local beef\" means a standard people trust, and Battambang is known for it."
+        "body": "To make Cambodian beef a name that belongs on the finest tables."
       }
     },
     "values": {
       "label": "Our values",
       "title": "What we stand for.",
       "items": {
-        "proudlyLocal": {
-          "title": "Proudly local",
-          "body": "Battambang is where we started and where our cattle are raised."
-        },
         "trustworthy": {
           "title": "Trustworthy",
-          "body": "We only say what we can stand behind, and we are open about what is still being confirmed."
+          "body": "We promise only what we can deliver, and we say plainly what is still being refined."
         },
         "culinaryExcellence": {
           "title": "Culinary excellence",
-          "body": "We think about beef the way cooks do: the right cut for the right dish."
+          "body": "We think like chefs: the right cut, prepared the right way, for the dish in front of you."
         },
         "modernProgressive": {
           "title": "Modern and progressive",
-          "body": "We want to bring new standards and fresh ideas to Cambodian beef."
-        },
-        "peopleFirst": {
-          "title": "People first",
-          "body": "Farmers, partners, chefs and families: the people behind every meal come first."
+          "body": "We bring new standards and a fresh eye to Cambodian beef, with deep respect for the craft."
         }
       }
     }
@@ -573,72 +563,72 @@
   "forBusiness": {
     "hero": {
       "label": "For business",
-      "title": "A reliable beef partner for your business.",
-      "body": "Local beef from Battambang for restaurants, hotels and food businesses. Tell us what you cook and we will talk through the cuts that fit.",
-      "quote": "Request a quote",
-      "cuts": "See our cuts"
+      "title": "Your reliable Best Beef partner.",
+      "body": "Exceptional Cambodian beef for restaurants, hotels and fine kitchens. Tell us about your menu, and we will propose the cuts to match it.",
+      "quote": "Request a proposal",
+      "cuts": "View cuts and pricing"
     },
     "offers": {
       "label": "What we offer",
-      "title": "Built for professional kitchens.",
+      "title": "Crafted for professional kitchens.",
       "items": {
         "wholesale": {
           "title": "Wholesale supply",
-          "body": "Beef for kitchens that cook in volume. Volumes and schedules are being confirmed."
+          "body": "Our beef from {kg} kg per cut, for kitchens that cook at scale."
         },
         "customCuts": {
-          "title": "Custom cuts",
-          "body": "Tell us your dishes and portion sizes, and we will talk through which cuts can be prepared for you."
+          "title": "Bespoke cuts",
+          "body": "Share your dishes and portions, and we will prepare the cuts to suit."
         },
         "partnerships": {
-          "title": "Restaurant partnerships",
-          "body": "Work with us on the cuts behind a signature dish or a seasonal menu."
+          "title": "Chef partnerships",
+          "body": "Build a signature dish around a cut, with our team beside you."
         }
       },
       "pendingNote": "Details being confirmed"
     },
     "steps": {
       "label": "How it works",
-      "title": "How to work with us.",
+      "title": "How we work together.",
       "stepOf": "Step {n}",
       "items": {
         "enquiry": {
-          "title": "Send your inquiry",
-          "body": "Use the form below, or contact us with what you need."
+          "title": "Share your needs",
+          "body": "Through the form below, or directly with our team."
         },
         "discuss": {
-          "title": "We discuss your needs",
-          "body": "We talk through your menu, the cuts and the amounts."
+          "title": "A personal consultation",
+          "body": "Your menu, your cuts, your quantities."
         },
         "samples": {
-          "title": "Samples and quotation",
-          "body": "Samples and quotations: details being confirmed."
+          "title": "Samples and proposal",
+          "body": "Details being confirmed."
         },
         "supply": {
-          "title": "Regular supply",
-          "body": "Orders on a schedule that suits your kitchen. Details being confirmed."
+          "title": "Dependable supply",
+          "body": "On a schedule set around your kitchen. Details being confirmed."
         }
       }
     },
     "why": {
-      "label": "Why BattamBeef",
-      "title": "Why work with us.",
+      "label": "Why Best Beef",
+      "title": "What sets us apart.",
       "items": {
         "chilled": {
-          "title": "Chilled for 72 hours",
-          "body": "After slaughter, the beef is chilled for 72 hours."
+          "title": "Rested for 72 hours",
+          "body": "Every carcass is chilled for 72 hours after slaughter."
         },
         "consistentCuts": {
-          "title": "Consistent cuts",
-          "body": "Cuts prepared to a clear specification."
+          "title": "Exacting cuts",
+          "body": "The same specification, order after order."
         },
         "yourMenu": {
-          "title": "Built around your menu",
-          "body": "We talk through the cuts that suit your dishes and portion sizes."
+          "title": "Shaped around your menu",
+          "body": "The cuts that suit your dishes and portions."
         },
         "directLine": {
           "title": "A direct line to our team",
-          "body": "Talk to the people who handle your order."
+          "body": "Speak with the people who prepare your order."
         }
       },
       "pendingNote": "Details being confirmed"
@@ -646,14 +636,14 @@
     "enquiry": {
       "label": "Business inquiry",
       "title": "Tell us about your kitchen.",
-      "body": "Share a few details and we will get back to you."
+      "body": "Share a few details, and our team will be in touch personally."
     }
   },
   "beefKnowledge": {
     "hero": {
       "label": "Beef knowledge",
-      "title": "Know your beef better.",
-      "body": "Guides to cuts, cooking, storage and simple recipes, for home cooks and professional kitchens."
+      "title": "The art of cooking great beef.",
+      "body": "Guides to cutting, cooking, storing and serving, for professional kitchens and passionate cooks."
     },
     "quickLinks": {
       "label": "Jump to",
@@ -718,11 +708,11 @@
           "body": "Do not refreeze raw beef once it has thawed. Cook it instead."
         }
       },
-      "productNote": "Storage times for BattamBeef products: details being confirmed."
+      "productNote": "Storage times for Best Beef products: details being confirmed."
     },
     "recipes": {
       "label": "Recipes",
-      "title": "Simple recipes to start with.",
+      "title": "Recipes worthy of the cut.",
       "carouselLabel": "Recipes",
       "serves": "Serves {n}",
       "minutes": "{n} min",
@@ -734,7 +724,6 @@
       "steps": "Method",
       "cut": "Cut",
       "method": "Method",
-      "photoSoon": "Photo coming soon",
       "items": {
         "lok-lak": {
           "title": "Beef lok lak",
@@ -823,16 +812,16 @@
       "title": "Questions, answered.",
       "items": {
         "origin": {
-          "q": "Where does BattamBeef come from?",
-          "a": "Our cattle are raised in Battambang province and processed with a slaughterhouse partner in Battambang."
+          "q": "Where does Best Beef come from?",
+          "a": "Our beef is Cambodian, processed with a trusted slaughterhouse partner and chilled for 72 hours after slaughter."
         },
         "chilling": {
           "q": "What does \"chilled for 72 hours\" mean?",
           "a": "After slaughter, the beef is chilled for 72 hours. In general, chilling brings the temperature down quickly, and as rigor mortis passes during chilling, natural enzymes begin to tenderise the meat."
         },
         "homeCooks": {
-          "q": "Can I buy BattamBeef for my home kitchen?",
-          "a": "Details being confirmed. Send us a message and we will let you know."
+          "q": "Can I buy Best Beef for my home kitchen?",
+          "a": "Home orders go through Telegram too. The minimum order is {kg} kg per cut."
         },
         "delivery": {
           "q": "Do you deliver?",
@@ -852,8 +841,8 @@
   "contact": {
     "hero": {
       "label": "Order Inquiry",
-      "title": "Let's talk about your order.",
-      "body": "Tell us which cuts you'd like and how much. Questions about partnerships or anything else are welcome too."
+      "title": "Let us prepare your order.",
+      "body": "Tell us which cuts you would like, and in what quantity. For partnerships or anything else, our team is here."
     },
     "cards": {
       "label": "Get in touch",
@@ -869,7 +858,7 @@
         },
         "location": {
           "title": "Location",
-          "body": "Battambang, Cambodia"
+          "body": "Cambodia"
         }
       }
     },
@@ -879,8 +868,8 @@
     },
     "social": {
       "label": "Telegram and social",
-      "title": "Follow BattamBeef.",
-      "body": "Our Telegram and social media accounts are coming soon.",
+      "title": "Follow Best Beef.",
+      "body": "Chat with us on Telegram. Our other social media accounts are coming soon.",
       "soon": "Coming soon"
     }
   },
@@ -888,13 +877,15 @@
     "optional": "optional",
     "chooseOne": "Choose one",
     "noPreference": "No preference",
-    "submit": "Send message",
+    "submit": "Send inquiry",
     "submitBusiness": "Send inquiry",
     "sending": "Sending…",
     "previewTitle": "Preview only: not sent",
     "previewBody": "This demo does not send or save anything you enter.",
     "privacy": "Preview site: nothing you enter here is sent or saved.",
     "fromQuote": "We have filled in the cut from your quote request. You can change it below.",
+    "minimumOrder": "Minimum order: {kg} kg per cut.",
+    "chatTelegram": "Chat on Telegram",
     "errorSummary": "{count, plural, one {There is # problem} other {There are # problems}} with this form.",
     "errors": {
       "tooLong": "This is too long. Use {max} characters or fewer."
@@ -960,13 +951,14 @@
       "volume": {
         "label": "Estimated weekly volume",
         "errorInvalid": "Choose a volume from the list.",
-        "options": {
-          "under20": "Under 20 kg",
-          "20to50": "20–50 kg",
-          "50to100": "50–100 kg",
-          "over100": "Over 100 kg",
-          "unsure": "Not sure yet"
-        }
+        "range": "{from}–{to} kg",
+        "over": "{from} kg or more"
+      },
+      "quantity": {
+        "label": "Quantity per cut",
+        "exact": "{kg} kg",
+        "above": "Above {kg} kg",
+        "errorInvalid": "Choose a quantity from the list."
       },
       "area": {
         "label": "Delivery area",

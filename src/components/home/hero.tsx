@@ -7,23 +7,26 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
 import { cutMapHref } from "@/lib/cut-links";
-import { getHeroSlides, getHeroSteakImageSize } from "@/lib/data";
+import { getHeroPlateImage, getHeroSlides, getHeroSteakImageSize } from "@/lib/data";
 
 /**
- * The steak box width (keep in step with --hero-steak-w in globals.css): about 94vw on portrait
- * screens (at most 44rem), half the width on landscape ones.
+ * Image widths: upper bounds of --hero-steak-w in globals.css (the height cap only makes them
+ * smaller). The steak is (100vw - 2.5rem) wide on portrait screens, at most 44rem, and half the
+ * width on landscape ones, at most 50rem; the plate is 1.07 times the steak.
  */
-const STEAK_SIZES = "(min-aspect-ratio: 1/1) 50vw, min(94vw, 704px)";
+const STEAK_SIZES = "(min-aspect-ratio: 1/1) min(50vw, 800px), min(calc(100vw - 2.5rem), 704px)";
+const PLATE_SIZES = "(min-aspect-ratio: 1/1) min(53.5vw, 856px), min(calc(100vw - 1rem), 753px)";
 
 /**
- * "HOLY COW." depth reveal (CLAUDE.md section 2, moment 1), on a dark stage: the giant title,
- * and a steak floating in front of its lower half, under a warm spotlight glow (CSS only).
- * The steak is a slider (ribeye, striploin, rump: src/lib/data/hero.ts); the first steak is the
- * page's LCP image.
+ * Hero (CLAUDE.md section 2, moment 1), on a dark stage: the big title "Best Beef.", and a steak
+ * floating in front of its lower half, above a fine-dining plate, under a warm spotlight glow (CSS
+ * only). The steak is a slider (ribeye, striploin, rump: src/lib/data/hero.ts); the plate is the
+ * same for every slide. The first steak is the page's LCP image: its box is kept larger than the
+ * plate's (globals.css, "Home hero").
  *
- * Load sequence (all CSS, so it plays without JavaScript): the steak is visible at once and
- * settles from 1.06 to 1; the header and eyebrow fade down; the letters rise one by one; the
- * action pill comes last. Layout and timings: globals.css, "Home hero".
+ * Load sequence (all CSS, so it plays without JavaScript): the steak and the plate are visible at
+ * once and the steak settles from 1.06 to 1; the header and eyebrow fade down; the letters rise one
+ * by one; the action pill comes last. Layout and timings: globals.css, "Home hero".
  */
 export async function Hero() {
   const t = await getTranslations("home.hero");
@@ -32,6 +35,10 @@ export async function Hero() {
   const k = (key: string) => lang(`home.hero.${key}`);
   const size = getHeroSteakImageSize();
   const all = getHeroSlides();
+  // The headline is the brand name, in Latin letters in every language: then it is English text
+  // (English title style, letter-by-letter reveal), also on Khmer pages.
+  const title = t("title");
+  const titleLang = /[ក-៿]/.test(title) ? k("title") : "en";
 
   const slides: HeroSlideView[] = all.map(({ cut, cutId, image }, i) => {
     const first = i === 0;
@@ -62,6 +69,18 @@ export async function Hero() {
     };
   });
 
+  // Decorative (empty alt). In the page's HTML and loaded at once, at the default priority: the
+  // first steak keeps the high priority.
+  const plateImage = getHeroPlateImage();
+  const { props: plate } = getImageProps({
+    src: plateImage.src,
+    alt: "",
+    width: plateImage.width,
+    height: plateImage.height,
+    sizes: PLATE_SIZES,
+    loading: "eager",
+  });
+
   return (
     <HeroEffects data-surface="dark" data-hero="" aria-labelledby="hero-title" className="hero">
       <div className="hero-stage" data-hero-stage="">
@@ -73,14 +92,16 @@ export async function Hero() {
             <SplitTextReveal
               as="h1"
               id="hero-title"
-              text={t("title")}
-              lang={k("title")}
+              text={title}
+              lang={titleLang}
               accent=".។"
               trigger="mount"
               rise="0.18em"
-              stagger={0.085}
+              // Nine letters: a 60 ms stagger brings the whole title in (by about 1.6 s) before the
+              // action pill (1.1 s + 0.9 s).
+              stagger={0.06}
               delay={0.35}
-              duration={1}
+              duration={0.8}
               className="hero-title"
             />
           </div>
@@ -88,6 +109,7 @@ export async function Hero() {
 
         <HeroSlider
           slides={slides}
+          plate={plate}
           labels={{
             region: t("sliderLabel"),
             pause: t("pause"),
@@ -116,10 +138,6 @@ export async function Hero() {
             </Link>
           </Button>
         </div>
-
-        <p data-illustration-note="" className="hero-note label" lang={k("illustrationNote")}>
-          {t("illustrationNote")}
-        </p>
       </div>
       <div aria-hidden className="hero-melt" data-hero-melt="" />
     </HeroEffects>

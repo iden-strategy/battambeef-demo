@@ -1,5 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { effectiveLang, waitForMotionReady } from "./helpers";
+import { effectiveLang, FONT_SWAP_BUDGET, readLayoutShifts, waitForMotionReady, watchLayoutShifts } from "./helpers";
 
 // Farm to Table, the section of the About page (#farm-to-table): the journey (desktop sticky
 // stage vs stacked blocks), the 72-hour dial, navigation away and back, reduced motion and Khmer.
@@ -34,6 +36,62 @@ async function scrollToStage(page: Page, t: number) {
   await scrollToY(page, top + (t / 5) * range);
 }
 
+/**
+ * The journey has reached scroll position `minY` and then stood still: scroll position and rail fill
+ * (which follows the scrubbed timeline) unchanged for 10 consecutive frames. Counted in frames, not
+ * milliseconds, so a slow machine only makes it wait longer.
+ */
+async function waitForJourneyToRestBeyond(page: Page, minY: number) {
+  await page.evaluate(() => delete (window as unknown as { __rest?: unknown }).__rest);
+  await page.waitForFunction(
+    (min) => {
+      const w = window as unknown as { __rest?: { y: number; fill: string; still: number } };
+      const y = window.scrollY;
+      const fill = getComputedStyle(document.querySelector("[data-rail-fill]")!).transform;
+      const prev = w.__rest;
+      w.__rest = { y, fill, still: prev && prev.y === y && prev.fill === fill ? prev.still + 1 : 0 };
+      return y >= min && w.__rest.still >= 10;
+    },
+    minY,
+    { polling: "raf" },
+  );
+}
+
+/**
+ * Nothing is left that would make the journey re-measure itself (ScrollTrigger.refresh): fonts are in,
+ * every image near the screen has loaded, and for 30 frames no image has finished loading and the page
+ * has not changed height. A refresh that lands during the rail buttons' smooth scroll cuts that
+ * scroll short, so the test presses the button only after this. Counted in frames, not milliseconds.
+ */
+async function waitForJourneyLayoutQuiet(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __quiet?: unknown; __loads?: number; __loadsHooked?: boolean };
+    delete w.__quiet;
+    if (!w.__loadsHooked) {
+      w.__loadsHooked = true;
+      w.__loads = 0;
+      document.addEventListener("load", () => void (w.__loads = (w.__loads ?? 0) + 1), true);
+    }
+    return document.fonts.ready.then(() => undefined);
+  });
+  await page.waitForFunction(
+    () => {
+      const w = window as unknown as { __quiet?: { h: number; loads: number; still: number }; __loads: number };
+      const h = document.getElementById("main-content")!.offsetHeight;
+      const pending = [...document.querySelectorAll<HTMLImageElement>("img")].some((img) => {
+        const r = img.getBoundingClientRect();
+        return !img.complete && r.bottom > -1250 && r.top < innerHeight + 1250; // inside the lazy-load distance
+      });
+      const prev = w.__quiet;
+      const same = !pending && prev && prev.h === h && prev.loads === w.__loads;
+      w.__quiet = { h, loads: w.__loads, still: same ? prev.still + 1 : 0 };
+      return w.__quiet.still >= 30;
+    },
+    undefined,
+    { polling: "raf" },
+  );
+}
+
 async function panelOpacities(page: Page) {
   return page.locator("[data-panel]").evaluateAll((els) => els.map((e) => Number(getComputedStyle(e).opacity)));
 }
@@ -53,19 +111,7 @@ test.describe("farm to table: deep links land still, below the header", () => {
     for (const hash of ["#farm-to-table", "#journey", "#chill"]) {
       test(`${width}px ${hash}: lands below the header, no movement for 2s, CLS 0`, async ({ page }) => {
         await page.setViewportSize({ width, height });
-        await page.addInitScript(() => {
-          const w = window as unknown as { __cls: number; __shifts: string[] };
-          w.__cls = 0;
-          w.__shifts = [];
-          new PerformanceObserver((list) => {
-            for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean; sources?: { node?: Node }[] })[]) {
-              if (e.hadRecentInput) continue;
-              w.__cls += e.value;
-              const nodes = (e.sources ?? []).map((s) => (s.node instanceof Element ? `${s.node.tagName}.${s.node.className}`.slice(0, 80) : String(s.node)));
-              w.__shifts.push(`${e.value.toFixed(4)} @${Math.round(e.startTime)}ms ${nodes.join(" | ")}`);
-            }
-          }).observe({ type: "layout-shift", buffered: true });
-        });
+        await page.addInitScript(watchLayoutShifts);
         await page.goto(`/en/about${hash}`, { waitUntil: "load" });
         const target = page.locator(hash);
 
@@ -89,11 +135,10 @@ test.describe("farm to table: deep links land still, below the header", () => {
         const headerBottom = await page.locator("header.site-header").evaluate((el) => Math.max(0, el.getBoundingClientRect().bottom));
         expect(top).toBeGreaterThanOrEqual(headerBottom - 0.5);
 
-        const { cls, shifts } = await page.evaluate(() => {
-          const w = window as unknown as { __cls: number; __shifts: string[] };
-          return { cls: w.__cls, shifts: w.__shifts };
-        });
+        // Fonts arrive after first paint under load; that swap is budgeted in font-swap.spec.ts.
+        const { cls, fontSwap, shifts } = await readLayoutShifts(page);
         expect(cls, shifts.join("\n")).toBe(0);
+        expect(fontSwap, shifts.join("\n")).toBeLessThanOrEqual(FONT_SWAP_BUDGET);
       });
     }
   }
@@ -225,9 +270,15 @@ test.describe("farm to table: desktop journey", () => {
     await scrollToStage(page, 0.2);
     const third = page.locator('[data-rail-step="2"]');
     await expect(third).toHaveAccessibleName("Go to stage 3: Chilled for 72 hours");
+    await waitForJourneyLayoutQuiet(page);
     await third.focus();
+    const { top, range } = await track(page);
     await page.keyboard.press("Enter");
-    await expect.poll(() => activeStep(page), { timeout: 5000 }).toBe("2");
+    // The button starts the browser's smooth scroll (to t = 2.3 of the 5 stage units) and the stage
+    // follows through the 0.5 s scrub: both slow down on a busy machine. Wait until the scroll has
+    // arrived in stage 3 and everything has come to rest, then read the stage.
+    await waitForJourneyToRestBeyond(page, top + (2.2 / 5) * range);
+    expect(await activeStep(page)).toBe("2");
   });
 });
 
@@ -283,6 +334,9 @@ test.describe("farm to table: progress bar with slow fonts", () => {
       await route.continue().catch(() => {});
     });
     await page.goto("/en/about#journey", { waitUntil: "domcontentloaded" });
+    // The bar shows once the fonts are in, or 3 s after hydration at the latest: so wait for
+    // hydration first, then the 5 s that follow are enough whatever the machine load.
+    await waitForMotionReady(page);
     await expect(barContents(page)).toBeVisible();
     await expect(page.locator(".journey-bar > *").first()).toHaveCSS("opacity", "1");
     await page.waitForTimeout(500); // let any late shift be reported
@@ -357,20 +411,23 @@ test.describe("farm to table: reduced motion", () => {
       await expect(stacked(page)).toBeVisible();
 
       await page.locator("#chill").scrollIntoViewIfNeeded();
-      await page.waitForTimeout(300);
       await expect(page.locator("#chill .tabular > span[aria-hidden]")).toHaveText("72");
-      const lit = await page.locator(".dial-lit > line").evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity));
-      expect(lit).toHaveLength(72);
-      expect(lit.every((o) => o === "1")).toBe(true);
+      // The short reduced-motion fade has to finish before every tick reads opacity 1.
+      await expect
+        .poll(() => page.locator(".dial-lit > line").evaluateAll((els) => ({ ticks: els.length, lit: els.filter((e) => getComputedStyle(e).opacity === "1").length })))
+        .toEqual({ ticks: 72, lit: 72 });
 
-      // The progress bar still follows the stage, whole segments at a time.
+      // The progress bar still follows the stage, whole segments at a time: the first two
+      // segments are filled once the scroll has been handled, the other three stay empty.
       const block = page.locator("[data-block]").nth(1);
       const y = await block.evaluate((el: HTMLElement) => el.getBoundingClientRect().top + scrollY + el.offsetHeight / 2 - innerHeight / 2);
-      await scrollToY(page, y, 300);
-      const widths = await page.locator("[data-seg-fill]").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
-      expect(widths[0]).toBeGreaterThan(0);
-      expect(widths[1]).toBeGreaterThan(0);
-      expect(widths.slice(2)).toEqual([0, 0, 0]);
+      await scrollToY(page, y, 0);
+      await expect
+        .poll(async () => {
+          const widths = await page.locator("[data-seg-fill]").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+          return widths.map((w) => w > 0);
+        })
+        .toEqual([true, true, false, false, false]);
     });
   }
 });
@@ -423,7 +480,7 @@ test.describe("farm to table: Khmer", () => {
 });
 
 test.describe("farm to table: desktop failsafe", () => {
-  const TITLES = ["Raised in Battambang", "Slaughter and processing", "Chilled for 72 hours", "Cut and packed", "Delivery"];
+  const TITLES = ["Raised in Cambodia", "Slaughter and processing", "Chilled for 72 hours", "Cut and packed", "Delivery"];
 
   /** Product of the opacities of an element and all its ancestors: what the eye actually gets. */
   const seenOpacity = (el: Element) => {
@@ -450,17 +507,27 @@ test.describe("farm to table: desktop failsafe", () => {
 
   test("GSAP chunk blocked: the stacked version takes over, all five stages readable", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
+    // The chunk(s) holding GSAP/ScrollTrigger, found once in the build output. Only those are
+    // aborted and every other file passes straight through: fetching and scanning every chunk
+    // inside the route handler slowed the page enough, on a busy machine, for the 6 s
+    // "app-stalled" failsafe to take over first, and then the GSAP chunk is never even requested.
+    const chunkDir = ".next/static/chunks";
+    const gsapChunks = new Set(
+      readdirSync(chunkDir, { recursive: true, encoding: "utf8" })
+        .map((p) => p.replaceAll("\\", "/"))
+        .filter((p) => p.endsWith(".js") && readFileSync(join(chunkDir, p), "utf8").includes("ScrollTrigger")),
+    );
+    expect(gsapChunks.size, "the build has a chunk with ScrollTrigger").toBeGreaterThan(0);
     let blocked = 0;
-    await page.route(/\/_next\/static\/chunks\/.+\.js(\?.*)?$/, async (route) => {
-      const response = await route.fetch();
-      const body = await response.text();
-      if (body.includes("ScrollTrigger")) {
-        blocked++;
-        return route.abort();
-      }
-      return route.fulfill({ response, body });
+    await page.route(/\/_next\/static\/chunks\/.+\.js(\?.*)?$/, (route) => {
+      const file = new URL(route.request().url()).pathname.replace(/^.*\/_next\/static\/chunks\//, "");
+      if (!gsapChunks.has(file)) return route.continue();
+      blocked++;
+      return route.abort();
     });
     await page.goto(URL_EN);
+    // The journey only reacts to the failed chunk once the app has hydrated; start the wait there.
+    await waitForMotionReady(page);
     await expect(page.locator("html")).toHaveClass(/\bjourney-fallback\b/);
     expect(blocked).toBeGreaterThan(0);
     await expectAllStagesReadable(page);
@@ -513,11 +580,12 @@ test.describe("farm to table: GSAP only for the desktop journey", () => {
   });
 });
 
-test.describe("journey photos are labelled as illustrations", () => {
+// V2: the visible "Images are illustrations." note is gone; the alt text still says "Illustration:".
+test.describe("journey photos: illustration alt text, no visible note", () => {
   const ALTS = /^Illustration: /;
 
   for (const [width, version] of [[1440, "desktop"], [390, "stacked"]] as const) {
-    test(`${width}px: five 4:5 photos with "Illustration:" alt text and a visible note`, async ({ page }) => {
+    test(`${width}px: five 4:5 photos with "Illustration:" alt text, no visible note`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(URL_EN);
       const root = version === "desktop" ? desktop(page) : stacked(page);
@@ -528,13 +596,13 @@ test.describe("journey photos are labelled as illustrations", () => {
         expect(alt).toMatch(ALTS);
         expect(alt.toLowerCase()).not.toMatch(/\bour\b/);
       }
-      await expect(root.locator("[data-illustration-note]")).toHaveText("Images are illustrations.");
-      await expect(root.locator("[data-illustration-note]")).toBeVisible();
+      await expect(root.locator("[data-illustration-note]")).toHaveCount(0);
+      await expect(root.getByText("Images are illustrations")).toHaveCount(0);
       await expect(root.getByText("Photo coming soon")).toHaveCount(0);
     });
   }
 
-  test("Home preview: the same photos, labelled, and the note", async ({ page }) => {
+  test("Home preview: the same photos, labelled in their alt text, no note", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en");
     const section = page.locator("section", { has: page.locator("#farm-heading") });
@@ -543,7 +611,8 @@ test.describe("journey photos are labelled as illustrations", () => {
     await expect(imgs).toHaveCount(4);
     await expect(imgs.first()).toHaveAttribute("src", /journey-raising\.webp/);
     await expect(imgs.first()).toHaveAttribute("alt", ALTS);
-    await expect(section.locator("[data-illustration-note]")).toHaveText("Images are illustrations.");
+    for (const alt of await imgs.evaluateAll((els) => els.map((e) => e.getAttribute("alt") ?? ""))) expect(alt).toMatch(ALTS);
+    await expect(section.locator("[data-illustration-note]")).toHaveCount(0);
     // The chilling step keeps its 72-hour count over the photo.
     await expect(section.getByText("hours", { exact: true })).toBeVisible();
     // The statement's third pill is the cold-room photo (no snowflake placeholder).

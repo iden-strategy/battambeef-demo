@@ -1,14 +1,25 @@
-import { Send } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { ContactForm } from "@/components/forms/contact-form";
 import { IconBadge } from "@/components/icons";
 import { Reveal, RevealItem } from "@/components/motion/reveal";
 import { PageHero } from "@/components/page-hero";
 import { SectionHeading } from "@/components/section-heading";
-import { Button } from "@/components/ui/button";
+import { TelegramButton } from "@/components/telegram-button";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
 import { ScopedMessages } from "@/i18n/scoped-messages";
-import { getContactCards, getContactDetails, getCowMap, getCuts, getCutsByPart, getCutsWithoutPart, getEnquiryTypes, getSocialLinks, getQuickActions } from "@/lib/data";
+import {
+  getContactCards,
+  getContactDetails,
+  getCowMap,
+  getCuts,
+  getCutsByPart,
+  getCutsWithoutPart,
+  getEnquiryTypes,
+  getMinimumOrderKg,
+  getQuantityTiers,
+  getSocialLinks,
+  getQuickActions,
+} from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = () => pageMetadata("contact");
@@ -62,9 +73,21 @@ export default async function Page() {
                         <dt className="body-sm font-semibold" lang={lang(`footer.${key}`)}>
                           {tf(key)}
                         </dt>
-                        <dd className="body-sm text-muted-foreground" lang={value ? undefined : lang("footer.placeholder")}>
-                          {value ?? tf("placeholder")}
-                        </dd>
+                        {key === "telegram" && telegram.kind === "telegram" ? (
+                          <dd className="body-sm flex min-h-11 items-center">
+                            <a href={telegram.href} rel="noopener noreferrer" target="_blank" className="font-medium text-link underline underline-offset-4" lang={lang("footer.telegramChat")}>
+                              {tf("telegramChat")}
+                              {" "}
+                              <span className="sr-only" lang={lang("a11y.newTab")}>
+                                {tNewTab("newTab")}
+                              </span>
+                            </a>
+                          </dd>
+                        ) : (
+                          <dd className="body-sm text-muted-foreground" lang={value ? undefined : lang("footer.placeholder")}>
+                            {value ?? tf("placeholder")}
+                          </dd>
+                        )}
                       </div>
                     );
                   })}
@@ -113,27 +136,31 @@ export default async function Page() {
                 parts: parts.map((p) => p.id),
                 cuts: getCuts().map((c) => ({ id: c.id, parts: c.parts })),
               }}
+              // Quantity per cut: the tiers from the price data (10 kg, 20 kg, above 20 kg). No prices here.
+              quantities={getQuantityTiers().map((tier) =>
+                tier.kind === "above"
+                  ? { value: tier.id, label: tForm("quantity.above", { kg: tier.kg }), lang: lang("forms.fields.quantity.above") }
+                  : { value: tier.id, label: tForm("quantity.exact", { kg: tier.kg }), lang: lang("forms.fields.quantity.exact") },
+              )}
+              minimumOrderKg={getMinimumOrderKg()}
+              telegramHref={telegram.kind === "telegram" ? telegram.href : null}
             />
           </ScopedMessages>
         </div>
       </section>
 
-      {/* 4. Telegram and social (dark). Placeholders until the accounts exist. */}
+      {/* 4. Telegram and social (dark). Telegram is live; the other accounts are placeholders. */}
       <section data-surface="dark" aria-labelledby="social-heading" className="section-sm">
         <div className="container-page grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
           <SectionHeading id="social-heading" label={tx("social.label")} title={tx("social.title")} body={tx("social.body")} />
           <div className="flex flex-col items-start gap-5 lg:items-end">
             {telegram.kind === "telegram" ? (
-              <Button asChild size="lg">
-                <a href={telegram.href} rel="noopener noreferrer" target="_blank" lang={lang("footer.telegram")}>
-                  <Send aria-hidden />
-                  {tf("telegram")}
-                  {" "}
-                  <span className="sr-only" lang={lang("a11y.newTab")}>
-                    {tNewTab("newTab")}
-                  </span>
-                </a>
-              </Button>
+              <TelegramButton
+                href={telegram.href}
+                variant="default"
+                label={{ text: tf("telegramChat"), lang: lang("footer.telegramChat") }}
+                newTab={{ text: tNewTab("newTab"), lang: lang("a11y.newTab") }}
+              />
             ) : (
               <p className="body font-medium text-muted-foreground">
                 <span lang={lang("footer.telegram")}>{tf("telegram")}</span>
@@ -142,7 +169,10 @@ export default async function Page() {
               </p>
             )}
             <ul className="flex flex-wrap gap-2">
-              {getSocialLinks().map((s) => (
+              {/* Telegram has the button above once the account exists: no second Telegram link here. */}
+              {getSocialLinks()
+                .filter((s) => !(s.id === "telegram" && telegram.kind === "telegram"))
+                .map((s) => (
                 <li key={s.id}>
                   {s.href ? (
                     <a href={s.href} rel="noopener noreferrer" target="_blank" className="body-sm inline-flex min-h-11 items-center rounded-full border border-border px-4 font-medium">

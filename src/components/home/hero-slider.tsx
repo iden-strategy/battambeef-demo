@@ -50,9 +50,19 @@ type Labels = {
  *   moves on to an image that has loaded, and skips one that failed. A picked slide whose image is
  *   still loading is shown once it has loaded; until then the current steak stays.
  * - Only the caption and the controls catch the pointer (pointer-events in globals.css): the
- *   steak never covers a link or a button. Steak hover is a position check against the steak box.
+ *   steak and the plate never cover a link or a button. Steak hover is a position check against
+ *   the steak box.
  */
-export function HeroSlider({ slides, labels }: { slides: HeroSlideView[]; labels: Labels }) {
+export function HeroSlider({
+  slides,
+  plate,
+  labels,
+}: {
+  slides: HeroSlideView[];
+  /** The plate under the steak: the same for every slide, decorative. */
+  plate: ReturnType<typeof getImageProps>["props"];
+  labels: Labels;
+}) {
   const mode = useMotionMode();
   const [index, setIndex] = useState(0);
   const [pending, setPending] = useState<number | null>(null);
@@ -240,8 +250,14 @@ export function HeroSlider({ slides, labels }: { slides: HeroSlideView[]; labels
       onBlur={onBlur}
     >
       <div className="hero-slides" aria-live={rotating ? "off" : "polite"} data-hero-slides="">
-        {/* The spotlight glow and the floor shadow: the same for every slide. */}
+        {/* The spotlight glow behind the steak, then the plate with its shadow: the same for every
+            slide, so they never fade with the steak. In this order (no z-index): the title, then
+            the plate, then the steak. */}
         <div ref={frameRef} aria-hidden className="hero-steak-frame" />
+        <div aria-hidden className="hero-plate" data-depth="plate">
+          {/* eslint-disable-next-line jsx-a11y/alt-text, @next/next/no-img-element -- decorative, alt="" from getImageProps */}
+          <img {...plate} className="hero-plate-img" />
+        </div>
         {slides.map((slide, i) => {
           const active = i === index;
           return (

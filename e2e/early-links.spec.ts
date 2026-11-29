@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 // JavaScript on but a slow network/CPU, when the visitor clicks before "motion-ready".
 
 const LINKS = [
-  { from: "/en/business/cuts", name: "Business pricing on request", url: /\/en\/business#enquiry$/, shows: "#enquiry" },
+  { from: "/en/business/cuts", name: "Larger volumes? Request a proposal", url: /\/en\/business#enquiry$/, shows: "#enquiry" },
   { from: "/en/business/cuts", name: "About", url: /\/en\/about$/, shows: "main h1" },
 ] as const;
 

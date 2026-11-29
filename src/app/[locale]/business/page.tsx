@@ -13,7 +13,17 @@ import { Button } from "@/components/ui/button";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
 import { Link } from "@/i18n/navigation";
 import { ScopedMessages } from "@/i18n/scoped-messages";
-import { getBusinessOffers, getBusinessSteps, getBusinessTypes, getChillHours, getCuts, getWeeklyVolumes, getWhyPoints } from "@/lib/data";
+import {
+  getBusinessOffers,
+  getBusinessSteps,
+  getBusinessTypes,
+  getChillHours,
+  getCuts,
+  getMinimumOrderKg,
+  getTelegramLink,
+  getWeeklyVolumes,
+  getWhyPoints,
+} from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = () => pageMetadata("forBusiness");
@@ -73,7 +83,7 @@ export default async function Page() {
                       {t(`offers.items.${id}.title`)}
                     </h3>
                     <p className="body text-muted-foreground" lang={lang(`forBusiness.offers.items.${id}.body`)}>
-                      {t(`offers.items.${id}.body`)}
+                      {t(`offers.items.${id}.body`, { kg: getMinimumOrderKg() })}
                     </p>
                     {verify && (
                       <p className="label mt-auto pt-2 text-muted-foreground" lang={lang("forBusiness.offers.pendingNote")}>
@@ -133,7 +143,7 @@ export default async function Page() {
         </div>
       </section>
 
-      {/* 4. Why BattamBeef (kraft: this page's one kraft section). */}
+      {/* 4. Why Best Beef (kraft: this page's one kraft section). */}
       <section data-surface="kraft" aria-labelledby="why-heading" className="section">
         <div className="container-page">
           <SectionHeading id="why-heading" label={tx("why.label")} title={tx("why.title")} titleClassName="text-accent-text" />
@@ -179,14 +189,16 @@ export default async function Page() {
                 label: tf(`businessType.options.${v}`),
                 lang: lang(`forms.fields.businessType.options.${v}`),
               }))}
-              volumes={getWeeklyVolumes().map((v) => ({
-                value: v,
-                label: tf(`volume.options.${v}`),
-                lang: lang(`forms.fields.volume.options.${v}`),
-              }))}
+              volumes={getWeeklyVolumes().map((v) =>
+                v.toKg === null
+                  ? { value: v.id, label: tf("volume.over", { from: v.fromKg }), lang: lang("forms.fields.volume.over") }
+                  : { value: v.id, label: tf("volume.range", { from: v.fromKg, to: v.toKg }), lang: lang("forms.fields.volume.range") },
+              )}
               cuts={getCuts().map((c) =>
                 locale === "km" && c.nameKm ? { value: c.id, label: c.nameKm, lang: "km" } : { value: c.id, label: c.nameEn, lang: locale === "km" ? "en" : undefined },
               )}
+              minimumOrderKg={getMinimumOrderKg()}
+              telegramHref={getTelegramLink()}
             />
           </ScopedMessages>
         </div>

@@ -107,9 +107,6 @@ export async function FarmPreview() {
                           {name}
                         </span>
                       )}
-                      <span className="body-sm text-muted-foreground" lang={kj("photoSoon")}>
-                        {tj("photoSoon")}
-                      </span>
                     </div>
                   </ImageReveal>
                 )}
@@ -128,11 +125,6 @@ export async function FarmPreview() {
             );
           })}
         </ol>
-        {stages.some((s) => s.image) && (
-          <p data-illustration-note="" className="label mt-10 text-muted-foreground" lang={kj("illustrationNote")}>
-            {tj("illustrationNote")}
-          </p>
-        )}
       </div>
     </section>
   );
@@ -169,7 +161,7 @@ export async function BusinessTeaser() {
                 </Link>
               </Button>
             </MagneticButton>
-            <TextLink href="/business" lang={k("link")}>
+            <TextLink href="/business/cuts" lang={k("link")}>
               {t("link")}
             </TextLink>
           </div>
@@ -248,9 +240,6 @@ export async function KnowledgeTeaser() {
                     {/* Placeholder: a dark panel whose big type drifts like a photo would. */}
                     <div data-surface="dark" className="stage-placeholder placeholder-fit absolute inset-0 flex flex-col items-start justify-center gap-2 p-6">
                       <PlaceholderWord variant="recipe" text={method} lang={lang(`cutOptions.methods.${recipe.method}`)} className="text-accent-text/80" />
-                      <span className="body-sm text-muted-foreground" lang={k("photoSoon")}>
-                        {t("photoSoon")}
-                      </span>
                     </div>
                   </ParallaxImage>
                 )}

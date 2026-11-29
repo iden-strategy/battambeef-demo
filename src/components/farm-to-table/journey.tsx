@@ -54,9 +54,7 @@ export async function Journey() {
   }));
 
   const pending = { text: t("pendingNote"), lang: lang("pendingNote") };
-  // The stage photos are AI-generated: say so where they are shown (CLAUDE.md section 12).
-  const illustrations = { text: t("illustrationNote"), lang: lang("illustrationNote") };
-  const soon = { text: t("photoSoon"), lang: lang("photoSoon") };
+  // The stage photos are AI-generated: their alt text says so ("Illustration: …").
   const media = (s: StageView, version: JourneyVersion, sizes: string) => (
     <StageMedia
       image={s.image}
@@ -65,8 +63,6 @@ export async function Journey() {
       nameLang={s.lang.title}
       alt={t(`stages.${s.id}.imageAlt`)}
       altLang={lang(`stages.${s.id}.imageAlt`)}
-      soonLabel={soon.text}
-      soonLang={soon.lang}
       version={version}
       sizes={sizes}
     />
@@ -141,10 +137,6 @@ export async function Journey() {
                     </div>
                   ))}
                 </div>
-                {/* Out of the flow, so the frame stays centred in the screen height. */}
-                <figcaption data-illustration-note="" className="label absolute inset-x-0 top-full mt-3 text-muted-foreground" lang={illustrations.lang}>
-                  {illustrations.text}
-                </figcaption>
               </figure>
 
               {/* Stage text: all five share one grid cell, so the tallest sets the height. */}
@@ -194,9 +186,6 @@ export async function Journey() {
             </div>
           </div>
 
-          <p data-illustration-note="" className="container-page label pt-8 text-muted-foreground md:pt-10" lang={illustrations.lang}>
-            {illustrations.text}
-          </p>
           <ol className="container-page">
             {stages.map((s) => (
               <li

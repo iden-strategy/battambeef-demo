@@ -14,7 +14,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
 import { Link } from "@/i18n/navigation";
 import { cutMapHref, isOnMap } from "@/lib/cut-links";
-import { getCutById, getCutsByMethod, getFaq, getGuideMethods, getQuickLinks, getRecipes, getStorageCards, type Cut } from "@/lib/data";
+import { getCutById, getCutsByMethod, getFaq, getGuideMethods, getMinimumOrderKg, getQuickLinks, getRecipes, getStorageCards, type Cut } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = () => pageMetadata("beefKnowledge");
@@ -24,7 +24,7 @@ const SMALL_TITLE = "title-md [--fs:clamp(1.25rem,1.1rem+0.5vw,1.5rem)]";
 /**
  * Beef Knowledge: cuts, cooking, storage, recipes and FAQ. Surfaces: dark hero, quick links,
  * cooking methods and recipes; kraft storage; light FAQ (the breathing section).
- * Storage is general food-safety guidance only; nothing about BattamBeef products (TODO-VERIFY).
+ * Storage is general food-safety guidance only; nothing about Best Beef products (TODO-VERIFY).
  */
 export default async function Page() {
   const t = await getTranslations("beefKnowledge");
@@ -152,7 +152,7 @@ export default async function Page() {
               </RevealItem>
             ))}
           </Reveal>
-          {/* TODO-VERIFY: storage times and packaging for BattamBeef products (knowledge.ts). */}
+          {/* TODO-VERIFY: storage times and packaging for Best Beef products (knowledge.ts). */}
           <p className="label mt-8" lang={k("storage.productNote")}>
             {t("storage.productNote")}
           </p>
@@ -195,9 +195,6 @@ export default async function Page() {
                 <article className="flex h-full flex-col">
                   <div aria-hidden className="stage-placeholder placeholder-fit relative flex aspect-[4/3] flex-col justify-end gap-2 overflow-hidden p-5 sm:p-6">
                     <PlaceholderWord variant="card" text={method.text} lang={method.lang} className="text-accent-text/85" />
-                    <span className="body-sm text-muted-foreground" lang={k("recipes.photoSoon")}>
-                      {t("recipes.photoSoon")}
-                    </span>
                   </div>
                   <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
                     {label}
@@ -275,7 +272,7 @@ export default async function Page() {
                 </AccordionTrigger>
                 <AccordionContent>
                   <p className="body-lg max-w-2xl text-muted-foreground" lang={k(`faq.items.${id}.a`)}>
-                    {t(`faq.items.${id}.a`)}
+                    {t(`faq.items.${id}.a`, { kg: getMinimumOrderKg() })}
                   </p>
                 </AccordionContent>
               </AccordionItem>

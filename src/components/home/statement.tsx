@@ -11,7 +11,8 @@ import { getStatementPills } from "@/lib/data";
 const STAGGER = 0.026;
 
 /**
- * "LOCAL BEEF ● FROM / BATTAMBANG ● / CHILLED 72 HOURS ●" with round photos between the phrases.
+ * "CAMBODIAN BEEF, ● HELD TO / A HIGHER STANDARD. ● / CHILLED 72 HOURS ●" with round photos
+ * between the phrases.
  * The three lines break only from 1024px; narrower screens wrap naturally. In Khmer the pills
  * stay between the same phrases (each phrase is its own message).
  */
@@ -74,7 +75,7 @@ export async function Statement() {
             {t("body")}
           </p>
           <Button asChild variant="link" className="body mt-5 h-11">
-            <Link href="/about#farm-to-table" lang={k("link")}>
+            <Link href="/about" lang={k("link")}>
               {t("link")}
             </Link>
           </Button>

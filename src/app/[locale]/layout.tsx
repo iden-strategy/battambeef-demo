@@ -6,6 +6,7 @@ import { CursorFollower } from "@/components/motion/cursor-follower";
 import { MotionProvider } from "@/components/motion/lazy-motion";
 import { BottomBar, BottomBarSpacer } from "@/components/shell/bottom-bar";
 import { LocaleScrollRestore } from "@/components/shell/language-switch";
+import { NavProgress } from "@/components/shell/nav-progress";
 import { ShellProvider } from "@/components/shell/shell-context";
 import { SiteFooter } from "@/components/shell/site-footer";
 import { SiteHeader } from "@/components/shell/site-header";
@@ -68,6 +69,11 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     // suppressHydrationWarning: the head script adds a class to <html> before React hydrates.
     <html lang={locale} className={fontVariables} suppressHydrationWarning>
       <head>
+        {/* Khmer font: preloaded on Khmer pages only. English pages still load it on demand (the Khmer
+            language-switch label), but never preload it. Keep the file name in step with globals.css. */}
+        {locale === "km" && (
+          <link rel="preload" href="/fonts/NotoSansKhmer-khmer.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        )}
         <script dangerouslySetInnerHTML={{ __html: MOTION_FLAG }} />
       </head>
       <body>
@@ -90,6 +96,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
             <BottomBarSpacer />
             <BottomBar contact={quick.contact} quoteHref={quick.quote} />
             <CursorFollower />
+            <NavProgress />
             <LocaleScrollRestore />
             </MotionProvider>
           </ShellProvider>

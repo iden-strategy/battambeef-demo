@@ -1,9 +1,9 @@
-// Farm to Table: the journey from Battambang to the table. Public-safe data only.
+// Farm to Table: the journey from Cambodia to the table. Public-safe data only.
 // All wording lives in messages (farmToTable.*); this file holds order, images and what is
-// still unverified.
+// still unverified. The journey is on hold for a rewrite (V2 copy deck).
 //
-// CLAUDE.md section 12: only three facts are verified: the Battambang origin, chilling for
-// 72 hours after slaughter, and processing with a slaughterhouse partner in Battambang.
+// CLAUDE.md section 12: only three facts are verified: Cambodian origin, chilling for
+// 72 hours after slaughter, and processing with a trusted slaughterhouse partner.
 // Everything else is TODO-VERIFY and must not be stated as fact.
 // Never name the slaughterhouse partner or any supplier here or in messages.
 
@@ -14,8 +14,8 @@ export type JourneyStage = {
   /**
    * Stage photo in public/images/journey/, cropped 4:5 (JOURNEY_IMAGE_RATIO).
    * null = no photo yet: a placeholder frame with the stage name is shown. The current photos are
-   * AI-generated illustrations: their alt text starts with "Illustration:", the section shows
-   * "Images are illustrations.", and they are never captioned as "our farm" or "our cattle".
+   * AI-generated illustrations: their alt text starts with "Illustration:", and they are never
+   * captioned as "our farm" or "our cattle".
    */
   image: string | null;
   /** Shows the small "Details being confirmed" note next to the stage text. */
@@ -32,14 +32,14 @@ export const JOURNEY_STAGES: JourneyStage[] = [
     id: "raising",
     image: "/images/journey/journey-raising.webp",
     pendingNote: false,
-    // The copy only says "cattle raised in Battambang province" (origin is verified).
+    // The copy only says "cattle raised in Cambodia" (origin is verified).
     verify: "TODO-VERIFY: breed (Brahman not confirmed), feed, care and health checks.",
   },
   {
     id: "processing",
     image: "/images/journey/journey-slaughter.webp",
     pendingNote: true,
-    // "A slaughterhouse partner in Battambang" is confirmed. Never name the partner.
+    // "A trusted slaughterhouse partner" is confirmed. Never name the partner.
     verify: "TODO-VERIFY: stunning method, veterinary inspection, hygiene standards.",
   },
   {
@@ -71,6 +71,13 @@ export const CHILL_HOURS = 72;
 export type ChillPointId = "foodSafety" | "tenderness" | "ourBeef";
 export const CHILL_POINTS: ChillPointId[] = ["foodSafety", "tenderness", "ourBeef"];
 
-/** "The result" tiles. Icons are chosen in the component. */
-export type JourneyResultId = "consistentCuts" | "freshFlavour" | "restaurants" | "homeKitchens";
-export const JOURNEY_RESULTS: JourneyResultId[] = ["consistentCuts", "freshFlavour", "restaurants", "homeKitchens"];
+/**
+ * "Our aims" tiles. Icons are chosen in the component. verify: the tile carries the quiet
+ * "Details being confirmed" note. No home-kitchen tile: home orders are not confirmed.
+ */
+export type JourneyResultId = "consistentCuts" | "freshFlavour" | "restaurants";
+export const JOURNEY_RESULTS: { id: JourneyResultId; verify: string | null }[] = [
+  { id: "consistentCuts", verify: "TODO-VERIFY: the cut specification and consistency standard." },
+  { id: "freshFlavour", verify: null },
+  { id: "restaurants", verify: null },
+];

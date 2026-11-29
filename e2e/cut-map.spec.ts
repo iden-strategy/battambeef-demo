@@ -1,16 +1,204 @@
-import { expect, test, type Page } from "@playwright/test";
-import { getCuts } from "@/lib/data";
-import { escapeRegExp } from "./helpers";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { getCowMap, getCuts } from "@/lib/data";
+import { escapeRegExp, waitForMotionReady } from "./helpers";
 
 const PARTS = ["Neck", "Chuck", "Rib", "Loin", "Rump", "Round", "Brisket", "Plate", "Flank", "Fore shank", "Hind shank"];
 const selectedChip = (page: Page) => page.locator("#cut-map [aria-pressed='true']");
 const cards = (page: Page) => page.locator("#all-cuts ul.grid > li");
 
+/** Our own cut codes (owner's change list, Part 8), replacing the standard industry codes. */
+const CODES: [string, string][] = [
+  ["neck-chuck", "001"], ["blade", "002"], ["shoulder-clod", "003"], ["oyster-blade", "004"],
+  ["ribeye", "005"], ["short-rib", "006"], ["striploin", "007"], ["tenderloin", "008"],
+  ["rump", "009"], ["topside", "010"], ["silverside", "011"], ["knuckle", "012"],
+  ["eye-round", "013"], ["brisket", "014"], ["short-plate", "015"], ["thin-flank", "016"],
+  ["shin", "017"], ["heel-muscle", "018"], ["trimmings-mince", "019"], ["soup-bones", "020"],
+];
+
+test.describe("cut codes", () => {
+  test("every cut has our own code, 001-020, exactly as in Part 8", () => {
+    expect(getCuts().map((c) => [c.id, c.code])).toEqual(CODES);
+  });
+
+  test("every cut card shows its code; the cut-map panel rows and the dialog show it too", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
+    await expect(page.locator("#all-cuts ul.grid > li button [data-cut-code]")).toHaveText(CODES.map(([, code]) => `Code ${code}`));
+    await expect(page.locator("main")).not.toContainText(/No standard code/i);
+    // Panel rows (Rib): each row's code.
+    await page.locator("#cut-map [aria-pressed]", { hasText: /^\d+\s*Rib$/ }).click();
+    await expect(page.locator("#cut-map [data-panel-cut] [data-cut-code]")).toHaveText(["Code 005", "Code 006"]);
+    // Dialog: "005 · Part 3 of 11".
+    const ribeye = page.locator("#all-cuts ul.grid > li button", { hasText: "Ribeye" });
+    await ribeye.scrollIntoViewIfNeeded();
+    await ribeye.click();
+    await expect(page.getByRole("dialog").getByText("005 · Part 3 of 11")).toBeVisible();
+  });
+});
+
+test.describe("cut codes: screen readers", () => {
+  // The digits are visible; a visually hidden word before them makes screen readers say "Code 005".
+  const text = async (el: Locator) => ((await el.textContent()) ?? "").replace(/\s+/g, " ").trim();
+  for (const [locale, word] of [["en", "Code"], ["km", "លេខកូដ"]] as const) {
+    test(`${locale}: cut cards and cut-map panel rows are announced as "${word} 005"`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`/${locale}/business/cuts`);
+      await waitForMotionReady(page);
+      const card = page.locator("#all-cuts ul.grid > li button [data-cut-code]").nth(4);
+      expect(await text(card)).toBe(`${word} 005`);
+      await expect(card.locator(".sr-only")).toHaveCount(1);
+      await page.locator("#cut-map [aria-pressed]").nth(2).click();
+      const rows = page.locator("#cut-map [data-panel-cut] [data-cut-code]");
+      await expect(rows.first()).toBeVisible();
+      for (const row of await rows.all()) expect(await text(row)).toMatch(new RegExp(`^${word} \\d{3}$`));
+    });
+  }
+});
+
 test.describe("cut map", () => {
+  // The panel reserves the height of the tallest part's cut list: switching parts never moves the
+  // content below it (#all-cuts and the section after it).
+  for (const width of [390, 1440]) {
+    test(`switching parts does not move the content below the panel (${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const counts = new Map<string, number>();
+      for (const cut of getCuts()) for (const id of cut.parts) counts.set(id, (counts.get(id) ?? 0) + 1);
+      const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+      const most = ranked[0][0];
+      const fewest = ranked[ranked.length - 1][0];
+      expect(ranked[0][1]).toBeGreaterThan(ranked[ranked.length - 1][1]);
+
+      const positions = () =>
+        page.evaluate(() => {
+          const top = (el: Element | null) => (el ? el.getBoundingClientRect().top + window.scrollY : -1);
+          return { allCuts: top(document.querySelector("#all-cuts")), next: top(document.querySelector("#all-cuts + section")) };
+        });
+      const show = async (id: string) => {
+        await page.evaluate((part) => {
+          history.replaceState(null, "", `#${part}`);
+          window.dispatchEvent(new HashChangeEvent("hashchange"));
+        }, id);
+        await expect(page.locator("#cut-map ul.divide-y > li")).toHaveCount(counts.get(id)!);
+        await expect(page.locator("#cut-map h3")).toHaveCount(1);
+      };
+
+      await page.goto(`/en/business/cuts#${most}`);
+
+      await waitForMotionReady(page);
+      await expect(page.locator("#cut-map ul.divide-y > li")).toHaveCount(counts.get(most)!);
+      await page.waitForTimeout(600); // the swap animation has finished
+      const tall = await positions();
+      await show(fewest);
+      await page.waitForTimeout(600);
+      expect(await positions()).toEqual(tall);
+      await show(most);
+      await page.waitForTimeout(600);
+      expect(await positions()).toEqual(tall);
+    });
+  }
+
+  // Panel rows: a square thumbnail of the cut (decorative), left of the name and price.
+  // One test per part (11 parts in one test ran 10 s on a quiet machine, past the limit on a busy one).
+  const showPart = async (page: Page, id: string) => {
+    await page.evaluate((part) => {
+      history.replaceState(null, "", `#${part}`);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    }, id);
+  };
+  for (const [locale, width] of [["en", 360], ["km", 360], ["en", 1440]] as const) {
+    for (const part of getCowMap().parts) {
+      test(`panel rows: ${part.id}: every cut has its thumbnail at a fixed size, equal rows, no overflow (${locale}, ${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/${locale}/business/cuts`);
+        await waitForMotionReady(page); // the part switch below is a hashchange listener that exists after hydration
+        const size = width < 480 ? 64 : 72;
+        const heights = new Set<number>();
+        await showPart(page, part.id);
+        const cuts = getCuts().filter((c) => c.parts.includes(part.id));
+        const rows = page.locator("#cut-map ul.divide-y > li");
+        await expect(rows).toHaveCount(cuts.length);
+        await expect(page.locator(`#cut-map [data-panel-cut="${cuts[0].id}"]`)).toBeVisible();
+        for (const cut of cuts) {
+          const row = page.locator(`#cut-map [data-panel-cut="${cut.id}"]`);
+          const img = row.locator("img");
+          await expect(img, cut.id).toHaveCount(1);
+          await expect(img).toHaveAttribute("alt", "");
+          await expect(img).toHaveAttribute("loading", "lazy");
+          await expect(img).toHaveAttribute("src", new RegExp(escapeRegExp(encodeURIComponent(cut.image!))));
+          // Served at thumbnail size, not the card's: next/image asks for a small width.
+          // Served at thumbnail size, not the card's: the sizes hint is the slot's real width, so the
+          // browser picks a 96w (1x) or 144-256w (2x) file. (currentSrc is not checked: the browser reuses
+          // the larger file the card above already loaded.)
+          await expect(img).toHaveAttribute("sizes", "72px");
+          const srcset = (await img.getAttribute("srcset"))!;
+          for (const w of [96, 128, 256]) expect(srcset, cut.id).toContain(`w=${w}&`);
+          const frame = (await img.locator("xpath=..").boundingBox())!;
+          expect(frame.width, cut.id).toBeCloseTo(size, 0);
+          expect(frame.height, cut.id).toBeCloseTo(size, 0);
+          // Left of the name and price, on one row.
+          const name = (await row.locator("[data-cut-name]").boundingBox())!;
+          const price = (await row.locator("[data-cut-price]").boundingBox())!;
+          expect(frame.x + frame.width, cut.id).toBeLessThanOrEqual(name.x + 1);
+          expect(price.x, cut.id).toBeGreaterThanOrEqual(frame.x + frame.width - 1);
+          const box = (await row.boundingBox())!;
+          heights.add(Math.round(box.height));
+          // Nothing spills out of the row.
+          const spill = await row.locator("button").evaluate((b) => b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight);
+          expect(spill, `${cut.id} overflows its row`).toBe(false);
+        }
+
+        expect(heights.size, "all rows of the part are the same height").toBe(1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      });
+    }
+
+    test(`panel rows: the same row height in every part (${locale}, ${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${locale}/business/cuts`);
+      await waitForMotionReady(page);
+      const heights = new Set<number>();
+      for (const part of getCowMap().parts) {
+        await showPart(page, part.id);
+        const cuts = getCuts().filter((c) => c.parts.includes(part.id));
+        await expect(page.locator("#cut-map ul.divide-y > li")).toHaveCount(cuts.length);
+        for (const cut of cuts) {
+          heights.add(Math.round((await page.locator(`#cut-map [data-panel-cut="${cut.id}"]`).boundingBox())!.height));
+        }
+      }
+      expect(heights.size, "all rows are the same height").toBe(1);
+    });
+  }
+
+  test("closing the cut dialog with no row and no card to return to: focus goes to the selected map chip", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
+    // Filter the grid to Loin: the Ribeye card is gone.
+    await page.getByRole("group", { name: "Cow part" }).getByRole("button", { name: "Loin", exact: true }).click();
+    await expect(cards(page)).toHaveCount(2);
+    await page.locator("#cut-map [aria-pressed]", { hasText: "Rib" }).first().click();
+    await page.locator('#cut-map [data-panel-cut="ribeye"] button').click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    // While it is open, the selection moves to Loin: the Ribeye row is removed from the panel.
+    await page.evaluate(() => {
+      history.replaceState(null, "", "#loin");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    await expect(page.locator('#cut-map [data-panel-cut="ribeye"]')).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(selectedChip(page)).toContainText("Loin");
+    await expect(selectedChip(page)).toBeFocused();
+  });
+
   test("a hash link preselects a part, the default is Rib", async ({ page }) => {
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     await expect(selectedChip(page)).toContainText("Rib");
     await page.goto("/en/business/cuts#loin");
+    await waitForMotionReady(page);
     await expect(selectedChip(page)).toContainText("Loin");
     await expect(page.locator("#cut-map h3")).toHaveText("Loin");
   });
@@ -18,6 +206,7 @@ test.describe("cut map", () => {
   test("switching language keeps the selected part in the hash", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     await page.locator("#cut-map [aria-pressed]", { hasText: "Brisket" }).click();
     await expect(page).toHaveURL(/#brisket$/);
     await expect(page.getByRole("link", { name: "ភាសាខ្មែរ" }).first()).toHaveAttribute("href", "/km/business/cuts#brisket");
@@ -25,6 +214,7 @@ test.describe("cut map", () => {
 
   test("the chip row is the keyboard interface: every part can be selected", async ({ page }) => {
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     await selectedChip(page).focus();
     await page.keyboard.press("Home");
     for (const name of PARTS) {
@@ -42,6 +232,7 @@ test.describe("cut map", () => {
   test("clicking the map selects a part and updates the hash", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     // The sub-navigation above the intro puts the map partly below the fold at 900px tall.
     await page.locator("#cut-map svg").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
     const box = (await page.locator("#cut-map svg").boundingBox())!;
@@ -53,6 +244,7 @@ test.describe("cut map", () => {
 
   test("all 20 cuts are in the grid and in their own cow part(s)", async ({ page }) => {
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     await expect(cards(page)).toHaveCount(20);
     // Shin is in both shanks; trimmings and soup bones are in no part (grid only).
     const expected: Record<string, number> = { Neck: 1, Chuck: 3, Rib: 2, Loin: 2, Rump: 1, Round: 4, Brisket: 1, Plate: 1, Flank: 1, "Fore shank": 1, "Hind shank": 2 };
@@ -68,7 +260,7 @@ test.describe("cut map", () => {
     }
     // The grid keeps the cow order, bones and trimmings last.
     await page.getByRole("group", { name: "Cow part" }).getByRole("button", { name: "All", exact: true }).click();
-    const names = await cards(page).locator("span[lang=en]").allTextContents();
+    const names = await cards(page).locator("[data-cut-open] span[lang=en]").allTextContents();
     expect(names.at(0)).toBe("Neck / chuck");
     expect(names.slice(-2)).toEqual(["Trimmings for mince", "Soup bones (leg, neck, hip)"]);
   });
@@ -76,6 +268,7 @@ test.describe("cut map", () => {
   test("cut photos: 4:3 WebP in cards and dialog; card photos decorative, the dialog's described", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     const ratio = (box: { width: number; height: number } | null) => box!.width / box!.height;
     const card = page.locator("#all-cuts ul.grid > li button", { hasText: "Ribeye" });
     await card.scrollIntoViewIfNeeded();
@@ -95,35 +288,40 @@ test.describe("cut map", () => {
   test("cut detail for a two-part cut and for a cut that is not on the map", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     const dialog = page.getByRole("dialog");
 
     // Shin: both parts named; "Show on the cow" selects the first.
     const shin = page.locator("#all-cuts ul.grid > li button", { hasText: "Shin" });
     await shin.scrollIntoViewIfNeeded();
     await shin.click();
-    await expect(dialog.getByText("2360 · Parts 10 and 11 of 11")).toBeVisible();
+    await expect(dialog.getByText("017 · Parts 10 and 11 of 11")).toBeVisible();
     await expect(dialog.getByText("From the Fore shank and Hind shank. Tier: Slow-cook.")).toBeVisible();
-    await expect(dialog.getByRole("link", { name: "Request a quote" })).toHaveAttribute("href", "/en/contact?part=fore-shank&cut=shin");
+    await expect(dialog.getByRole("link", { name: "Request a proposal" })).toHaveAttribute("href", "/en/contact?part=fore-shank&cut=shin");
     await dialog.getByRole("button", { name: "Show on the cow" }).click();
     await expect(selectedChip(page)).toContainText("Fore shank");
 
     // Soup bones: no part line, no "Show on the cow", quote link carries only the cut.
     const bones = page.locator("#all-cuts ul.grid > li button", { hasText: "Soup bones" });
     await bones.scrollIntoViewIfNeeded();
-    // The card's small top label: exactly one, leaving out the price block ("Retail price" shares the style).
+    // The card's small top label: exactly one, leaving out the price block ("Wholesale" shares the
+    // style). Every cut has its own code now, bones too.
     const topLabel = bones.locator(".label.text-label:not([data-cut-price] *)");
     await expect(topLabel).toHaveCount(1);
-    await expect(topLabel).toHaveText("Slow-cook");
+    await expect(topLabel).toHaveText("Code 020");
     await bones.click();
     await expect(dialog.getByRole("heading", { name: "Soup bones (leg, neck, hip)" })).toBeVisible();
+    // Just the code: no part line.
+    await expect(dialog.locator("p.label").filter({ hasText: /^020$/ })).toHaveCount(1);
     await expect(dialog.getByText(/^Part/)).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: "Show on the cow" })).toHaveCount(0);
-    await expect(dialog.getByRole("link", { name: "Request a quote" })).toHaveAttribute("href", "/en/contact?cut=soup-bones");
+    await expect(dialog.getByRole("link", { name: "Request a proposal" })).toHaveAttribute("href", "/en/contact?cut=soup-bones");
   });
 
   test("filters combine", async ({ page }) => {
     await page.goto("/en/business/cuts");
-    await page.getByRole("group", { name: "Tier" }).getByRole("button", { name: "Premium" }).click();
+    await waitForMotionReady(page);
+    await page.getByRole("group", { name: "Tier" }).getByRole("button", { name: "Signature" }).click();
     await page.getByRole("group", { name: "Cooking method" }).getByRole("button", { name: "Roast" }).click();
     await expect(page.locator("#all-cuts [role=status]")).toHaveText("Showing 2 of 20 cuts");
     await page.getByRole("button", { name: "Clear filters" }).click();
@@ -133,6 +331,7 @@ test.describe("cut map", () => {
   test("cut detail: opens, traps focus, closes with Escape / close / backdrop, focus returns", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     const card = page.locator("#all-cuts ul.grid > li button", { hasText: "Ribeye" });
     await card.scrollIntoViewIfNeeded();
     // The card → detail morph needs the grid's layout features (loaded as it nears the screen).
@@ -161,6 +360,7 @@ test.describe("cut map", () => {
   test("below-the-fold sections render on approach; links, scrolling and card animations still work", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en/business/cuts#all-cuts");
+    await waitForMotionReady(page);
     // The grid, by-products and quote sections are deferred; the intro and map are not.
     const cv = await page.locator("main section").evaluateAll((els) => els.map((e) => getComputedStyle(e).contentVisibility));
     expect(cv).toEqual(["visible", "visible", "auto", "auto", "auto"]);
@@ -187,7 +387,7 @@ test.describe("cut map", () => {
       };
       tick();
     });
-    await page.getByRole("group", { name: "Tier" }).getByRole("button", { name: "Premium" }).click();
+    await page.getByRole("group", { name: "Tier" }).getByRole("button", { name: "Signature" }).click();
     await page.waitForTimeout(700);
     const moved = await page.evaluate(() => {
       const w = window as unknown as { __moved: Set<string>; __stop: boolean };
@@ -202,9 +402,10 @@ test.describe("cut map", () => {
       expect(transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
     }
 
-    // "See all [part] cuts" from the map: the grid comes into view.
+    // "View all [part] cuts" from the map: the grid comes into view.
     await page.goto("/en/business/cuts#loin");
-    await page.getByRole("button", { name: "See all Loin cuts" }).click();
+    await waitForMotionReady(page);
+    await page.getByRole("button", { name: "View all Loin cuts" }).click();
     await expect(page.locator("#all-cuts-heading")).toBeFocused();
     await expect(page.locator("#all-cuts-heading")).toBeInViewport();
     await expect(page.locator("#all-cuts [role=status]")).toHaveText("Showing 2 of 20 cuts");
@@ -212,6 +413,7 @@ test.describe("cut map", () => {
     // The header still follows the surface under it over the deferred kraft section. Fresh page,
     // so no smooth scroll or exit animation from the steps above is still moving things.
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     // Put the kraft section under the header's middle line; sections above may still settle to
     // their real size as they render, so each attempt re-aims before reading the header.
     const themeOverKraft = async () => {
@@ -228,6 +430,7 @@ test.describe("cut map", () => {
   test("cut detail: a failed load shows a note with Try again, never the error page", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     const card = page.locator("#all-cuts ul.grid > li button", { hasText: "Ribeye" });
     await card.scrollIntoViewIfNeeded();
     await page.waitForLoadState("networkidle"); // the grid's own on-demand chunks are in
@@ -279,6 +482,7 @@ test.describe("cut map", () => {
   test("'Show on the cow' selects the part and scrolls to the map", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     const card = page.locator("#all-cuts ul.grid > li button", { hasText: "Tenderloin" });
     await card.scrollIntoViewIfNeeded();
     await card.click();
@@ -291,8 +495,9 @@ test.describe("cut map", () => {
   test("'See all' filters the grid; quote link carries only the part id", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business/cuts#loin");
-    await expect(page.getByRole("link", { name: "Request a quote for Loin cuts" })).toHaveAttribute("href", "/en/contact?part=loin");
-    await page.getByRole("button", { name: "See all Loin cuts" }).click();
+    await waitForMotionReady(page);
+    await expect(page.getByRole("link", { name: "Request a proposal for Loin cuts" })).toHaveAttribute("href", "/en/contact?part=loin");
+    await page.getByRole("button", { name: "View all Loin cuts" }).click();
     await expect(page.locator("#all-cuts [role=status]")).toHaveText("Showing 2 of 20 cuts");
     // Focus moves to the grid heading (a script-only focus target), not back to the panel button.
     await expect(page.locator("#all-cuts-heading")).toBeFocused();
@@ -302,6 +507,7 @@ test.describe("cut map", () => {
     const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     await page.locator("#cut-map svg").scrollIntoViewIfNeeded();
     const box = (await page.locator("#cut-map svg").boundingBox())!;
     const s = box.width / 1420;
@@ -319,6 +525,7 @@ test.describe("cut map", () => {
     const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     await page.locator("#cut-map svg").scrollIntoViewIfNeeded();
     const sizes = await page.locator("#cut-map circle[data-hit]").evaluateAll((els) => els.map((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height)));
     expect(sizes).toHaveLength(11);
@@ -345,6 +552,7 @@ test.describe("cut map", () => {
       if (u.pathname === "/_next/image" && (u.searchParams.get("url") ?? "").includes("cow-cutmap")) widths.push(Number(u.searchParams.get("w")));
     });
     await page.goto("/en/business/cuts", { waitUntil: "networkidle" });
+    await waitForMotionReady(page);
     expect(widths.length).toBeGreaterThan(0);
     for (const w of widths) expect(w).toBeLessThanOrEqual(384); // 320 CSS px at 1x; the photo itself is 1420px wide
     await ctx.close();
@@ -354,6 +562,7 @@ test.describe("cut map", () => {
     for (const width of [360, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/en/business/cuts");
+      await waitForMotionReady(page);
       const off = await page.evaluate(() => {
         const svg = document.querySelector("#cut-map svg")!;
         const r = svg.getBoundingClientRect();
@@ -369,6 +578,7 @@ test.describe("cut map", () => {
     const ctx = await browser.newContext({ reducedMotion: "reduce" });
     const page = await ctx.newPage();
     await page.goto("/en/business/cuts");
+    await waitForMotionReady(page);
     const card = page.locator("#all-cuts ul.grid > li button").first();
     await card.scrollIntoViewIfNeeded();
     await card.click();
@@ -381,6 +591,7 @@ test.describe("cut map", () => {
   test("Khmer page: cut names are Khmer, no sideways scroll", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/km/business/cuts#round");
+    await waitForMotionReady(page);
     // The whole page is Khmer now, so look for a visible Khmer cut name of the Round part.
     const roundNames = getCuts().filter((c) => c.parts.includes("round")).map((c) => c.nameKm!);
     const name = page.locator("#cut-map [lang=km]:visible", { hasText: new RegExp(roundNames.map(escapeRegExp).join("|")) }).first();

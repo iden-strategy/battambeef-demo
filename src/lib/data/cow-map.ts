@@ -1,4 +1,4 @@
-// BattamBeef cut map geometry
+// Best Beef cut map geometry
 // All coordinates are pixels of cow-cutmap.jpg (1420 x 970).
 // Render an SVG with viewBox="0 0 1420 970": the image at 0,0 (1420x970),
 // every region polygon clipped to COW_SILHOUETTE, badges at badge.x / badge.y.

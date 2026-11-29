@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { cutMapHref } from "@/lib/cut-links";
 import { getHeroSlides } from "@/lib/data";
-import { waitForMotionReady } from "./helpers";
+import { FONT_SWAP_BUDGET, readLayoutShifts, waitForMotionReady, watchLayoutShifts } from "./helpers";
 
 // Home hero steak slider (components/home/hero-slider.tsx), WAI-ARIA carousel pattern.
 // Timing uses Playwright's clock (page.clock), never real waiting.
@@ -21,18 +21,48 @@ const heroMessages = (locale: string): HeroMessages => JSON.parse(readFileSync(`
 const SLIDES = getHeroSlides();
 const EXPECTED_ANCHORS = { ribeye: "#rib", striploin: "#loin", rump: "#rump" } as Record<string, string>;
 const ROTATE_MS = 4000;
+/** Upper bound for ready()'s waits: well under the test timeout, so a stuck page fails with a clear message. */
+const READY_TIMEOUT_MS = 10_000;
 
 const active = (page: Page) => page.locator('.hero-slide[data-active="true"]').getAttribute("data-slide");
 /** "off" while rotating, "polite" while paused: a direct view of the pause state. */
 const live = (page: Page) => page.locator("[data-hero-slides]").getAttribute("aria-live");
 
-/** Hydrated, and the other two images mounted and loaded (rotation only moves to a loaded image). */
+/**
+ * Hydrated, the other two images mounted and loaded (rotation only moves to a loaded image), and
+ * the hero at rest: fonts ready and every finite animation finished. Without the last part, a busy
+ * machine still has the hero's entrance animation running (the buttons are still moving), and a
+ * mouse parked on a spot meets the caption or steak box as they pass under it, which pauses the
+ * slider at a random moment and makes the timing checks below flaky.
+ */
 async function ready(page: Page) {
   await waitForMotionReady(page);
-  await page.waitForFunction(() => {
-    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>(".hero-slide img"));
-    return imgs.length === 3 && imgs.every((img) => img.complete && img.naturalWidth > 0);
-  });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // (Scroll-driven animations never finish and loops never end; neither moves the layout at rest.)
+  await page
+    .waitForFunction(
+      () =>
+        document
+          .getAnimations()
+          .every((a) => a.timeline !== document.timeline || a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity),
+      undefined,
+      { timeout: READY_TIMEOUT_MS },
+    )
+    .catch((e: Error) => {
+      throw new Error(`hero ready(): finite animations were still running after ${READY_TIMEOUT_MS} ms (the layout never settled). ${e.message}`);
+    });
+  await page
+    .waitForFunction(
+      () => {
+        const imgs = Array.from(document.querySelectorAll<HTMLImageElement>(".hero-slide img"));
+        return imgs.length === 3 && imgs.every((img) => img.complete && img.naturalWidth > 0);
+      },
+      undefined,
+      { timeout: READY_TIMEOUT_MS },
+    )
+    .catch((e: Error) => {
+      throw new Error(`hero ready(): the 3 hero slide images were not all loaded after ${READY_TIMEOUT_MS} ms. ${e.message}`);
+    });
 }
 
 /** Mouse to a corner of the page, away from the steak, the caption and the controls. */
@@ -75,7 +105,7 @@ test.describe("hero slider: content", () => {
         const link = slide.locator("a.hero-steak-link");
         expect(cutMapHref(s.cut)).toBe(`/business/cuts${EXPECTED_ANCHORS[s.cutId]}`);
         await expect(link).toHaveAttribute("href", `/${locale}/business/cuts${EXPECTED_ANCHORS[s.cutId]}`);
-        // The link's name contains its visible text, then the visible short name ("See this cut:
+        // The link's name contains its visible text, then the visible short name ("Discover this cut:
         // Ribeye Steak"), so voice control users can say what they see.
         await expect(link).toHaveText(m.seeCut);
         const label = (await link.getAttribute("aria-label")) ?? "";
@@ -112,6 +142,22 @@ test.describe("hero slider: loading", () => {
     });
     expect(t.starts).toHaveLength(2);
     for (const start of t.starts) expect(start).toBeGreaterThanOrEqual(t.load);
+  });
+
+  test("the plate is in the page and loads at once, at the default priority (the first steak keeps the high one)", async ({ page }) => {
+    const html = await (await page.request.get("/en")).text();
+    const tags = html.match(/<img[^>]+plate\.webp[^>]*>/g) ?? [];
+    expect(tags).toHaveLength(1);
+    expect(tags[0]).toMatch(/loading="eager"/);
+    expect(tags[0]).toMatch(/alt=""/);
+    expect(tags[0]).toMatch(/width="1800"/);
+    expect(tags[0]).toMatch(/height="595"/);
+    expect(tags[0]).not.toMatch(/fetchpriority/i);
+
+    await page.goto("/en");
+    const plate = page.locator(".hero-plate img");
+    await expect(plate).toHaveAttribute("loading", "eager");
+    await expect.poll(() => plate.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   });
 
   test("a slide whose image fails to load is skipped, and rotation goes on", async ({ page }) => {
@@ -219,7 +265,7 @@ test.describe("hero slider: rotation", () => {
     await page.clock.runFor(ROTATE_MS);
     await expect.poll(() => active(page)).toBe("striploin");
 
-    await page.getByRole("link", { name: "Explore our cuts", exact: true }).hover();
+    await page.getByRole("link", { name: "Discover the cuts", exact: true }).hover();
     await page.clock.runFor(100);
     expect(await live(page)).toBe("off");
     await page.clock.runFor(ROTATE_MS);
@@ -384,23 +430,31 @@ test.describe("hero slider: dots and announcements", () => {
   });
 });
 
-test.describe("hero slider: the steak never catches clicks", () => {
+test.describe("hero slider: the steak and the plate never catch clicks", () => {
   for (const size of [
+    { width: 360, height: 740 },
     { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 1280, height: 800 },
+    { width: 1366, height: 768 },
     { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
   ]) {
-    test(`${size.width}px: "See this cut" and both hero buttons always work`, async ({ page }) => {
+    test(`${size.width}×${size.height}: "Discover this cut" and both hero buttons always work`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.goto("/en");
       await waitForMotionReady(page);
       // Only the caption and the controls catch the pointer.
       const pe = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).pointerEvents);
-      for (const sel of [".hero-slide", ".hero-steak", ".hero-steak-settle", ".hero-steak-img"]) expect(await pe(sel), sel).toBe("none");
+      for (const sel of [".hero-slide", ".hero-steak", ".hero-steak-settle", ".hero-steak-img", ".hero-plate", ".hero-plate-img"]) {
+        expect(await pe(sel), sel).toBe("none");
+      }
       for (const sel of [".hero-steak-caption", ".hero-slider-controls"]) expect(await pe(sel), sel).toBe("auto");
 
       const targets = [
-        { name: "See this cut: Ribeye Steak", url: /\/en\/business\/cuts#rib$/ },
-        { name: "Explore our cuts", url: /\/en\/business\/cuts$/ },
+        { name: "Discover this cut: Ribeye Steak", url: /\/en\/business\/cuts#rib$/ },
+        { name: "Discover the cuts", url: /\/en\/business\/cuts$/ },
         { name: "For restaurants", url: /\/en\/business$/ },
       ];
       for (const { name, url } of targets) {
@@ -408,6 +462,9 @@ test.describe("hero slider: the steak never catches clicks", () => {
         await waitForMotionReady(page);
         const link = page.locator(".hero").getByRole("link", { name, exact: true });
         await expect(link).toBeVisible();
+        // No scrolling: the buttons are on the first screen at every size, so hit-test them where
+        // they are (the pill has risen into place first).
+        await expect(page.locator(".hero-actions")).toHaveCSS("opacity", "1");
         // The topmost element under the link's centre is the link itself (or its text/icon).
         const hit = await link.evaluate((el) => {
           const r = el.getBoundingClientRect();
@@ -423,27 +480,48 @@ test.describe("hero slider: the steak never catches clicks", () => {
 });
 
 test.describe("hero slider: layout stability", () => {
-  test("no layout shift on load or while switching", async ({ page }) => {
-    await page.addInitScript(() => {
-      const w = window as unknown as { __cls: number };
-      w.__cls = 0;
-      // Every shift counts, even right after input (the dot clicks below).
-      new PerformanceObserver((list) => list.getEntries().forEach((e) => (w.__cls += (e as PerformanceEntry & { value: number }).value))).observe({
-        type: "layout-shift",
-        buffered: true,
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`${size.width}px: CLS 0 on load and while switching`, async ({ page }) => {
+      // Load: every shift except a late web-font swap (the documented Montserrat trade-off,
+      // within FONT_SWAP_BUDGET; font-swap.spec.ts owns it) must be zero.
+      await page.addInitScript(watchLayoutShifts);
+      await page.setViewportSize(size);
+      await page.goto("/en", { waitUntil: "networkidle" });
+      await ready(page);
+      await expect(page.locator(".hero-actions")).toHaveCSS("opacity", "1");
+      const load = await readLayoutShifts(page);
+      expect(load.cls, load.shifts.join("\n")).toBe(0);
+      expect(load.fontSwap, load.shifts.join("\n")).toBeLessThanOrEqual(FONT_SWAP_BUDGET);
+
+      // Switching: every shift counts, even right after input (the dot clicks).
+      await page.evaluate(() => {
+        const w = window as unknown as { __switchCls: number };
+        w.__switchCls = 0;
+        new PerformanceObserver((list) => list.getEntries().forEach((e) => (w.__switchCls += (e as PerformanceEntry & { value: number }).value))).observe({
+          type: "layout-shift",
+        });
       });
+      // Layout boxes (the pointer depth may shift the plate layer while the mouse moves).
+      const boxes = () =>
+        page.evaluate(() =>
+          [".hero-slider", ".hero-slides", ".hero-plate", ".hero-slider-controls"].map((sel) => {
+            const el = document.querySelector<HTMLElement>(sel)!;
+            return [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight];
+          }),
+        );
+      const before = await boxes();
+      for (const name of ["Show Striploin Steak", "Show Rump Steak", "Show Ribeye Steak"]) {
+        await page.getByRole("button", { name }).click();
+        await expect.poll(() => active(page)).toBe(name.replace("Show ", "").replace(" Steak", "").toLowerCase());
+        expect(await boxes()).toEqual(before);
+      }
+      // The last crossfade has finished: the outgoing slide turns hidden when its fade ends.
+      await expect(page.locator('.hero-slide[data-slide="rump"]')).toHaveCSS("visibility", "hidden");
+      const switching = await page.evaluate(() => (window as unknown as { __switchCls: number }).__switchCls);
+      expect(switching).toBe(0);
     });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/en", { waitUntil: "networkidle" });
-    await ready(page);
-    await expect(page.locator(".hero-actions")).toHaveCSS("opacity", "1");
-    const box = () => page.locator(".hero-slider").boundingBox();
-    const before = await box();
-    for (const name of ["Show Striploin Steak", "Show Rump Steak", "Show Ribeye Steak"]) {
-      await page.getByRole("button", { name }).click();
-      expect(await box()).toEqual(before);
-    }
-    const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
-    expect(cls).toBeLessThan(0.01);
-  });
+  }
 });

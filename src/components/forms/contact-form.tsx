@@ -3,7 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
-import { PreviewForm, SelectField, TextAreaField, TextField, type Option, type OptionGroup } from "@/components/forms/form-kit";
+import { PreviewForm, RadioChips, SelectField, TextAreaField, TextField, type Option, type OptionGroup } from "@/components/forms/form-kit";
+import { useOrderExtras } from "@/components/forms/order-extras";
 import { LIMITS, validateContact } from "@/components/forms/validation";
 import { useFallbackLang } from "@/i18n/use-fallback-lang";
 import { parseQuoteParams, type QuoteAllowList } from "@/lib/quote-link";
@@ -14,6 +15,12 @@ export type ContactFormProps = {
   interestGroups: OptionGroup[];
   /** Part and cut IDs a "Request a quote" link may preselect. */
   allow: QuoteAllowList;
+  /** Quantity per cut (value: tier id from the data: 10 kg, 20 kg, above 20 kg). */
+  quantities: Option[];
+  /** The smallest order per cut, in kg (from the data), shown under the form. */
+  minimumOrderKg: number;
+  /** The Telegram chat link (site.ts); null hides "Chat on Telegram". */
+  telegramHref: string | null;
 };
 
 /**
@@ -23,16 +30,24 @@ export type ContactFormProps = {
  * (useSearchParams needs a Suspense boundary so the page stays prerendered); it fills the two
  * selects only while they are still untouched, so nothing the visitor typed can be cleared.
  */
-export function ContactForm({ enquiryTypes, interestGroups, allow }: ContactFormProps) {
+export function ContactForm({ enquiryTypes, interestGroups, allow, quantities, minimumOrderKg, telegramHref }: ContactFormProps) {
   const t = useTranslations("forms");
   const lang = useFallbackLang();
   const rules = {
     enquiryTypes: enquiryTypes.map((o) => o.value),
     interests: interestGroups.flatMap((g) => g.options.map((o) => o.value)),
+    quantities: quantities.map((o) => o.value),
   };
+  const extras = useOrderExtras(minimumOrderKg, telegramHref);
 
   return (
-    <PreviewForm id="contact-form" aria-labelledby="contact-form-heading" validate={(values) => validateContact(values, rules)}>
+    <PreviewForm
+      id="contact-form"
+      aria-labelledby="contact-form-heading"
+      validate={(values) => validateContact(values, rules)}
+      note={extras.note}
+      secondaryAction={extras.action}
+    >
       <Suspense fallback={null}>
         <QuotePreset allow={allow} />
       </Suspense>
@@ -55,6 +70,7 @@ export function ContactForm({ enquiryTypes, interestGroups, allow }: ContactForm
           defaultValue=""
         />
       </div>
+      <RadioChips name="quantity" options={quantities} emptyOption={{ label: t("noPreference"), lang: lang("forms.noPreference") }} />
       <TextAreaField name="message" maxLength={LIMITS.message} />
     </PreviewForm>
   );

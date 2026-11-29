@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 type SectionHeadingProps = {
   /** id of the heading, for the section's aria-labelledby. */
   id: string;
-  label: Text;
+  /** Small label above the title; optional (a heading that names itself, like "Our story."). */
+  label?: Text;
   title: Text;
   body?: Text;
   /** A link or button beside the heading from 1024px (below it on smaller screens). */
@@ -20,15 +21,17 @@ export function SectionHeading({ id, label, title, body, action, className, titl
   return (
     <div className={cn("grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end", className)}>
       <div>
-        <p className="label text-label" lang={label.lang}>
-          {label.text}
-        </p>
+        {label && (
+          <p className="label mb-3 text-label" lang={label.lang}>
+            {label.text}
+          </p>
+        )}
         <SplitTextReveal
           as="h2"
           id={id}
           text={title.text}
           lang={title.lang}
-          className={cn("title-lg mt-3 max-w-[18ch] text-balance", titleClassName)}
+          className={cn("title-lg max-w-[18ch] text-balance", titleClassName)}
         />
         {body && (
           <p className="body-lg mt-4 max-w-2xl text-muted-foreground" lang={body.lang}>

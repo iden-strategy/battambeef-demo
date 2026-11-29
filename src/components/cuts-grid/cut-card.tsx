@@ -1,10 +1,13 @@
 "use client";
 
 import * as m from "motion/react-m";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { forwardRef } from "react";
+import { BuyOnTelegram } from "@/components/cuts-grid/buy-on-telegram";
 import { preloadCutDetail } from "@/components/cuts-grid/cut-detail-lazy";
+import { CutCode } from "@/components/cuts-grid/cut-code";
 import { CutImage } from "@/components/cuts-grid/cut-image";
+import { TierPrice, WholesaleLabel } from "@/components/cuts-grid/wholesale-price";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { useFallbackLang } from "@/i18n/use-fallback-lang";
 import type { Cut } from "@/lib/data/cuts";
@@ -12,29 +15,34 @@ import type { CutPriceView } from "@/lib/prices";
 
 type CutCardProps = {
   cut: Cut;
-  /** Retail price (B2C, Beef Cuts cards only), formatted on the server. */
+  /** Wholesale prices (Our Cuts only), formatted on the server. */
   price?: CutPriceView;
   /** Show the small "Sample" tag in the price block (the prices are still samples). */
   showSampleTag?: boolean;
-  /** Small label above the name: the code, else the part(s), else the tier. */
-  label: { text: string; lang?: string };
+  /** The Telegram chat link for "Buy on Telegram"; null hides the button. */
+  telegramHref?: string | null;
   /** Shared-element id for the image, or undefined when motion is reduced. */
   imageLayoutId?: string;
   onOpen: () => void;
 };
 
-/** One cut in the grid. The whole card is a button that opens the detail dialog. */
+/**
+ * One cut in the grid. The top of the card (photo, code, names, methods) is a button that opens
+ * the detail dialog. Below it, outside that button (a button cannot hold other controls): the
+ * quantity choice with its price, and "Buy on Telegram". The price area sits at the bottom of the
+ * card, so the prices line up across a grid row.
+ */
 export const CutCard = forwardRef<HTMLButtonElement, CutCardProps>(function CutCard(
-  { cut, price, showSampleTag, label, imageLayoutId, onOpen },
+  { cut, price, showSampleTag, telegramHref, imageLayoutId, onOpen },
   ref,
 ) {
-  const t = useTranslations("beefCuts.grid");
-  const tPrice = useTranslations("beefCuts.grid.price");
   const tm = useTranslations("cutOptions.methods");
   const lang = useFallbackLang();
+  const locale = useLocale();
+  const pageName = locale === "km" && cut.nameKm ? cut.nameKm : cut.nameEn;
 
   return (
-    <TiltCard className="h-full rounded-2xl bg-card">
+    <TiltCard className="flex h-full flex-col rounded-2xl bg-card">
       <button
         ref={ref}
         type="button"
@@ -45,20 +53,19 @@ export const CutCard = forwardRef<HTMLButtonElement, CutCardProps>(function CutC
         onFocus={preloadCutDetail}
         onPointerDown={preloadCutDetail}
         data-cursor="view"
-        className="flex h-full w-full cursor-pointer flex-col text-left"
+        data-cut-open=""
+        className="flex w-full flex-1 cursor-pointer flex-col text-left"
       >
         <m.span layoutId={imageLayoutId} className="relative block aspect-[4/3] w-full overflow-hidden">
           <CutImage
             cut={cut}
             alt="" /* decorative: the card text next to it names the cut */
-            soonLabel={t("photoSoon")}
             sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, (min-width: 480px) 45vw, 92vw"
           />
         </m.span>
-        <span className="flex flex-1 flex-col gap-1 p-5">
-          <span className="label tabular text-label" lang={label.lang}>
-            {label.text}
-          </span>
+        <span className="flex flex-col gap-1 p-5 pb-0">
+          {/* Our own cut code ("005"): every cut has one. */}
+          <CutCode code={cut.code} />
           <span lang="en" className="title-md text-[1.375rem]! leading-tight!">
             {cut.nameEn}
           </span>
@@ -78,47 +85,19 @@ export const CutCard = forwardRef<HTMLButtonElement, CutCardProps>(function CutC
               </span>
             ))}
           </span>
-          {price && (
-            // Pinned to the bottom of the card, so the prices line up across a grid row.
-            <span data-cut-price="" className="mt-auto block pt-5">
-              <span className="flex flex-col gap-1 border-t border-border pt-4">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="label text-label" lang={lang("beefCuts.grid.price.label")}>
-                    {tPrice("label")}
-                  </span>
-                  {showSampleTag && (
-                    <span
-                      data-sample-tag=""
-                      className="rounded-full border border-border px-2 py-px text-xs font-medium text-muted-foreground"
-                      lang={lang("beefCuts.grid.price.sampleTag")}
-                    >
-                      {tPrice("sampleTag")}
-                    </span>
-                  )}
-                </span>
-                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span data-price-amount="" className="tabular font-display text-2xl leading-tight font-extrabold text-foreground">
-                    {price.amount}
-                  </span>
-                  <span data-price-unit="" className="body-sm text-muted-foreground" lang={lang(`beefCuts.grid.price.units.${price.unit}`)}>
-                    {tPrice(`units.${price.unit}`, { size: price.size ?? 0 })}
-                  </span>
-                  {price.more > 0 && (
-                    <span data-price-more="" className="body-sm text-muted-foreground">
-                      <span data-price-more-visible="" aria-hidden="true" lang={lang("beefCuts.grid.price.more")}>
-                        {tPrice("more", { count: price.more })}
-                      </span>
-                      <span data-price-more-sr="" className="sr-only" lang={lang("beefCuts.grid.price.moreAria")}>
-                        {tPrice("moreAria", { count: price.more })}
-                      </span>
-                    </span>
-                  )}
-                </span>
-              </span>
-            </span>
-          )}
         </span>
       </button>
+      {price ? (
+        <div data-card-order="" className="flex flex-col gap-3 p-5 pt-5">
+          <div className="flex flex-col gap-2.5 border-t border-border pt-4">
+            <WholesaleLabel showSampleTag={showSampleTag} />
+            <TierPrice cutId={cut.id} cutName={pageName} price={price} />
+          </div>
+          {telegramHref && <BuyOnTelegram cut={cut} price={price} telegramHref={telegramHref} className="w-full" />}
+        </div>
+      ) : (
+        <div className="pb-5" />
+      )}
     </TiltCard>
   );
 });

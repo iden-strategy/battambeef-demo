@@ -7,8 +7,8 @@ import { getBrandColor } from "@/lib/data";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "BattamBeef",
-    short_name: "BattamBeef",
+    name: "Best Beef",
+    short_name: "Best Beef",
     start_url: "/",
     display: "browser",
     background_color: getBrandColor("charcoal"),

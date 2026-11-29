@@ -9,17 +9,23 @@ import { Reveal } from "@/components/motion/reveal";
 import { SplitTextReveal } from "@/components/motion/split-text-reveal";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
-import { getCutById } from "@/lib/data";
+import { getCutById, getMinimumOrderKg, getTelegramLink } from "@/lib/data";
+import { PRICE_NAMESPACES } from "@/i18n/client-messages";
+import { ScopedMessages } from "@/i18n/scoped-messages";
 import { pageMetadata } from "@/lib/metadata";
 import { ImageReveal } from "@/components/motion/image-reveal";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
+import { TelegramButton } from "@/components/telegram-button";
 
-export const generateMetadata = () => pageMetadata("beefCuts");
+export const generateMetadata = () => pageMetadata("beefCuts", { kg: getMinimumOrderKg() });
 
 const SECTION = "section-sm";
 
 export default async function Page() {
   const t = await getTranslations("beefCuts");
+  const tf = await getTranslations("footer");
+  const tA11y = await getTranslations("a11y");
+  const telegram = getTelegramLink();
   const lang = await getFallbackLang();
   const k = (key: string) => lang(`beefCuts.${key}`);
   const soupBones = getCutById("soup-bones");
@@ -45,7 +51,10 @@ export default async function Page() {
             lang={k("intro.title")}
             trigger="mount"
             delay={0.1}
-            className="display-xl mt-5 max-w-[14ch] text-balance"
+            // Two lines on desktop, as with the earlier, shorter title: the V2 line ("Know your cut.
+            // Choose with confidence.") steps down a size from 1024px, so the cut-map photo below
+            // stays in the first screen and is the page's largest paint (perf.spec.ts).
+            className="display-xl mt-5 max-w-[14ch] text-balance lg:max-w-none lg:[--fs:clamp(2.75rem,6vw,5.5rem)]"
           />
           <Reveal trigger="mount" delay={0.35}>
             <p className="body-lg mt-6 max-w-2xl text-muted-foreground" lang={k("intro.body")}>
@@ -55,6 +64,8 @@ export default async function Page() {
         </div>
       </section>
 
+      {/* The price strings reach the cut map, the cards and the dialog (sections 2 and 3) only here, not on every page. */}
+      <ScopedMessages namespaces={[...PRICE_NAMESPACES]}>
       {/* 2. Cut map band (dark). The hash (#loin) preselects a part. */}
       <section id="cut-map" data-surface="dark" className="cutmap-stage pt-10 pb-20 md:pt-14 md:pb-28" aria-labelledby="cut-map-heading">
         <h2 id="cut-map-heading" className="sr-only" lang={k("mapHeading")}>
@@ -68,13 +79,13 @@ export default async function Page() {
       {/* 3. All cuts (dark). Below the fold from here on: each section is laid out only as it
           comes near the screen (.defer-render, globals.css). The heights are only estimates for the
           first render (contain-intrinsic-block-size: auto <estimate>); the browser remembers the real
-          height afterwards. Measured with 20 cuts and their prices, English and Khmer within ~1%:
-          1 column ~10600–12300px (360–479px wide), 2 ~5360–5830 (xs), ~6000–6900 (md),
-          3 ~4330–4580, 4 ~3200–3350. */}
+          height afterwards. Measured with 20 cuts, their quantity choice, price line and Buy button
+          (Round B), English and Khmer: 1 column ~12900–15100px (360–479px wide), 2 ~6800–7250 (xs),
+          ~7200–8250 (md), 3 ~5160–5590, 4 ~3870–4060 (1280–1399), ~3900–4090 (1400+). */}
       <section
         id="all-cuts"
         data-surface="dark"
-        className={`${SECTION} defer-render border-t border-border [contain-intrinsic-block-size:auto_11000px] xs:[contain-intrinsic-block-size:auto_5450px] md:[contain-intrinsic-block-size:auto_6050px] lg:[contain-intrinsic-block-size:auto_4350px] xl:[contain-intrinsic-block-size:auto_3200px] min-[1400px]:[contain-intrinsic-block-size:auto_3330px]`}
+        className={`${SECTION} defer-render border-t border-border [contain-intrinsic-block-size:auto_13600px] xs:[contain-intrinsic-block-size:auto_7000px] md:[contain-intrinsic-block-size:auto_7600px] lg:[contain-intrinsic-block-size:auto_5300px] xl:[contain-intrinsic-block-size:auto_3950px] min-[1400px]:[contain-intrinsic-block-size:auto_3980px]`}
         aria-labelledby="all-cuts-heading"
       >
         <div className="container-page">
@@ -91,11 +102,10 @@ export default async function Page() {
           />
           <CutPriceNote />
           <CutsGrid />
-          <p data-illustration-note="" className="label mt-8 text-muted-foreground" lang={k("grid.illustrationNote")}>
-            {t("grid.illustrationNote")}
-          </p>
         </div>
       </section>
+
+      </ScopedMessages>
 
       {/* 4. By-products teaser (kraft: this page's one kraft section) */}
       <section data-surface="kraft" className={`${SECTION} defer-render [contain-intrinsic-block-size:auto_620px] xs:[contain-intrinsic-block-size:auto_710px] md:[contain-intrinsic-block-size:auto_495px] xl:[contain-intrinsic-block-size:auto_565px] min-[1400px]:[contain-intrinsic-block-size:auto_620px]`}>
@@ -147,7 +157,8 @@ export default async function Page() {
             <p className="body-lg mx-auto max-w-xl text-muted-foreground" lang={k("quote.line")}>
               {t("quote.line")}
             </p>
-            <div className="mt-8 flex justify-center">
+            {/* "Request a proposal" and, beside it, "Chat on Telegram" (owner's change list, C8). */}
+            <div data-quote-actions="" className="mt-8 flex flex-wrap justify-center gap-3">
               <MagneticButton>
                 <Button asChild size="lg">
                   <Link href="/contact" lang={k("quote.cta")}>
@@ -155,6 +166,13 @@ export default async function Page() {
                   </Link>
                 </Button>
               </MagneticButton>
+              {telegram && (
+                <TelegramButton
+                  href={telegram}
+                  label={{ text: tf("telegramChat"), lang: lang("footer.telegramChat") }}
+                  newTab={{ text: tA11y("newTab"), lang: lang("a11y.newTab") }}
+                />
+              )}
             </div>
           </Reveal>
         </div>

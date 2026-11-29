@@ -65,9 +65,16 @@ function oneOf(errors: Errors, values: Values, name: string, allowed: readonly s
   }
 }
 
-export type ContactRules = { enquiryTypes: readonly string[]; interests: readonly string[] };
+/**
+ * `quantities`: the quantity tier ids from the data (cut-prices.ts: 10 kg, 20 kg, above 20 kg). The
+ * form's "No preference" option sends an empty value, which is valid; anything else must be a tier id.
+ */
+export type ContactRules = { enquiryTypes: readonly string[]; interests: readonly string[]; quantities: readonly string[] };
 
-/** Contact form: name, company (optional), phone, email (optional), enquiry type, interest (optional), message. */
+/**
+ * Contact form: name, company (optional), phone, email (optional), enquiry type, interest
+ * (optional), quantity per cut (optional), message.
+ */
 export function validateContact(values: Values, rules: ContactRules): Errors {
   const errors: Errors = {};
   requiredText(errors, values, "name", LIMITS.name, "fields.name.errorRequired");
@@ -76,6 +83,7 @@ export function validateContact(values: Values, rules: ContactRules): Errors {
   optionalEmail(errors, values);
   oneOf(errors, values, "enquiryType", rules.enquiryTypes, "fields.enquiryType.errorRequired", true);
   oneOf(errors, values, "interest", rules.interests, "fields.interest.errorInvalid", false);
+  oneOf(errors, values, "quantity", rules.quantities, "fields.quantity.errorInvalid", false);
   const message = str(values, "message");
   if (message.length < MESSAGE_MIN) errors.message = "fields.message.errorShort";
   else if (message.length > LIMITS.message) errors.message = "errors.tooLong";

@@ -8,7 +8,7 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = () => pageMetadata("notFound");
 
-/** 404 in brand style: "Holy Cow. This page isn't here." with ways back in. */
+/** 404 in brand style: "This page isn't on the menu." with ways back in. */
 export default async function NotFound() {
   const t = await getTranslations("pages.notFound");
   const lang = await getFallbackLang();

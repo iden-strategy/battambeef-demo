@@ -219,8 +219,9 @@ export function SiteHeader({ navItems }: SiteHeaderProps) {
         onFocusCapture={() => setHidden(false)}
       >
         <div className="container-page flex h-[var(--header-h)] items-center justify-between gap-4">
-          {/* Logo: 36px tall (44px from 1024px) with at least 14px clear space above and below;
-              the link is the 44px+ tap target. It is the way home (the menu has no Home item). */}
+          {/* Logo (steak and wordmark): 36px tall (44px from 1024px) with at least 14px clear space
+              above and below; the link is the 44px+ tap target. It is the way home (the menu has no
+              Home item). */}
           <Link
             href="/"
             aria-label={t("header.logo")}
@@ -228,7 +229,7 @@ export function SiteHeader({ navItems }: SiteHeaderProps) {
             onClick={() => menuOpen && closeMenu(false)}
             className="-my-1 inline-flex shrink-0 items-center rounded-md py-1 focus-visible:outline-2 focus-visible:outline-offset-4"
           >
-            <BrandLogo variant="current" className="h-9 lg:h-11" />
+            <BrandLogo variant="header" className="h-9 lg:h-11" />
           </Link>
 
           {/* aria-labelledby (not aria-label) so the name can carry its own language. */}

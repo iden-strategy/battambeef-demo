@@ -1,4 +1,4 @@
-import { ArrowDown, Beef, ChefHat, House, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowDown, Beef, ChefHat, Sparkles, type LucideIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { ChillDial } from "@/components/farm-to-table/chill-dial";
 import { Journey } from "@/components/farm-to-table/journey";
@@ -14,7 +14,6 @@ const RESULT_ICONS: Record<JourneyResultId, LucideIcon> = {
   consistentCuts: Beef,
   freshFlavour: Sparkles,
   restaurants: ChefHat,
-  homeKitchens: House,
 };
 
 /**
@@ -115,16 +114,23 @@ export async function FarmToTableSection() {
             lang={k("result.title")}
             className="title-lg mt-3 max-w-[18ch] text-balance"
           />
-          <Reveal as="ul" stagger={0.09} className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 md:mt-14 lg:grid-cols-4">
-            {getJourneyResults().map((id) => {
+          <Reveal as="ul" stagger={0.09} className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4 md:mt-14">
+            {getJourneyResults().map(({ id, verify }) => {
               const Icon = RESULT_ICONS[id];
               return (
                 <RevealItem as="li" key={id} className="flex min-h-40 flex-col justify-between gap-8 rounded-2xl bg-card p-5 sm:p-6 lg:min-h-52">
                   <span className="grid size-12 place-items-center rounded-full bg-primary text-primary-foreground">
                     <Icon aria-hidden className="size-5" />
                   </span>
-                  <span className="title-md [--fs:clamp(1.125rem,1rem+0.6vw,1.5rem)] text-balance" lang={k(`result.items.${id}`)}>
-                    {t(`result.items.${id}`)}
+                  <span className="flex flex-col gap-2">
+                    <span className="title-md [--fs:clamp(1.125rem,1rem+0.6vw,1.5rem)] text-balance" lang={k(`result.items.${id}`)}>
+                      {t(`result.items.${id}`)}
+                    </span>
+                    {verify && (
+                      <span className="label text-muted-foreground" lang={k("result.pendingNote")}>
+                        {t("result.pendingNote")}
+                      </span>
+                    )}
                   </span>
                 </RevealItem>
               );

@@ -4,10 +4,10 @@
 import type { CowPartId } from "@/lib/data/cow-map";
 import { COW_PARTS, COW_SILHOUETTE, CUT_MAP_IMAGE } from "@/lib/data/cow-map";
 import { COOKING_METHODS, CUT_TIERS, CUTS, type Cut } from "@/lib/data/cuts";
-import { CUT_PRICING } from "@/lib/data/cut-prices";
+import { CUT_PRICING, QUANTITY_TIERS } from "@/lib/data/cut-prices";
 import { BUSINESS_POINTS, FEATURED_CUT_IDS, HOME_JOURNEY_STAGE_IDS, STATEMENT_PILLS } from "@/lib/data/home";
-import { HERO_SLIDES, HERO_STEAK_IMAGE } from "@/lib/data/hero";
-import { ABOUT_IMAGES, VALUES } from "@/lib/data/about";
+import { HERO_PLATE_IMAGE, HERO_SLIDES, HERO_STEAK_IMAGE } from "@/lib/data/hero";
+import { ABOUT_IMAGES, STORY_CHAPTERS, VALUES } from "@/lib/data/about";
 import { BUSINESS_TYPES, OFFERS, STEPS, WEEKLY_VOLUMES, WHY_POINTS } from "@/lib/data/business";
 import { FAQ, FEATURED_RECIPE_IDS, GUIDE_METHODS, QUICK_LINKS, RECIPES, STORAGE_CARDS, type Recipe } from "@/lib/data/knowledge";
 import { BRAND_COLORS, type BrandColor } from "@/lib/data/brand";
@@ -23,6 +23,7 @@ import {
   NAV_ITEMS,
   OG_IMAGE,
   SOCIAL_LINKS,
+  telegramLink,
 } from "@/lib/data/site";
 
 export const getNavItems = () => NAV_ITEMS;
@@ -32,6 +33,8 @@ export const getKhmerTranslationStatus = () => KHMER_TRANSLATION_STATUS;
 export const getContactDetails = () => CONTACT_DETAILS;
 export const getSocialLinks = () => SOCIAL_LINKS;
 export const getQuickActions = () => buildQuickActions();
+/** The Telegram chat link (https://t.me/…), or null while no account is set. */
+export const getTelegramLink = () => telegramLink();
 export const getContactCards = () => CONTACT_CARDS;
 export const getEnquiryTypes = () => ENQUIRY_TYPES;
 export const getOgImage = () => OG_IMAGE;
@@ -48,8 +51,12 @@ export const getCutTiers = () => CUT_TIERS;
 export const getCowMap = () => ({ image: CUT_MAP_IMAGE, silhouette: COW_SILHOUETTE, parts: COW_PARTS });
 /** "sample" (TODO-VERIFY, labelled on the page) or "verified". */
 export const getCutPricingStatus = () => CUT_PRICING.status;
-/** A cut's retail price options (Beef Cuts cut cards only), first option first. */
-export const getCutPrices = (id: string) => CUT_PRICING.prices[id];
+/** A cut's wholesale prices per kg, one per quantity tier (Our Cuts only: cut cards, cut-map panel, cut dialog). */
+export const getCutTierPrices = (id: string) => CUT_PRICING.prices[id];
+/** The quantity options (10 kg, 20 kg, above 20 kg), smallest first. */
+export const getQuantityTiers = () => QUANTITY_TIERS;
+/** The smallest order per cut, in kg (10). */
+export const getMinimumOrderKg = () => CUT_PRICING.minimumOrderKg;
 
 export const getBrandColors = () => BRAND_COLORS;
 /** One brand colour's hex by key (manifest, theme colour). */
@@ -70,12 +77,15 @@ export const getHeroSlides = () =>
   });
 /** The one pixel size every hero steak image has. */
 export const getHeroSteakImageSize = () => HERO_STEAK_IMAGE;
+/** The plate under the hero steak (the same for every slide). */
+export const getHeroPlateImage = () => HERO_PLATE_IMAGE;
 export const getStatementPills = () => STATEMENT_PILLS;
 export const getFeaturedCuts = () => FEATURED_CUT_IDS.map((id) => CUTS.find((c) => c.id === id)).filter((c): c is Cut => !!c);
 export const getHomeJourneyStages = () => JOURNEY_STAGES.filter((s) => HOME_JOURNEY_STAGE_IDS.includes(s.id));
 export const getBusinessPoints = () => BUSINESS_POINTS.map((p) => p.id);
 
 export const getAboutValues = () => VALUES;
+export const getAboutStoryChapters = () => STORY_CHAPTERS;
 export const getAboutImages = () => ABOUT_IMAGES;
 
 export const getBusinessOffers = () => OFFERS;
@@ -93,12 +103,12 @@ export const getFaq = () => FAQ;
 
 export type { NavItem, NavKey, BusinessNavItem, BusinessNavKey, ContactDetail, SocialLink, QuickActions, ContactCardId, ContactIcon, EnquiryType } from "@/lib/data/site";
 export type { Cut, CookingMethod, CutTier } from "@/lib/data/cuts";
-export type { PriceOption, PriceStatus, PriceUnit } from "@/lib/data/cut-prices";
+export type { PriceStatus, PerKgPrice, QuantityTier, QuantityTierId } from "@/lib/data/cut-prices";
 export type { CowPartId, CowPartGeometry } from "@/lib/data/cow-map";
 export type { BrandColor } from "@/lib/data/brand";
 export type { JourneyStage, JourneyStageId, ChillPointId, JourneyResultId } from "@/lib/data/journey";
 export type { BusinessPointId } from "@/lib/data/home";
 export type { HeroSlide, HeroSteakCutId, HeroImageStatus } from "@/lib/data/hero";
-export type { AboutIcon, ValueId } from "@/lib/data/about";
-export type { BusinessIcon, OfferId, StepId, WhyId, BusinessType, WeeklyVolume } from "@/lib/data/business";
+export type { AboutIcon, ValueId, StoryChapterId } from "@/lib/data/about";
+export type { BusinessIcon, OfferId, StepId, WhyId, BusinessType, WeeklyVolume, WeeklyVolumeId } from "@/lib/data/business";
 export type { KnowledgeIcon, QuickLinkId, StorageId, Recipe, RecipeId, FaqId } from "@/lib/data/knowledge";

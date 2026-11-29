@@ -3,11 +3,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { escapeRegExp, waitForMotionReady } from "./helpers";
 
 // The For Business dropdown in the desktop header (1024px and up): the label stays a link to
-// /business, a chevron button next to it shows and hides a panel with Overview · Beef Cuts ·
-// Beef Knowledge (disclosure pattern). Below 1024px the mobile menu lists the same three pages,
+// /business, a chevron button next to it shows and hides a panel with Overview · Our Cuts ·
+// The Beef Guide (disclosure pattern). Below 1024px the mobile menu lists the same three pages,
 // indented under For Business.
 
-const SUB = ["Overview", "Beef Cuts", "Beef Knowledge"];
+const SUB = ["Overview", "Our Cuts", "The Beef Guide"];
 const SUB_PATHS = ["/business", "/business/cuts", "/business/knowledge"];
 
 // Accessible names follow the page language (Khmer names from messages/km.json).
@@ -67,7 +67,7 @@ test.describe("desktop dropdown", () => {
     await expectOpen(page);
     await expect(item(page)).toHaveAttribute("data-mode", "hover");
 
-    await panel(page).getByRole("link", { name: "Beef Knowledge" }).hover();
+    await panel(page).getByRole("link", { name: "The Beef Guide" }).hover();
     await expectSettledOpen(page);
 
     // Stays open well past the close delay: watch for any "closed" state on an in-page clock
@@ -147,7 +147,7 @@ test.describe("desktop dropdown", () => {
     await gotoReady(page, "/en/about");
     await chevron(page).click();
     await expectOpen(page);
-    await panel(page).getByRole("link", { name: "Beef Cuts" }).click();
+    await panel(page).getByRole("link", { name: "Our Cuts" }).click();
     await expect(page).toHaveURL(/\/en\/business\/cuts$/);
     await expectClosed(page);
     await expect(page.locator("#main-content")).toBeFocused();
@@ -187,7 +187,7 @@ test.describe("desktop dropdown", () => {
     await gotoReady(page, "/en/about");
     await topLink(page).hover();
     await expectOpen(page);
-    await panel(page).getByRole("link", { name: "Beef Cuts" }).focus();
+    await panel(page).getByRole("link", { name: "Our Cuts" }).focus();
     await page.mouse.move(20, 600); // leaves: the close timer runs out with focus still in the panel
     await expectClosed(page);
     await expect(chevron(page)).toBeFocused();
@@ -196,7 +196,7 @@ test.describe("desktop dropdown", () => {
   test("focus inside the panel moves to the chevron when the header hides", async ({ page }) => {
     await gotoReady(page, "/en/about");
     await chevron(page).click();
-    await panel(page).getByRole("link", { name: "Beef Cuts" }).focus();
+    await panel(page).getByRole("link", { name: "Our Cuts" }).focus();
     await page.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" }));
     await expectClosed(page);
     await expect(chevron(page)).toBeFocused();
@@ -280,7 +280,7 @@ test.describe("desktop dropdown", () => {
     expect(await page.evaluate(() => (window as unknown as { __shift: number }).__shift)).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
     // It sits above the page content.
-    const box = (await panel(page).getByRole("link", { name: "Beef Knowledge" }).boundingBox())!;
+    const box = (await panel(page).getByRole("link", { name: "The Beef Guide" }).boundingBox())!;
     const hit = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("#forBusiness-menu"), [
       box.x + box.width / 2,
       box.y + box.height / 2,
@@ -496,7 +496,7 @@ test.describe("mobile menu", () => {
       const link = dialog.getByRole("link", { name });
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute("href", `/en${SUB_PATHS[i]}`);
-      if (name === "Beef Cuts") await expect(link).toHaveAttribute("aria-current", "page");
+      if (name === "Our Cuts") await expect(link).toHaveAttribute("aria-current", "page");
       else await expect(link).not.toHaveAttribute("aria-current", /.*/);
       const box = (await link.boundingBox())!;
       expect(box.x).toBeGreaterThan(parentBox.x + 8); // indented
@@ -509,7 +509,7 @@ test.describe("mobile menu", () => {
     expect(inquiry.y).toBeGreaterThan(prevY);
     expect(Math.round(inquiry.x)).toBe(Math.round(parentBox.x));
 
-    await dialog.getByRole("link", { name: "Beef Knowledge" }).click();
+    await dialog.getByRole("link", { name: "The Beef Guide" }).click();
     await expect(page).toHaveURL(/\/en\/business\/knowledge$/);
     await expect(dialog).toHaveCount(0);
   });

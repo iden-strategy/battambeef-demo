@@ -35,17 +35,17 @@ test.describe("motion kit: timings unchanged", () => {
     const t = await timings(page, "[aria-labelledby='result-heading'] ul > li");
     const opacity = t.filter((x) => x.prop === "opacity");
     const transform = t.filter((x) => x.prop === "transform");
-    expect(opacity).toHaveLength(4);
-    expect(transform).toHaveLength(4);
+    expect(opacity).toHaveLength(3);
+    expect(transform).toHaveLength(3);
     for (const x of t) {
       expect(x.duration).toBe(800);
       expect(x.easing).toBe(EXPO);
     }
-    expect(opacity.map((x) => x.delay)).toEqual([0, 90, 180, 270]);
+    expect(opacity.map((x) => x.delay)).toEqual([0, 90, 180]);
     // Finished: fully visible, back in place.
     await expect
       .poll(() => page.locator("[aria-labelledby='result-heading'] ul > li").evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity + "|" + getComputedStyle(e).transform)))
-      .toEqual(Array(4).fill("1|none"));
+      .toEqual(Array(3).fill("1|none"));
   });
 
   test("ImageReveal: 1.1s expo-out clip wipe and scale (Farm to Table stage photo)", async ({ page }) => {
@@ -144,7 +144,7 @@ test.describe("motion kit: reduced motion", () => {
     expect(t.every((x) => x.prop === "opacity" && x.duration === 200 && x.easing === "linear")).toBe(true);
     await expect
       .poll(() => page.locator("[aria-labelledby='result-heading'] ul > li").evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity + "|" + getComputedStyle(e).transform)))
-      .toEqual(Array(4).fill("1|none"));
+      .toEqual(Array(3).fill("1|none"));
   });
 
 });

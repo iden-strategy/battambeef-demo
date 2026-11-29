@@ -8,13 +8,13 @@ import { BusinessTeaser, FarmPreview, KnowledgeTeaser } from "@/components/home/
 export const generateMetadata = () => pageMetadata("home");
 
 /**
- * Home: from Battambang farm to your table. Surfaces: dark (default) throughout, one light
+ * Home: the best beef on plate. Surfaces: dark (default) throughout, one light
  * breathing section (For Business) and one kraft section (Beef Knowledge).
  */
 export default function Page() {
   return (
     <>
-      {/* 1. "HOLY COW." depth reveal: melts into the charcoal page */}
+      {/* 1. Hero: title and floating steak, melts into the charcoal page */}
       <Hero />
       {/* 2. Statement with inline photos */}
       <Statement />

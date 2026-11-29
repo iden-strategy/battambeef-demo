@@ -1,36 +1,64 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { LOGO_RED_PATH, LOGO_WORDMARK_PATH } from "@/components/brand-logo-paths";
 
-// The BattamBeef logo as one inline SVG: the wordmark takes the text colour (currentColor), the
-// red parts are fixed. The artwork has no padding of its own: the clear space comes from the
-// layout around it. Logo red is #A30113 (official red still being confirmed with the designer; the
-// site's brand crimson #7B1E2B is unchanged). The standalone files in public/brand are for
-// everything outside the page (favicon, app icons, sharing).
-const LOGO = { width: 2224, height: 952 } as const;
+// The Best Beef logo (public/brand, made from the owner's logo files). Served at 2x as is
+// (unoptimized: the files are already the right size), so it stays sharp on high-density screens.
+// Decorative: the link around it carries the accessible name ("Best Beef home").
+// The logo has no padding of its own: the clear space comes from the layout around it.
+
+/** Steak and wordmark, no tagline (it would be unreadably small in the header). 2x files. */
+const HEADER = { width: 202, height: 88 } as const;
+/** The full logo with the tagline "THE BEST BEEF ON PLATE". 2x file. */
+const FOOTER = { width: 761, height: 352 } as const;
 
 type BrandLogoProps = {
   /**
-   * "current": the wordmark follows the surrounding text colour. The header changes that colour
-   * with its data-theme (set from the surface under it, see site-header.tsx), so the logo
-   * cross-fades with the header and needs no :has() or second file.
-   * "light": always the white wordmark (the footer is always dark).
+   * "header": white "Best" over dark surfaces, charcoal "Best" over light ones. Both images are in
+   * the page; CSS cross-fades them from the header's data-theme (globals.css, "Header"), the same
+   * way and at the same speed as the header's text colour.
+   * "footer": the full logo with its tagline, white version (the footer is always dark).
    */
-  variant: "current" | "light";
-  /** Size classes, e.g. "h-9" (the width follows the logo's proportions). */
+  variant: "header" | "footer";
+  /** Height classes, e.g. "h-9 lg:h-11" (the width follows the logo's aspect ratio). */
   className?: string;
 };
 
-/** Decorative: the link around it carries the accessible name ("BattamBeef"). */
 export function BrandLogo({ variant, className }: BrandLogoProps) {
+  if (variant === "footer") {
+    return (
+      <Image
+        src="/brand/best-beef-footer-on-dark.webp"
+        alt=""
+        aria-hidden
+        unoptimized
+        width={FOOTER.width}
+        height={FOOTER.height}
+        className={cn("brand-logo block w-auto", className)}
+      />
+    );
+  }
   return (
-    <svg
-      viewBox={`0 0 ${LOGO.width} ${LOGO.height}`}
-      aria-hidden="true"
-      focusable="false"
-      className={cn("brand-logo block h-full w-auto", variant === "light" && "text-brand-white", className)}
-    >
-      <path fill="#A30113" fillRule="evenodd" d={LOGO_RED_PATH} />
-      <path fill="currentColor" fillRule="evenodd" d={LOGO_WORDMARK_PATH} />
-    </svg>
+    <span aria-hidden className={cn("brand-logo relative inline-block aspect-[202/88]", className)}>
+      <Image
+        src="/brand/best-beef-header-on-dark.webp"
+        alt=""
+        unoptimized
+        loading="eager"
+        width={HEADER.width}
+        height={HEADER.height}
+        data-logo="on-dark"
+        className="brand-logo-img absolute inset-0 size-full"
+      />
+      <Image
+        src="/brand/best-beef-header-on-light.webp"
+        alt=""
+        unoptimized
+        loading="eager"
+        width={HEADER.width}
+        height={HEADER.height}
+        data-logo="on-light"
+        className="brand-logo-img absolute inset-0 size-full"
+      />
+    </span>
   );
 }

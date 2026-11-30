@@ -18,10 +18,11 @@ export type StoryChapterId = "belief" | "time" | "cut" | "plate";
 export const STORY_CHAPTERS: StoryChapterId[] = ["belief", "time", "cut", "plate"];
 
 /**
- * Hero band: the wide rice-field photo (a white cow in a field; formerly the Home hero photo).
+ * Hero band: the engraved steer (pale line drawing with a transparent background, shown whole on
+ * the dark band; no live-animal photo, boss rule G6). Same file as the cut map.
  * story: null until a real photo exists (a placeholder panel with the brand name stands in).
  */
 export const ABOUT_IMAGES: { hero: { src: string; width: number; height: number }; story: string | null } = {
-  hero: { src: "/images/hero/hero-wide.webp", width: 2912, height: 1638 },
+  hero: { src: "/images/cut-map/steer-engraving-2000.webp", width: 2000, height: 1332 },
   story: null,
 };

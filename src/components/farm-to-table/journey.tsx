@@ -58,6 +58,7 @@ export async function Journey() {
   const media = (s: StageView, version: JourneyVersion, sizes: string) => (
     <StageMedia
       image={s.image}
+      imagePosition={s.imagePosition}
       number={s.number}
       name={s.title}
       nameLang={s.lang.title}

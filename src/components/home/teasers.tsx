@@ -64,7 +64,7 @@ export async function FarmPreview() {
             return (
               <li key={stage.id}>
                 {stage.image ? (
-                  <ImageReveal delay={i * 0.08} className="aspect-[4/3] overflow-hidden rounded-2xl lg:aspect-[4/5]">
+                  <ImageReveal delay={i * 0.08} className="aspect-[4/3] overflow-hidden rounded-2xl bg-card lg:aspect-[4/5]">
                     <Image
                       src={stage.image}
                       alt={tj(`stages.${stage.id}.imageAlt`)}
@@ -72,6 +72,7 @@ export async function FarmPreview() {
                       fill
                       sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 92vw"
                       className="object-cover"
+                      style={stage.imagePosition ? { objectPosition: stage.imagePosition } : undefined}
                     />
                     {/* The chilling step keeps its "72 hours" count, on a charcoal fade for contrast. */}
                     {stage.id === "chilling" && (

@@ -18,6 +18,8 @@ export type JourneyStage = {
    * captioned as "our farm" or "our cattle".
    */
   image: string | null;
+  /** CSS object-position for the (object-cover) crop; null = centred. */
+  imagePosition: string | null;
   /** Shows the small "Details being confirmed" note next to the stage text. */
   pendingNote: boolean;
   /** Internal: what still has to be confirmed before the copy can say more. Never displayed. */
@@ -30,7 +32,10 @@ export const JOURNEY_IMAGE_RATIO = { width: 4, height: 5 } as const;
 export const JOURNEY_STAGES: JourneyStage[] = [
   {
     id: "raising",
-    image: "/images/journey/journey-raising.webp",
+    // Temporary (boss rule G6: no live-cow photo): a close crop of the engraved steer, head and shoulder.
+    // Round C replaces the whole journey.
+    image: "/images/cut-map/steer-engraving-2000.webp",
+    imagePosition: "0% 50%",
     pendingNote: false,
     // The copy only says "cattle raised in Cambodia" (origin is verified).
     verify: "TODO-VERIFY: breed (Brahman not confirmed), feed, care and health checks.",
@@ -38,6 +43,7 @@ export const JOURNEY_STAGES: JourneyStage[] = [
   {
     id: "processing",
     image: "/images/journey/journey-slaughter.webp",
+    imagePosition: null,
     pendingNote: true,
     // "A trusted slaughterhouse partner" is confirmed. Never name the partner.
     verify: "TODO-VERIFY: stunning method, veterinary inspection, hygiene standards.",
@@ -45,12 +51,14 @@ export const JOURNEY_STAGES: JourneyStage[] = [
   {
     id: "chilling",
     image: "/images/journey/journey-chilling.webp",
+    imagePosition: null,
     pendingNote: false,
     verify: null, // Verified: carcasses are chilled for 72 hours after slaughter.
   },
   {
     id: "cutting",
     image: "/images/journey/journey-cutting.webp",
+    imagePosition: null,
     pendingNote: true,
     // The copy only says "Next, the beef is cut and packed." Vacuum packing is NOT confirmed.
     verify: "TODO-VERIFY: cutting into the 11 cut-map parts, packaging (vacuum-packed not confirmed), labelling.",
@@ -58,6 +66,7 @@ export const JOURNEY_STAGES: JourneyStage[] = [
   {
     id: "delivery",
     image: "/images/journey/journey-delivery.webp",
+    imagePosition: null,
     pendingNote: true,
     // The copy only says deliveries are being prepared; nothing about how or where yet.
     verify: "TODO-VERIFY: cold-chain delivery, delivery areas and timing.",

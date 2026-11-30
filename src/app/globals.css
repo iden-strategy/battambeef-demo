@@ -233,8 +233,8 @@
 
   /* Extra tokens from CLAUDE.md section 6 */
   --surface-raised: #35383b; /* cards on the dark base */
-  /* The cut map photo's backdrop (average of its top and side edges). The cut map band uses it as
-     its background so the photo has no visible edge: a "stage" one step deeper than charcoal. */
+  /* The cut map band: a "stage" one step deeper than charcoal behind the engraved steer (its lines
+     are cream on a transparent background, so this colour shows through). */
   --cutmap-stage: #1d1d1d;
   --surface-light-raised: #eae6df; /* cards on light */
   --text-muted-dark: var(--steel); /* 7.6:1 on charcoal */
@@ -943,27 +943,9 @@ html.app-stalled:not(.motion-ready) :is(
 /* Cut map                                                             */
 /* ------------------------------------------------------------------ */
 
-/* The cut map photo has a near-black backdrop. The band behind it (.cutmap-stage) uses that same
-   colour, and fading the photo's top and side edges by a few percent hides any leftover seam. The fades are narrower
-   than the gap between the photo's edge and the cow (ear tip 14px from the top, nose 46px from the
-   left, tail 48px from the right), so nothing on the animal is dimmed. There is no bottom fade:
-   the hooves reach within 10px of the bottom edge. The floor there is lighter than the page, so
-   .cutmap-floor (a strip below the photo) melts it into the page instead. */
-.cutmap-fade {
-  --fade-x: 2.5%;
-  --fade-top: 1.4%;
-  -webkit-mask-image:
-    linear-gradient(to right, transparent, #000 var(--fade-x), #000 calc(100% - var(--fade-x)), transparent),
-    linear-gradient(to bottom, transparent, #000 var(--fade-top));
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent, #000 var(--fade-x), #000 calc(100% - var(--fade-x)), transparent),
-    linear-gradient(to bottom, transparent, #000 var(--fade-top));
-  mask-composite: intersect;
-}
-
-/* The band behind the cut map: the photo's own backdrop colour, melting into charcoal at the top
-   and bottom so it reads as a deeper "stage" section with soft edges. */
+/* The band behind the cut map: a deeper stage colour, melting into charcoal at the top and bottom
+   so it reads as a section with soft edges. The engraved steer is transparent line art, so it
+   needs no edge fades or floor strip (the earlier photo did). */
 .cutmap-stage {
   background-image: linear-gradient(
     to bottom,
@@ -972,24 +954,6 @@ html.app-stalled:not(.motion-ready) :is(
     var(--cutmap-stage) calc(100% - 6rem),
     var(--charcoal) 100%
   );
-}
-
-/* The strip below the photo. Its colours are NOT brand tokens: they are sampled from the photo's
-   bottom row (left / centre / right: #403e40 / #454344 / #3f3d3e, the lighter studio floor), so
-   the strip continues the photo seamlessly and then fades into the stage colour. If the photo is
-   replaced, re-sample these. */
-.cutmap-floor {
-  height: 1.5rem;
-  pointer-events: none;
-  background: linear-gradient(to right, #403e40, #454344, #3f3d3e);
-  -webkit-mask-image:
-    linear-gradient(to right, transparent, #000 2.5%, #000 97.5%, transparent),
-    linear-gradient(to bottom, #000, transparent);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent, #000 2.5%, #000 97.5%, transparent),
-    linear-gradient(to bottom, #000, transparent);
-  mask-composite: intersect;
 }
 
 /* ------------------------------------------------------------------ */

@@ -21,7 +21,7 @@ type CutMapSvgProps = {
   onSelect: (id: CowPartId) => void;
   image: { src: string; width: number; height: number };
   silhouette: string;
-  /** Preload the photo (the map is a main feature of the page it is on). */
+  /** Preload the engraving (the map is a main feature of the page it is on). */
   preload?: boolean;
 };
 
@@ -35,8 +35,9 @@ const HIT_R = 62;
 const SIZES = "(min-width: 1536px) 800px, (min-width: 1120px) 56vw, calc(100vw - 2.5rem)";
 
 /**
- * The photo is a normal next/image (responsive AVIF/WebP, correct sizes). A transparent SVG with
- * the photo's own pixel viewBox lies on top of it for regions and badges, so both always line up.
+ * The engraved steer (cream line art on a transparent background) is a normal next/image
+ * (responsive AVIF/WebP, correct sizes). A transparent SVG with the same coordinate space
+ * (cow-map.ts) lies on top of it for regions and badges, so both always line up.
  * Regions are mouse/touch only; the chip row is the keyboard and screen reader interface, so the
  * overlay is hidden from assistive tech.
  */
@@ -76,118 +77,129 @@ export function CutMapSvg({
 
   return (
     <figure className="@container/map relative m-0" onPointerMove={onMove}>
-      {/* The photo's backdrop matches the stage colour behind it; the outer edges still fade a few percent. */}
-      <div className="cutmap-fade">
-        <div className="relative w-full" style={{ aspectRatio: `${image.width} / ${image.height}` }}>
-          <Image
-            src={image.src}
-            alt=""
-            fill
-            sizes={SIZES}
-            // The page's LCP image (Beef Cuts): preloaded AND fetched at high priority from the start.
-            // Next 16's `preload` alone adds the preload link at the browser's default (low) priority.
-            preload={preload}
-            fetchPriority={preload ? "high" : undefined}
-            draggable={false}
-            className="pointer-events-none object-cover select-none"
-          />
-          <svg
-            viewBox={`0 0 ${image.width} ${image.height}`}
-            className="absolute inset-0 block size-full touch-manipulation select-none [-webkit-tap-highlight-color:transparent]"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <defs>
-              <clipPath id={clipId}>
-                <polygon points={silhouette} />
-              </clipPath>
-            </defs>
+      {/* The box has its final size before the image arrives (aspect ratio from the data): no layout shift.
+          The engraving is transparent, so the stage colour behind it shows through; no edge to hide. */}
+      <div className="relative w-full" style={{ aspectRatio: `${image.width} / ${image.height}` }}>
+        <Image
+          src={image.src}
+          alt=""
+          fill
+          sizes={SIZES}
+          // The page's LCP image (Beef Cuts): preloaded AND fetched at high priority from the start.
+          // Next 16's `preload` alone adds the preload link at the browser's default (low) priority.
+          preload={preload}
+          fetchPriority={preload ? "high" : undefined}
+          draggable={false}
+          className="pointer-events-none object-contain select-none"
+        />
+        <svg
+          viewBox={`0 0 ${image.width} ${image.height}`}
+          className="absolute inset-0 block size-full touch-manipulation select-none [-webkit-tap-highlight-color:transparent]"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <polygon points={silhouette} />
+            </clipPath>
+          </defs>
 
-            <g clipPath={`url(#${clipId})`}>
-              {ordered.map((p) => (
-                <g
-                  key={p.id}
-                  className="group/r cursor-pointer"
-                  data-cursor="explore"
-                  data-selected={p.id === selectedId}
-                  data-hovered={hovered === p.id}
-                  {...hoverProps(p.id)}
-                >
-                  <polygon
-                    points={p.polygon}
-                    className="fill-brand-crimson opacity-0 transition-opacity duration-200 group-data-[hovered=true]/r:opacity-35 group-data-[selected=true]/r:opacity-60 motion-reduce:transition-none"
-                  />
-                  <polygon
-                    points={p.polygon}
-                    fill="none"
-                    strokeWidth={1.5}
-                    strokeDasharray="6 5"
-                    vectorEffect="non-scaling-stroke"
-                    pointerEvents="none"
-                    className="stroke-brand-white opacity-50 transition-opacity duration-200 group-data-[selected=true]/r:opacity-90 motion-reduce:transition-none"
-                  />
-                </g>
-              ))}
-            </g>
+          <g clipPath={`url(#${clipId})`}>
+            {ordered.map((p) => (
+              <g
+                key={p.id}
+                className="group/r cursor-pointer"
+                data-cursor="explore"
+                data-selected={p.id === selectedId}
+                data-hovered={hovered === p.id}
+                {...hoverProps(p.id)}
+              >
+                <polygon
+                  points={p.polygon}
+                  className="fill-brand-crimson opacity-0 transition-opacity duration-200 group-data-[hovered=true]/r:opacity-35 group-data-[selected=true]/r:opacity-60 motion-reduce:transition-none"
+                />
+                {/* Idle: a quiet dashed line between parts. */}
+                <polygon
+                  points={p.polygon}
+                  fill="none"
+                  strokeWidth={1.5}
+                  strokeDasharray="6 5"
+                  vectorEffect="non-scaling-stroke"
+                  pointerEvents="none"
+                  className="stroke-brand-white opacity-45 transition-opacity duration-200 group-data-[hovered=true]/r:opacity-0 group-data-[selected=true]/r:opacity-0 motion-reduce:transition-none"
+                />
+                {/* Hover and selected: a solid kraft outline, distinct from the cream engraving lines
+                    (kraft on the charcoal stage is 6:1 or more; at least 3:1 is required). */}
+                <polygon
+                  data-region-outline=""
+                  points={p.polygon}
+                  fill="none"
+                  strokeWidth={2.5}
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                  pointerEvents="none"
+                  className="stroke-brand-kraft opacity-0 transition-opacity duration-200 group-data-[hovered=true]/r:opacity-100 group-data-[selected=true]/r:opacity-100 motion-reduce:transition-none"
+                />
+              </g>
+            ))}
+          </g>
 
-            {parts.map((p) => {
-              const selected = p.id === selectedId;
-              return (
-                <g
-                  key={p.id}
-                  transform={`translate(${p.badge.x} ${p.badge.y})`}
-                  className="cursor-pointer"
-                  data-cursor="explore"
-                  {...hoverProps(p.id)}
-                >
-                  {/* Below 640px of map width the badges grow and the names go (container query). */}
-                  <g className="origin-center [transform-box:fill-box] @max-[40rem]/map:scale-[1.7]">
-                    <m.g
-                      style={{ transformBox: "fill-box", transformOrigin: "center" }}
-                      animate={{ scale: selected ? 1.15 : 1 }}
-                      transition={reduced ? { duration: 0 } : SPRING_UI}
-                    >
-                      {/* Invisible, larger tap target: the visible badge is small on phones. */}
-                      <circle r={HIT_R} fill="transparent" data-hit="" />
-                      <circle
-                        r={BADGE_R}
-                        strokeWidth={3}
-                        className={selected ? "fill-brand-white stroke-brand-crimson" : "fill-brand-crimson stroke-brand-white"}
-                      />
-                      <text
-                        textAnchor="middle"
-                        dy=".35em"
-                        fontSize={30}
-                        fontWeight={700}
-                        className={cn("font-display tabular-nums", selected ? "fill-brand-crimson" : "fill-brand-white")}
-                      >
-                        {p.number}
-                      </text>
-                    </m.g>
-                  </g>
-                  <text
-                    y={BADGE_R + 34}
-                    textAnchor="middle"
-                    fontSize={30}
-                    fontWeight={700}
-                    strokeWidth={8}
-                    strokeLinejoin="round"
-                    paintOrder="stroke"
-                    pointerEvents="none"
-                    lang={langs[p.id]}
-                    className={cn(
-                      "fill-brand-white stroke-brand-charcoal @max-[40rem]/map:hidden",
-                      langs[p.id] === "km" ? "font-khmer" : "font-display",
-                    )}
+          {parts.map((p) => {
+            const selected = p.id === selectedId;
+            return (
+              <g
+                key={p.id}
+                transform={`translate(${p.badge.x} ${p.badge.y})`}
+                className="cursor-pointer"
+                data-cursor="explore"
+                {...hoverProps(p.id)}
+              >
+                {/* Below 640px of map width the badges grow and the names go (container query). */}
+                <g className="origin-center [transform-box:fill-box] @max-[40rem]/map:scale-[1.7]">
+                  <m.g
+                    style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                    animate={{ scale: selected ? 1.15 : 1 }}
+                    transition={reduced ? { duration: 0 } : SPRING_UI}
                   >
-                    {names[p.id]}
-                  </text>
+                    {/* Invisible, larger tap target: the visible badge is small on phones. */}
+                    <circle r={HIT_R} fill="transparent" data-hit="" />
+                    <circle
+                      r={BADGE_R}
+                      strokeWidth={3}
+                      className={selected ? "fill-brand-white stroke-brand-crimson" : "fill-brand-crimson stroke-brand-white"}
+                    />
+                    <text
+                      textAnchor="middle"
+                      dy=".35em"
+                      fontSize={30}
+                      fontWeight={700}
+                      className={cn("font-display tabular-nums", selected ? "fill-brand-crimson" : "fill-brand-white")}
+                    >
+                      {p.number}
+                    </text>
+                  </m.g>
                 </g>
-              );
-            })}
-          </svg>
-        </div>
-        <div aria-hidden className="cutmap-floor" />
+                <text
+                  y={BADGE_R + 34}
+                  textAnchor="middle"
+                  fontSize={30}
+                  fontWeight={700}
+                  strokeWidth={8}
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                  pointerEvents="none"
+                  lang={langs[p.id]}
+                  className={cn(
+                    "fill-brand-white stroke-brand-charcoal @max-[40rem]/map:hidden",
+                    langs[p.id] === "km" ? "font-khmer" : "font-display",
+                  )}
+                >
+                  {names[p.id]}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
       </div>
 
       {/* Desktop only: a small tooltip with the part name next to the mouse. */}

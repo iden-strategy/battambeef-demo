@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { pageMetadata } from "@/lib/metadata";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
 import { Link } from "@/i18n/navigation";
-import { getBrandColors, getCowMap, getCuts } from "@/lib/data";
+import { getBrandColors, getCuts } from "@/lib/data";
 import { cn, contrastRatio } from "@/lib/utils";
 
 // Internal page: available only in local development (next dev). 404 on every deployment,
@@ -117,14 +117,18 @@ export default async function StyleguidePage() {
   const khmerLabelLang = (await getLocale()) === "km" ? en("type.khmer") : "en";
   const colors = getBrandColors();
   const cuts = getCuts();
-  const { image } = getCowMap();
+  // Demo photo for the image components: a cut photo (no cow images on the site, owner's change list G6).
+  const tCuts = await getTranslations("beefCuts.detail");
+  const demoImage = cuts.find((c) => c.id === "ribeye")?.image;
+  if (!demoImage) throw new Error("styleguide: the ribeye photo is missing from cuts.ts");
+  const image = { src: demoImage };
   const km = (id: string) => cuts.find((c) => c.id === id)?.nameKm ?? "";
   const kmList = cuts
     .slice(0, 9)
     .map((c) => c.nameKm)
     .filter(Boolean)
     .join(" · ");
-  const placeholderAlt = t("kit.placeholderImage");
+  const placeholderAlt = tCuts("photoAlt.ribeye");
 
   const W = "#F5F3EF";
   const C = "#292B2D";
@@ -390,9 +394,9 @@ export default async function StyleguidePage() {
           <DemoBlock title={t("kit.pillTitle")}>
             <p className="title-lg max-w-[22ch]">
               {t("kit.pillBefore")}
-              <InlinePill src={image.src} objectPosition="70% 40%" />
+              <InlinePill src={image.src} objectPosition="45% 42%" />
               {t("kit.pillMiddle")}
-              <InlinePill src={image.src} objectPosition="20% 30%" delay={0.15} />
+              <InlinePill src={image.src} objectPosition="75% 55%" delay={0.15} />
               {t("kit.pillAfter")}
             </p>
           </DemoBlock>

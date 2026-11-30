@@ -602,14 +602,16 @@ test.describe("journey photos: illustration alt text, no visible note", () => {
     });
   }
 
-  test("Home preview: the same photos, labelled in their alt text, no note", async ({ page }) => {
+  test("Home preview: the same images, labelled in their alt text, no note", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en");
     const section = page.locator("section", { has: page.locator("#farm-heading") });
     await section.scrollIntoViewIfNeeded();
     const imgs = section.locator("img");
     await expect(imgs).toHaveCount(4);
-    await expect(imgs.first()).toHaveAttribute("src", /journey-raising\.webp/);
+    // The raising stage is a temporary engraved-steer crop (no live-cow photo, boss rule G6).
+    await expect(imgs.first()).toHaveAttribute("src", /steer-engraving-2000\.webp/);
+    await expect(imgs.first()).toHaveCSS("object-position", "0% 50%");
     await expect(imgs.first()).toHaveAttribute("alt", ALTS);
     for (const alt of await imgs.evaluateAll((els) => els.map((e) => e.getAttribute("alt") ?? ""))) expect(alt).toMatch(ALTS);
     await expect(section.locator("[data-illustration-note]")).toHaveCount(0);
@@ -618,4 +620,23 @@ test.describe("journey photos: illustration alt text, no visible note", () => {
     // The statement's third pill is the cold-room photo (no snowflake placeholder).
     await expect(page.locator("#statement-heading img[src*='pill-chilled']")).toHaveCount(1);
   });
+
+  // Boss rule G6: no real cow or cattle photo on the site (Round D2).
+  for (const path of ["/en", "/km", "/en/about", "/km/about"]) {
+    test(`${path}: no live-cow photo is requested or rendered`, async ({ page }) => {
+      const requested: string[] = [];
+      page.on("request", (r) => requested.push(r.url()));
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      // Scroll through the page so lazy images load too.
+      for (let y = 0; y < 12000; y += 900) {
+        await page.evaluate((top) => window.scrollTo(0, top), y);
+        await page.waitForLoadState("networkidle");
+      }
+      const srcs = await page.locator("img").evaluateAll((els) => els.map((e) => (e as HTMLImageElement).currentSrc || e.getAttribute("src") || ""));
+      const OLD = /pill-cow|hero-wide|journey-raising/;
+      expect(srcs.filter((s) => OLD.test(decodeURIComponent(s)))).toEqual([]);
+      expect(requested.filter((u) => OLD.test(decodeURIComponent(u)))).toEqual([]);
+    });
+  }
 });

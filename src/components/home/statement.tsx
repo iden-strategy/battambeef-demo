@@ -27,7 +27,7 @@ export async function Statement() {
 
   const text: SplitPart[] = [
     `${t("a")} `,
-    { node: <InlinePill src={pills.cow} objectPosition="30% 40%" delay={delayAfter(t("a"))} /> },
+    { node: <InlinePill src={pills.steak} objectPosition="50% 50%" delay={delayAfter(t("a"))} /> },
     ` ${t("b")} `,
     { br: true, className: "max-lg:hidden" },
     `${t("c")} `,

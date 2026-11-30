@@ -34,16 +34,17 @@ test.describe("home: LCP element", () => {
 });
 
 test.describe("beef cuts: LCP element", () => {
-  // Measured with Lighthouse (lcp-breakdown-insight): the cut-map photo is the LCP on phones and
-  // desktop, so it alone is preloaded at high priority (CutMap preload). 412×823 is Lighthouse's
-  // mobile screen; the compact Business sub-navigation keeps the photo fully above the fold there.
+  // Measured with Lighthouse (lcp-breakdown-insight): the cut-map image (now the engraved steer) is
+  // the LCP on phones and desktop, so it alone is preloaded at high priority (CutMap preload).
+  // 412×823 is Lighthouse's mobile screen; the compact Business sub-navigation keeps the image
+  // fully above the fold there.
   for (const { width, height } of [
     { width: 390, height: 844 },
     { width: 412, height: 823 },
     { width: 1440, height: 900 },
   ]) {
     const phone = width < 768;
-    test(`${width}px: the LCP element is the cut-map photo${phone ? ", fully on screen" : ""}`, async ({ page }) => {
+    test(`${width}px: the LCP element is the cut-map image${phone ? ", fully on screen" : ""}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.addInitScript(() => {
         const w = window as unknown as { __lcp: string };

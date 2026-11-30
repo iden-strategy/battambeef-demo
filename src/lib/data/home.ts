@@ -9,12 +9,13 @@ import type { JourneyStageId } from "@/lib/data/journey";
 // The hero steak slider has its own file: hero.ts.
 
 /**
- * Round photos inside the statement line (illustrations). cow and field: crops of the hero photo.
+ * Round photos inside the statement line (illustrations). steak: the hero ribeye (no live-animal
+ * photo anywhere, boss rule G6). field: rice field and palms, no animal.
  * coldRoom: plain cold-room shelves from the chilling illustration (no labels or logos); set it
  * to null and a crimson circle with a snowflake stands in.
  */
-export const STATEMENT_PILLS: { cow: string; field: string; coldRoom: string | null } = {
-  cow: "/images/home/pill-cow.webp",
+export const STATEMENT_PILLS: { steak: string; field: string; coldRoom: string | null } = {
+  steak: "/images/hero/steak-ribeye.webp",
   field: "/images/home/pill-field.webp",
   coldRoom: "/images/home/pill-chilled.webp",
 };

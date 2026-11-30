@@ -126,7 +126,10 @@ test.describe("hero slider: content", () => {
 test.describe("hero slider: loading", () => {
   test("only the first image is in the page; the others load after the page has loaded", async ({ page }) => {
     const html = await (await page.request.get("/en")).text();
-    expect(html.match(/<img[^>]+steak-/g) ?? []).toHaveLength(1);
+    // Hero slides only: the Home statement's small round pill (sizes="160px", lazy) reuses the
+    // ribeye file (Round D2, no live-cow photo) and is not a hero slide.
+    const steakTags = (html.match(/<img[^>]+steak-[^>]*>/g) ?? []).filter((tag) => !/sizes="160px"/.test(tag));
+    expect(steakTags).toHaveLength(1);
     expect(html).toMatch(/<img[^>]+steak-ribeye/);
     expect(html).not.toMatch(/<link[^>]+steak-(striploin|rump)/);
 

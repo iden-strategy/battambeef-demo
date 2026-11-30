@@ -3,6 +3,10 @@ import { getCowMap, getCuts } from "@/lib/data";
 import { escapeRegExp, waitForMotionReady } from "./helpers";
 
 const PARTS = ["Neck", "Chuck", "Rib", "Loin", "Rump", "Round", "Brisket", "Plate", "Flank", "Fore shank", "Hind shank"];
+/** The map's coordinate space (cow-map.ts): the overlay SVG's viewBox and the image's aspect ratio. */
+const MAP = getCowMap();
+const VIEW_W = MAP.image.width;
+const badgeOf = (id: string) => MAP.parts.find((p) => p.id === id)!.badge;
 const selectedChip = (page: Page) => page.locator("#cut-map [aria-pressed='true']");
 const cards = (page: Page) => page.locator("#all-cuts ul.grid > li");
 
@@ -236,8 +240,8 @@ test.describe("cut map", () => {
     // The sub-navigation above the intro puts the map partly below the fold at 900px tall.
     await page.locator("#cut-map svg").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
     const box = (await page.locator("#cut-map svg").boundingBox())!;
-    const s = box.width / 1420;
-    await page.mouse.click(box.x + 1200 * s, box.y + 500 * s); // round
+    const s = box.width / VIEW_W;
+    await page.mouse.click(box.x + 1230 * s, box.y + 570 * s); // inside the round, away from its badge
     await expect(selectedChip(page)).toContainText("Round");
     await expect(page).toHaveURL(/#round$/);
   });
@@ -510,8 +514,42 @@ test.describe("cut map", () => {
     await waitForMotionReady(page);
     await page.locator("#cut-map svg").scrollIntoViewIfNeeded();
     const box = (await page.locator("#cut-map svg").boundingBox())!;
-    const s = box.width / 1420;
-    for (const [name, x, y] of [["Fore shank", 520, 760], ["Hind shank", 1160, 775]] as const) {
+    const s = box.width / VIEW_W;
+    // Intent: tap points CLEARLY OUTSIDE every badge's (phone-sized) tap circle and CLEARLY INSIDE the
+    // part's own polygon, so the region itself (not a badge) takes the tap. The point is computed from
+    // the data and the rendered tap-circle radius, and must keep a margin of at least 10 map units.
+    const hitR = await page.locator("#cut-map circle[data-hit]").first().evaluate((el) => el.getBoundingClientRect().width / 2) / s;
+    const inPolygon = (pts: [number, number][], x: number, y: number) => {
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [xi, yi] = pts[i];
+        const [xj, yj] = pts[j];
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    };
+    const distToSegment = (px: number, py: number, [ax, ay]: [number, number], [bx, by]: [number, number]) => {
+      const t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+      return Math.hypot(px - (ax + t * (bx - ax)), py - (ay + t * (by - ay)));
+    };
+    const tapPointFor = (id: string) => {
+      const part = MAP.parts.find((p) => p.id === id)!;
+      const pts = part.polygon.split(" ").map((pair) => pair.split(",").map(Number) as [number, number]);
+      let best = { x: 0, y: 0, margin: -Infinity };
+      for (let x = 0; x <= VIEW_W; x += 5) {
+        for (let y = 0; y <= MAP.image.height; y += 5) {
+          if (!inPolygon(pts, x, y)) continue;
+          const edge = Math.min(...pts.map((a, i) => distToSegment(x, y, a, pts[(i + 1) % pts.length])));
+          const outside = Math.min(...MAP.parts.map((p) => Math.hypot(x - p.badge.x, y - p.badge.y) - hitR));
+          const margin = Math.min(edge, outside);
+          if (margin > best.margin) best = { x, y, margin };
+        }
+      }
+      return best;
+    };
+    for (const [name, id] of [["Fore shank", "fore-shank"], ["Hind shank", "hind-shank"]] as const) {
+      const { x, y, margin } = tapPointFor(id);
+      expect(margin, `${name}: no tap point with a safe margin outside the tap circles and inside the polygon`).toBeGreaterThanOrEqual(10);
       await page.touchscreen.tap(box.x + x * s, box.y + y * s);
       await expect(selectedChip(page)).toContainText(name);
     }
@@ -532,7 +570,8 @@ test.describe("cut map", () => {
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(44);
     // Select the last part from the map: its chip scrolls into the row, centred and not cut off.
     const box = (await page.locator("#cut-map svg").boundingBox())!;
-    await page.touchscreen.tap(box.x + 1160 * (box.width / 1420), box.y + 775 * (box.width / 1420));
+    const hind = badgeOf("hind-shank");
+    await page.touchscreen.tap(box.x + hind.x * (box.width / VIEW_W), box.y + hind.y * (box.width / VIEW_W));
     await expect(selectedChip(page)).toContainText("Hind shank");
     await expect.poll(async () => {
       const chip = (await selectedChip(page).boundingBox())!;
@@ -542,36 +581,122 @@ test.describe("cut map", () => {
     await ctx.close();
   });
 
-  test("a 360px phone downloads a small image variant of the map photo", async ({ browser }) => {
+  test("a 360px phone downloads a small image variant of the map engraving", async ({ browser }) => {
     // `screen` too: with the default desktop screen the browser first picks the image as if it were on a 1920px display.
     const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, screen: { width: 360, height: 800 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     const page = await ctx.newPage();
     const widths: number[] = [];
     page.on("request", (r) => {
       const u = new URL(r.url());
-      if (u.pathname === "/_next/image" && (u.searchParams.get("url") ?? "").includes("cow-cutmap")) widths.push(Number(u.searchParams.get("w")));
+      if (u.pathname === "/_next/image" && (u.searchParams.get("url") ?? "").includes("steer-engraving")) widths.push(Number(u.searchParams.get("w")));
     });
     await page.goto("/en/business/cuts", { waitUntil: "networkidle" });
     await waitForMotionReady(page);
     expect(widths.length).toBeGreaterThan(0);
-    for (const w of widths) expect(w).toBeLessThanOrEqual(384); // 320 CSS px at 1x; the photo itself is 1420px wide
+    for (const w of widths) expect(w).toBeLessThanOrEqual(384); // 320 CSS px at 1x; the source file is 2000px wide
     await ctx.close();
   });
 
-  test("badges stay aligned with the photo at every width", async ({ page }) => {
+  test("badges stay aligned with the engraving at every width", async ({ page }) => {
+    const loin = MAP.parts.findIndex((p) => p.id === "loin");
     for (const width of [360, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/en/business/cuts");
       await waitForMotionReady(page);
-      const off = await page.evaluate(() => {
-        const svg = document.querySelector("#cut-map svg")!;
-        const r = svg.getBoundingClientRect();
-        const s = r.width / 1420;
-        const c = svg.querySelectorAll("circle")[7].getBoundingClientRect(); // loin badge, visible circle, at 970,250
-        return Math.hypot(c.left + c.width / 2 - (r.left + 970 * s), c.top + c.height / 2 - (r.top + 250 * s));
-      });
+      const off = await page.evaluate(
+        ({ i, viewW, bx, by }) => {
+          const svg = document.querySelector("#cut-map svg")!;
+          const r = svg.getBoundingClientRect();
+          const s = r.width / viewW;
+          // Each badge has an invisible tap circle, then its visible circle.
+          const c = svg.querySelectorAll("circle")[i * 2 + 1].getBoundingClientRect();
+          return Math.hypot(c.left + c.width / 2 - (r.left + bx * s), c.top + c.height / 2 - (r.top + by * s));
+        },
+        { i: loin, viewW: VIEW_W, bx: MAP.parts[loin].badge.x, by: MAP.parts[loin].badge.y },
+      );
       expect(off, `${width}px`).toBeLessThan(1.5);
     }
+  });
+
+  test("360x740: the engraved steer loads with a real size; no cow photo in the map", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    for (const url of ["/en", "/en/business/cuts"]) {
+      await page.goto(url);
+      const img = page.locator("#cut-map figure img");
+      await expect(img).toHaveCount(1);
+      await img.scrollIntoViewIfNeeded();
+      await expect(img).toHaveAttribute("src", /steer-engraving/);
+      await img.evaluate((el) => (el as HTMLImageElement).decode());
+      const r = await img.evaluate((el) => {
+        const i = el as HTMLImageElement;
+        const b = i.getBoundingClientRect();
+        return { complete: i.complete, natural: i.naturalWidth, w: b.width, h: b.height };
+      });
+      expect(r.complete, url).toBe(true);
+      expect(r.natural, url).toBeGreaterThan(0);
+      expect(r.w, url).toBeGreaterThan(0);
+      expect(r.h, url).toBeGreaterThan(0);
+      expect(r.w / r.h, url).toBeCloseTo(MAP.image.width / MAP.image.height, 2);
+      await expect(page.locator("#cut-map img[src*='cow-cutmap']")).toHaveCount(0);
+    }
+    await ctx.close();
+  });
+
+  test("the map keeps its size while the engraving is still loading (no layout shift)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Hold the engraving back until the box has been measured.
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    await page.route(/\/_next\/image\?url=%2Fimages%2Fcut-map%2Fsteer-engraving/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/en/business/cuts", { waitUntil: "domcontentloaded" });
+    const box = page.locator("#cut-map figure > div").first();
+    const img = page.locator("#cut-map figure img");
+    const before = (await box.boundingBox())!;
+    expect(await img.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(false);
+    expect(before.height).toBeCloseTo((before.width * MAP.image.height) / MAP.image.width, 0);
+    release();
+    await img.evaluate((el) => (el as HTMLImageElement).decode());
+    const after = (await box.boundingBox())!;
+    expect(after.height).toBeCloseTo(before.height, 1);
+    expect(after.width).toBeCloseTo(before.width, 1);
+  });
+
+  test("the selected region's outline has at least 3:1 contrast against the map's stage", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/en/business/cuts#loin");
+    await waitForMotionReady(page);
+    const outline = page.locator('#cut-map svg g[data-selected="true"] [data-region-outline]');
+    await expect(outline).toHaveCount(1);
+    await expect(outline).toHaveCSS("opacity", "1");
+    const { stroke, stage } = await outline.evaluate((el) => ({
+      stroke: getComputedStyle(el).stroke,
+      stage: getComputedStyle(document.documentElement).getPropertyValue("--cutmap-stage").trim(),
+    }));
+    const rgb = (c: string) => {
+      const hex = c.match(/^#([0-9a-f]{6})$/i);
+      if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16));
+      const fn = c.trim().match(/^rgba?\(\s*(\d+(?:\.\d+)?)[\s,]+(\d+(?:\.\d+)?)[\s,]+(\d+(?:\.\d+)?)/i);
+      if (fn) return [fn[1], fn[2], fn[3]].map(Number);
+      throw new Error(`Contrast test cannot parse colour "${c}": expected #rrggbb or rgb()/rgba()`);
+    };
+    const lum = (c: string) => {
+      const [r, g, b] = rgb(c).map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => {
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    // Against the stage band and against the page charcoal (the band melts into it at its edges).
+    expect(contrast(stroke, stage)).toBeGreaterThanOrEqual(3);
+    expect(contrast(stroke, "#292B2D")).toBeGreaterThanOrEqual(3);
   });
 
   test("reduced motion: dialog still opens and closes", async ({ browser }) => {

@@ -46,8 +46,8 @@ export default async function Page() {
               preload
               fetchPriority="high"
               sizes="(min-width: 1440px) 1344px, 92vw"
-              imageClassName="object-[50%_62%]"
-              className="aspect-[4/3] rounded-2xl sm:aspect-[16/9] lg:aspect-[21/9]"
+              imageClassName="scale-[0.9] object-contain object-center"
+              className="aspect-[4/3] rounded-2xl bg-card sm:aspect-[16/9] lg:aspect-[21/9]"
             />
           </div>
         }

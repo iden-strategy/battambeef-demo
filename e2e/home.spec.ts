@@ -9,6 +9,7 @@ import { effectiveLang, escapeRegExp, waitForMotionReady } from "./helpers";
 /** minSteak: the smallest steak box width at that size (a big steak: about 350px on phones, 720px at 1440 on tall screens). */
 const SIZES = [
   { width: 360, height: 740, minSteak: 240 },
+  { width: 375, height: 667, minSteak: 200 },
   { width: 390, height: 844, minSteak: 320 },
   { width: 768, height: 1024, minSteak: 600 },
   { width: 1024, height: 768, minSteak: 490 },
@@ -165,7 +166,7 @@ const intersects = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a
 test.describe("home hero", () => {
   for (const locale of ["en", "km"]) {
     for (const size of SIZES) {
-      if (locale === "km" && ![360, 390, 1440].includes(size.width)) continue;
+      if (locale === "km" && ![360, 375, 390, 1440].includes(size.width)) continue;
       test(`${locale} ${size.width}×${size.height}: big steak above its plate, full stop clear, nothing overlaps, no sideways scroll, everything in view`, async ({ page }) => {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto(`/${locale}`, { waitUntil: "networkidle" });

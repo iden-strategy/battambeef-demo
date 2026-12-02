@@ -507,6 +507,27 @@ test.describe("cut map", () => {
     await expect(page.locator("#all-cuts-heading")).toBeFocused();
   });
 
+  for (const width of [390, 768, 1440]) {
+    test(`${width}px: the panel's two buttons are full-width and equal`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/en/business/cuts#loin");
+      await waitForMotionReady(page);
+      const quote = page.getByRole("link", { name: "Request a proposal for Loin cuts" });
+      const all = page.getByRole("button", { name: "View all Loin cuts" });
+      await expect(quote).toBeVisible();
+      const [a, b] = [(await quote.boundingBox())!, (await all.boundingBox())!];
+      expect(Math.abs(a.width - b.width), "equal widths").toBeLessThanOrEqual(1);
+      expect(Math.abs(a.x - b.x), "same left edge").toBeLessThanOrEqual(1);
+      // Full width: as wide as the panel's content box (the container holding both buttons).
+      const inner = await quote.evaluate((el) => {
+        const p = el.parentElement!;
+        const cs = getComputedStyle(p);
+        return p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      });
+      expect(Math.abs(a.width - inner), "fills the panel").toBeLessThanOrEqual(1);
+    });
+  }
+
   test("touch: tapping the small shank regions selects them; chips scroll inside their row", async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();

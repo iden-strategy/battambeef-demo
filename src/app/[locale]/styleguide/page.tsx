@@ -23,9 +23,10 @@ import { Link } from "@/i18n/navigation";
 import { getBrandColors, getCuts } from "@/lib/data";
 import { cn, contrastRatio } from "@/lib/utils";
 
-// Internal page: available only in local development (next dev). 404 on every deployment,
-// preview and production alike.
-const HIDDEN = process.env.NODE_ENV !== "development";
+// Internal page: available only in local development (next dev), or wherever SHOW_STYLEGUIDE=1
+// is set (the Playwright dev server sets it, see playwright.config.ts). 404 on every deployment,
+// preview and production alike: Vercel has no such variable.
+const HIDDEN = process.env.NODE_ENV !== "development" && process.env.SHOW_STYLEGUIDE !== "1";
 
 // No robots override: the page inherits the layout's full noindex/nofollow metadata.
 export const generateMetadata = () => pageMetadata("styleguide");

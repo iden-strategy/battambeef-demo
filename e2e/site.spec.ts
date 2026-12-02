@@ -550,7 +550,8 @@ test.describe("logo and icons", () => {
     for (const path of ["/brand/battambeef-icon.svg", "/brand/battambeef-logo-light.svg", "/brand/battambeef-logo-dark.svg", "/images/og/og-bbeef.jpg"]) {
       expect((await request.get(path)).status(), path).toBe(404);
     }
-    // The share image is the Best Beef one.
+    // The share image is the Best Beef one (the old og-bbeef.jpg name above must stay a 404).
+    expect((await request.get("/images/og/og-best-beef.jpg")).status(), "og-best-beef.jpg exists").toBe(200);
     expect(await page.locator('head meta[property="og:image"]').first().getAttribute("content")).toMatch(/\/images\/og\/og-best-beef\.jpg$/);
     const manifest = await (await request.get("/manifest.webmanifest")).json();
     expect(manifest.name).toBe("Best Beef");

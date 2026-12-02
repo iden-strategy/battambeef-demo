@@ -91,7 +91,7 @@ export function CutPanel({ part, total, cuts, maxCuts, prices, showSampleTag, co
 
           {/* Stacked, with room for a two-line label: the buttons are the same height for every part, and a long
               part name ("Request a proposal for Hind shank") wraps instead of running out of the panel. */}
-          <div className={cn("mt-6 flex gap-3", compact ? "flex-wrap items-center" : "flex-col items-stretch sm:items-start")}>
+          <div className={cn("mt-6 flex gap-3", compact ? "flex-wrap items-center" : "flex-col items-stretch")}>
             {compact ? (
               <Button asChild variant="link" size="sm" className="px-0">
                 <Link href={`/business/cuts#${part.id}`} lang={lang("cutMap.exploreAll")}>

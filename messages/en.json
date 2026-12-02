@@ -288,7 +288,6 @@
       "tiltBody": "Tilts toward the cursor on desktop. Flat on touch.",
       "transitionTitle": "PageTransition",
       "transitionHint": "Navigate to any page: the new page rises in.",
-      "placeholderImage": "Placeholder illustration (AI-generated cow photo)",
       "cardCta": "Details"
     }
   },

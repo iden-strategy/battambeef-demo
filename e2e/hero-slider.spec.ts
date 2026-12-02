@@ -436,6 +436,7 @@ test.describe("hero slider: dots and announcements", () => {
 test.describe("hero slider: the steak and the plate never catch clicks", () => {
   for (const size of [
     { width: 360, height: 740 },
+    { width: 375, height: 667 },
     { width: 390, height: 844 },
     { width: 768, height: 1024 },
     { width: 1024, height: 768 },

@@ -118,7 +118,17 @@ export function CutMapSvg({
                   points={p.polygon}
                   className="fill-brand-crimson opacity-0 transition-opacity duration-200 group-data-[hovered=true]/r:opacity-35 group-data-[selected=true]/r:opacity-60 motion-reduce:transition-none"
                 />
-                {/* Idle: a quiet dashed line between parts. */}
+                {/* Idle: a dashed line between parts. A thin dark line under each dash keeps it readable
+                    over the pale engraving hatching as well as over the dark body. */}
+                <polygon
+                  points={p.polygon}
+                  fill="none"
+                  strokeWidth={3.5}
+                  strokeDasharray="6 5"
+                  vectorEffect="non-scaling-stroke"
+                  pointerEvents="none"
+                  className="stroke-brand-charcoal opacity-60 transition-opacity duration-200 group-data-[hovered=true]/r:opacity-0 group-data-[selected=true]/r:opacity-0 motion-reduce:transition-none"
+                />
                 <polygon
                   points={p.polygon}
                   fill="none"
@@ -126,7 +136,7 @@ export function CutMapSvg({
                   strokeDasharray="6 5"
                   vectorEffect="non-scaling-stroke"
                   pointerEvents="none"
-                  className="stroke-brand-white opacity-45 transition-opacity duration-200 group-data-[hovered=true]/r:opacity-0 group-data-[selected=true]/r:opacity-0 motion-reduce:transition-none"
+                  className="stroke-brand-white opacity-70 transition-opacity duration-200 group-data-[hovered=true]/r:opacity-0 group-data-[selected=true]/r:opacity-0 motion-reduce:transition-none"
                 />
                 {/* Hover and selected: a solid kraft outline, distinct from the cream engraving lines
                     (kraft on the charcoal stage is 6:1 or more; at least 3:1 is required). */}

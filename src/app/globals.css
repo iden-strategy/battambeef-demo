@@ -1140,13 +1140,18 @@ html.js-motion .dial-lit > line {
   }
 }
 
-/* Very short phones (about 667px): the gaps have reached their minimums, so the rest is larger. */
+/* Very short phones (about 667px): the gaps have reached their minimums, so the rest is larger.
+   The title is also a little smaller here (8.5svh instead of 11svh): that gives the scene the
+   height it needs, so the steak is about 190px or more instead of sitting on its floor
+   (375×667, English and Khmer). */
 @media (max-height: 43.75rem) and (max-aspect-ratio: 99/100) {
   .hero-stage {
-    --hero-rest: 23.9rem;
+    --hero-title-size: min(22vw, 8.5svh);
+    --hero-overlap: 7px;
+    --hero-rest: 24.2rem;
   }
   .hero-stage:lang(km) {
-    --hero-rest: 26rem;
+    --hero-rest: 25rem;
   }
 }
 

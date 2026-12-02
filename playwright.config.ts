@@ -45,6 +45,8 @@ export default defineConfig({
     },
     {
       command: `npx next dev -p ${DEV_PORT}`,
+      // The only place SHOW_STYLEGUIDE is set: the styleguide stays a 404 everywhere else.
+      env: { SHOW_STYLEGUIDE: "1" },
       url: `http://localhost:${DEV_PORT}/en/styleguide`,
       reuseExistingServer: true,
       timeout: 180_000,

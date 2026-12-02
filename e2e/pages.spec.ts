@@ -132,9 +132,11 @@ test.describe("polish", () => {
   });
 
   for (const width of [360, 768, 1440, 1920]) {
-    test(`${width}px: big placeholder words fit their cards (Home, About, Beef Knowledge)`, async ({ page }) => {
+    test(`${width}px: any placeholder words left (About has some) fit their cards on Home, About and Beef Knowledge`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of ["/en", "/en/about", "/en/business/knowledge"]) {
+      // Since the dish photos round, Home and Beef Knowledge have photos everywhere (no placeholder
+      // words left); About's story photo is still a placeholder. Any that come back must still fit.
+      for (const [path, expectSome] of [["/en", false], ["/en/about", true], ["/en/business/knowledge", false]] as const) {
         await page.goto(path);
         const result = await page.evaluate(() => {
           const words = [...document.querySelectorAll<HTMLElement>(".placeholder-word")];
@@ -148,7 +150,7 @@ test.describe("polish", () => {
           });
           return { count: words.length, over };
         });
-        expect(result.count, path).toBeGreaterThan(0);
+        if (expectSome) expect(result.count, path).toBeGreaterThan(0);
         expect(result.over, path).toEqual([]);
       }
     });

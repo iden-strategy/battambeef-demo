@@ -1,5 +1,6 @@
 import { ArrowRight, Clock, Users } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import Image from "next/image";
 import { BusinessSubnav } from "@/components/business-subnav";
 import { Icon, IconBadge } from "@/components/icons";
 import { MethodTabs } from "@/components/knowledge/method-tabs";
@@ -20,6 +21,18 @@ import { pageMetadata } from "@/lib/metadata";
 export const generateMetadata = () => pageMetadata("beefKnowledge");
 
 const SMALL_TITLE = "title-md [--fs:clamp(1.25rem,1.1rem+0.5vw,1.5rem)]";
+
+// Recipe photos. The carousel spans the viewport; its slides are 80 / 56 / 38 / 30% of it from
+// container widths 36rem / 56rem / 80rem (DragCarousel's --slide-w). The dialog is at most 48rem
+// wide minus its padding.
+// The carousel changes on its container width (36 / 56 / 80rem = 576 / 896 / 1280px), but `sizes`
+// media queries use the viewport width, which includes a desktop scrollbar (up to about 15px). Just
+// past a container breakpoint the viewport can therefore still be narrower than the breakpoint it
+// should match, and `sizes` would name a slot smaller than the real slide (a blurry photo). Each
+// breakpoint is shifted up 16px, so `sizes` is never smaller than the real slide; just past a
+// breakpoint it can name a slightly larger one, which is the safe side.
+const RECIPE_CARD_SIZES = "(min-width: 1296px) 30vw, (min-width: 912px) 38vw, (min-width: 592px) 56vw, 80vw";
+const RECIPE_DIALOG_SIZES = "(min-width: 768px) 688px, 92vw";
 
 /**
  * Beef Knowledge: cuts, cooking, storage, recipes and FAQ. Surfaces: dark hero, quick links,
@@ -171,6 +184,7 @@ export default async function Page() {
             const method = { text: tm(recipe.method), lang: lang(`cutOptions.methods.${recipe.method}`) };
             const title = { text: t(`recipes.items.${recipe.id}.title`), lang: k(`recipes.items.${recipe.id}.title`) };
             const intro = { text: t(`recipes.items.${recipe.id}.intro`), lang: k(`recipes.items.${recipe.id}.intro`) };
+            const imageAlt = { text: t(`recipes.items.${recipe.id}.imageAlt`), lang: k(`recipes.items.${recipe.id}.imageAlt`) };
             const time = duration(recipe.minutes);
             const serves = { text: t("recipes.serves", { n: recipe.serves }), lang: k("recipes.serves") };
             const meta = (
@@ -193,9 +207,24 @@ export default async function Page() {
             return (
               <TiltCard key={recipe.id} className="h-full rounded-2xl bg-card">
                 <article className="flex h-full flex-col">
-                  <div aria-hidden className="stage-placeholder placeholder-fit relative flex aspect-[4/3] flex-col justify-end gap-2 overflow-hidden p-5 sm:p-6">
-                    <PlaceholderWord variant="card" text={method.text} lang={method.lang} className="text-accent-text/85" />
-                  </div>
+                  {/* 3:2 frame: the space is reserved before the (lazy) photo arrives. */}
+                  {recipe.image ? (
+                    <div className="relative aspect-[3/2] overflow-hidden rounded-t-2xl">
+                      <Image
+                        src={recipe.image}
+                        alt={imageAlt.text}
+                        lang={imageAlt.lang}
+                        fill
+                        draggable={false}
+                        sizes={RECIPE_CARD_SIZES}
+                        className="object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div aria-hidden className="stage-placeholder placeholder-fit relative flex aspect-[3/2] flex-col justify-end gap-2 overflow-hidden p-5 sm:p-6">
+                      <PlaceholderWord variant="card" text={method.text} lang={method.lang} className="text-accent-text/85" />
+                    </div>
+                  )}
                   <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
                     {label}
                     <h3 className="title-md [--fs:clamp(1.25rem,1.1rem+0.6vw,1.625rem)]" lang={title.lang}>
@@ -210,6 +239,13 @@ export default async function Page() {
                         open={{ text: t("recipes.open"), label: t("recipes.openLabel", { recipe: title.text }), lang: k("recipes.openLabel") }}
                         close={{ text: t("recipes.close"), lang: k("recipes.close") }}
                         title={title}
+                        media={
+                          recipe.image && (
+                            <div className="relative mb-6 aspect-[3/2] overflow-hidden rounded-xl">
+                              <Image src={recipe.image} alt={imageAlt.text} lang={imageAlt.lang} fill sizes={RECIPE_DIALOG_SIZES} className="object-cover" />
+                            </div>
+                          )
+                        }
                       >
                         <div className="mt-3 grid gap-3">
                           {label}

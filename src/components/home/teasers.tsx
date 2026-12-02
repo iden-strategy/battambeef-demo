@@ -189,7 +189,7 @@ export async function BusinessTeaser() {
   );
 }
 
-/** Section 8: Beef Knowledge teaser (kraft). Recipe photos are placeholders for now. */
+/** Section 8: Beef Knowledge teaser (kraft). Recipe photos are AI illustrations (alt "Illustration: …"). */
 export async function KnowledgeTeaser() {
   const t = await getTranslations("home.knowledge");
   const tr = await getTranslations("beefKnowledge.recipes");
@@ -229,15 +229,17 @@ export async function KnowledgeTeaser() {
             const method = tm(recipe.method);
             return (
               <li key={recipe.id} className="relative">
+                {/* 3:2 like the dish photos. A reveal, not parallax: the parallax overhang would crop the plate rims. */}
                 {recipe.image ? (
-                  <ParallaxImage
+                  <ImageReveal
                     src={recipe.image}
-                    alt=""
+                    alt={tr(`items.${recipe.id}.imageAlt`)}
+                    lang={lang(`beefKnowledge.recipes.items.${recipe.id}.imageAlt`)}
                     sizes="(min-width: 768px) 30vw, 92vw"
-                    className="aspect-[4/3] rounded-2xl md:aspect-[4/5]"
+                    className="aspect-[3/2] rounded-2xl"
                   />
                 ) : (
-                  <ParallaxImage className="aspect-[4/3] rounded-2xl md:aspect-[4/5]">
+                  <ParallaxImage className="aspect-[3/2] rounded-2xl">
                     {/* Placeholder: a dark panel whose big type drifts like a photo would. */}
                     <div data-surface="dark" className="stage-placeholder placeholder-fit absolute inset-0 flex flex-col items-start justify-center gap-2 p-6">
                       <PlaceholderWord variant="recipe" text={method} lang={lang(`cutOptions.methods.${recipe.method}`)} className="text-accent-text/80" />

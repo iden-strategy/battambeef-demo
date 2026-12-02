@@ -45,7 +45,10 @@ export type Recipe = {
   /** Keys under beefKnowledge.recipes.items.<id>.ingredients / .steps, in order. */
   ingredients: string[];
   steps: string[];
-  /** null = placeholder panel until recipe photos exist. */
+  /**
+   * The dish photo, 3:2 (AI illustration, made with kit/scripts/convert-dishes.mjs), or null for a
+   * placeholder panel. Alt text: beefKnowledge.recipes.items.<id>.imageAlt ("Illustration: …").
+   */
   image: string | null;
 };
 
@@ -58,7 +61,7 @@ export const RECIPES: Recipe[] = [
     minutes: 40,
     ingredients: ["beef", "garlic", "sauces", "sugar", "salad", "dip", "rice"],
     steps: ["marinate", "salad", "sear", "dip", "serve"],
-    image: null,
+    image: "/images/dishes/lok-lak.webp",
   },
   {
     id: "pan-seared-ribeye",
@@ -68,7 +71,7 @@ export const RECIPES: Recipe[] = [
     minutes: 20,
     ingredients: ["steak", "salt", "oil", "butter", "garlic", "herbs"],
     steps: ["temper", "heat", "sear", "baste", "rest"],
-    image: null,
+    image: "/images/dishes/pan-seared.webp",
   },
   {
     id: "brisket-soup",
@@ -78,7 +81,7 @@ export const RECIPES: Recipe[] = [
     minutes: 200,
     ingredients: ["brisket", "water", "aromatics", "spices", "fishSauce", "vegetables", "herbs"],
     steps: ["blanch", "simmer", "vegetables", "season", "serve"],
-    image: null,
+    image: "/images/dishes/soup.webp",
   },
   {
     id: "pepper-stir-fry",
@@ -88,7 +91,7 @@ export const RECIPES: Recipe[] = [
     minutes: 20,
     ingredients: ["beef", "pepper", "garlic", "onion", "sauces", "sugar", "oil", "spring"],
     steps: ["slice", "season", "sear", "vegetables", "serve"],
-    image: null,
+    image: "/images/dishes/stir-fry.webp",
   },
 ];
 

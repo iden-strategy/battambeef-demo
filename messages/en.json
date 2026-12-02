@@ -727,6 +727,7 @@
         "lok-lak": {
           "title": "Beef lok lak",
           "intro": "Cambodia's favourite stir-fried beef, served on salad with a lime and pepper dip.",
+          "imageAlt": "Illustration: cubes of seared beef on lettuce, tomato and onion, with a fried egg and a lime and pepper dip",
           "ingredients": {
             "beef": "400 g topside, cut into 2 cm cubes",
             "garlic": "3 cloves garlic, chopped",
@@ -747,6 +748,7 @@
         "pan-seared-ribeye": {
           "title": "Pan-seared ribeye",
           "intro": "A thick ribeye with a deep brown crust, basted in garlic butter.",
+          "imageAlt": "Illustration: a pan-seared steak in thick slices, with roasted garlic and thyme",
           "ingredients": {
             "steak": "1 ribeye steak, about 3 cm thick",
             "salt": "Salt and black pepper",
@@ -766,6 +768,7 @@
         "brisket-soup": {
           "title": "Slow-cooked brisket soup",
           "intro": "A clear, fragrant broth with brisket simmered until it is soft.",
+          "imageAlt": "Illustration: large pieces of braised beef in a clear broth with coriander, spring onion and chilli oil",
           "ingredients": {
             "brisket": "600 g brisket, in large pieces",
             "water": "2 litres water",
@@ -786,6 +789,7 @@
         "pepper-stir-fry": {
           "title": "Beef stir-fry with Kampot pepper",
           "intro": "Quick, peppery and made in minutes, with thin slices of flank.",
+          "imageAlt": "Illustration: thin strips of beef stir-fried with onion, spring onion and green peppercorns, with rice",
           "ingredients": {
             "beef": "300 g thin flank, thinly sliced across the grain",
             "pepper": "1 tsp crushed Kampot black pepper, or fresh green peppercorns",

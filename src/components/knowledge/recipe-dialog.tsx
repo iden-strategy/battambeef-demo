@@ -11,6 +11,8 @@ type RecipeDialogProps = {
   open: { text: string; label: string; lang?: string };
   close: { text: string; lang?: string };
   title: { text: string; lang?: string };
+  /** Optional dish photo above the title, rendered on the server (only in the DOM while open). */
+  media?: ReactNode;
   /** The recipe, rendered on the server. */
   children: ReactNode;
 };
@@ -20,7 +22,7 @@ type RecipeDialogProps = {
  * Escape, scroll lock and focus return. The button's overlay covers the whole card, so the card
  * is one tap target (inside the carousel, a drag or a tap on a side card never opens it).
  */
-export function RecipeDialog({ open, close, title, children }: RecipeDialogProps) {
+export function RecipeDialog({ open, close, title, media, children }: RecipeDialogProps) {
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
@@ -53,6 +55,7 @@ export function RecipeDialog({ open, close, title, children }: RecipeDialogProps
                 <X />
               </Button>
             </Dialog.Close>
+            {media}
             <Dialog.Title className="title-lg pe-12 [--fs:clamp(1.75rem,1.3rem+2vw,3rem)]" lang={title.lang}>
               {title.text}
             </Dialog.Title>

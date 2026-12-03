@@ -4,9 +4,7 @@
 // CLAUDE.md section 12: the cattle photos are AI-generated illustrations. Never caption them as
 // "our farm" or "our cattle", and never name a breed (Brahman is not confirmed).
 
-import type { JourneyStageId } from "@/lib/data/journey";
-
-// The hero steak slider has its own file: hero.ts.
+// The hero steak slider has its own file: hero.ts. "How to order" has its own: how-to-order.ts.
 
 /**
  * Round photos inside the statement line (illustrations). steak: the hero ribeye (no live-animal
@@ -21,13 +19,7 @@ export const STATEMENT_PILLS: { steak: string; field: string; coldRoom: string |
 };
 
 /** Featured cuts carousel, in this order (ids from cuts.ts). */
-export const FEATURED_CUT_IDS = ["ribeye", "striploin", "tenderloin", "rump", "topside", "short-rib"] as const;
-
-/**
- * Farm to Table preview: four of the five journey stages. Wording comes from
- * farmToTable.journey.stages.* (only the 72-hour step states a process fact).
- */
-export const HOME_JOURNEY_STAGE_IDS: JourneyStageId[] = ["raising", "processing", "chilling", "delivery"];
+export const FEATURED_CUT_IDS = ["ribeye", "striploin", "tenderloin", "rump", "topside", "brisket"] as const;
 
 /** For Business teaser points. */
 export type BusinessPointId = "consistentCuts" | "customCutting" | "regularSupply";

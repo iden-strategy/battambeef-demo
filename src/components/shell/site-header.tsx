@@ -201,12 +201,6 @@ export function SiteHeader({ navItems }: SiteHeaderProps) {
   const effectiveTheme: HeaderTheme | "auto" = menuOpen ? "dark" : (theme ?? "auto");
   const isHidden = hidden && !menuOpen;
 
-  // Shared with in-page sticky bars (e.g. the Farm to Table progress bar), which move up into
-  // the header's space while it is hidden.
-  useEffect(() => {
-    document.documentElement.toggleAttribute("data-header-hidden", isHidden);
-  }, [isHidden]);
-
   return (
     <div ref={shellRef}>
       <header

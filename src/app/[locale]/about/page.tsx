@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { FarmToTableSection } from "@/components/farm-to-table/farm-to-table-section";
+import { ChillDial } from "@/components/about/chill-dial";
+import { HowToOrder } from "@/components/how-to-order";
 import { IconBadge } from "@/components/icons";
 import { MarqueeBand } from "@/components/marquee-band";
 import { ImageReveal } from "@/components/motion/image-reveal";
@@ -8,18 +9,19 @@ import { Reveal, RevealItem } from "@/components/motion/reveal";
 import { PageHero } from "@/components/page-hero";
 import { PlaceholderWord } from "@/components/placeholder-word";
 import { SectionHeading } from "@/components/section-heading";
+import { SplitTextReveal } from "@/components/motion/split-text-reveal";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
-import { getAboutImages, getAboutStoryChapters, getAboutValues } from "@/lib/data";
+import { getAboutImages, getAboutStoryChapters, getAboutValues, getChillHours, getChillPoints } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = () => pageMetadata("about");
 
 /**
- * About: Cambodian beef, given the time it deserves, with the Farm to Table journey as a chapter
- * (#farm-to-table). Surfaces: dark hero and story, kraft mission and vision, then Farm to Table
- * (dark intro and journey, light 72 hours, dark aims), light values, and a raised marquee band
- * before the footer. Only verified facts (CLAUDE.md section 12); the landscape and journey photos
- * are illustrations.
+ * About: Cambodian beef, given the time it deserves. Surfaces: dark hero and story, kraft mission
+ * and vision, light 72 hours (#chill), dark How to order (#how-to-order, the same section as on
+ * Home), light values, and a raised marquee band before the footer. The 72-hour dial comes before
+ * How to order so the two light sections are never back to back. Only verified facts (CLAUDE.md
+ * section 12); the engraved steer and the step photos are illustrations.
  */
 export default async function Page() {
   const t = await getTranslations("about");
@@ -105,10 +107,49 @@ export default async function Page() {
         </div>
       </section>
 
-      {/* 4. Farm to Table (#farm-to-table): intro, the journey, 72 hours (light), our aims. */}
-      <FarmToTableSection />
+      {/* 4. 72 hours (light, #chill): the dial counts to 72; why chilling matters. */}
+      <section id="chill" data-surface="light" aria-labelledby="chill-heading" className="section flex min-h-[100svh] items-center">
+        <div className="container-page grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
+          <ChillDial hours={getChillHours()} unit={t("chill.unit")} unitLang={lang("about.chill.unit")} />
+          <div>
+            <p className="label text-label" lang={lang("about.chill.label")}>
+              {t("chill.label")}
+            </p>
+            <SplitTextReveal
+              as="h2"
+              id="chill-heading"
+              text={t("chill.title")}
+              lang={lang("about.chill.title")}
+              className="title-lg mt-3 max-w-[16ch] text-balance"
+            />
+            <h3 className="label mt-10 text-muted-foreground md:mt-12" lang={lang("about.chill.pointsTitle")}>
+              {t("chill.pointsTitle")}
+            </h3>
+            <Reveal as="ol" stagger={0.1} className="mt-4 border-b border-border">
+              {getChillPoints().map((id, i) => (
+                <RevealItem as="li" key={id} className="grid grid-cols-[2.5rem_1fr] gap-x-3 border-t border-border py-5">
+                  <span aria-hidden className="label pt-1 text-label">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <div>
+                    <p className="title-md [--fs:clamp(1.25rem,1.1rem+0.5vw,1.5rem)]" lang={lang(`about.chill.points.${id}.title`)}>
+                      {t(`chill.points.${id}.title`)}
+                    </p>
+                    <p className="body mt-1.5 text-muted-foreground" lang={lang(`about.chill.points.${id}.body`)}>
+                      {t(`chill.points.${id}.body`)}
+                    </p>
+                  </div>
+                </RevealItem>
+              ))}
+            </Reveal>
+          </div>
+        </div>
+      </section>
 
-      {/* 5. Values (light: the page's second breathing section). */}
+      {/* 5. How to order (dark, #how-to-order): four steps and Order on Telegram (shared with Home). */}
+      <HowToOrder />
+
+      {/* 6. Values (light: the page's second breathing section). */}
       <section data-surface="light" aria-labelledby="values-heading" className="section">
         <div className="container-page">
           <SectionHeading id="values-heading" label={tx("values.label")} title={tx("values.title")} />
@@ -128,7 +169,7 @@ export default async function Page() {
         </div>
       </section>
 
-      {/* 6. Campaign marquee (raised charcoal), then the footer. */}
+      {/* 7. Campaign marquee (raised charcoal), then the footer. */}
       <MarqueeBand raised />
     </>
   );

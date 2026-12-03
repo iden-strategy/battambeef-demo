@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useId, useState, type PointerEvent } from "react";
 import { SPRING_UI } from "@/components/motion/tokens";
 import { useMotionPrefs } from "@/components/motion/use-motion-prefs";
-import type { CowPartGeometry, CowPartId } from "@/lib/data/cow-map";
+import type { CowEmptyRegion, CowPartGeometry, CowPartId } from "@/lib/data/cow-map";
 import { cn } from "@/lib/utils";
 
 /** Language of a piece of text: "en" when it fell back to English, "km" for real Khmer, else page default. */
@@ -14,6 +14,8 @@ export type TextLang = "en" | "km" | undefined;
 
 type CutMapSvgProps = {
   parts: CowPartGeometry[];
+  /** Regions without cuts: only their idle dashed outline is drawn; no badge, no hover, no tap. */
+  emptyRegions: CowEmptyRegion[];
   /** Translated part names by id, and the language of each. */
   names: Record<string, string>;
   langs: Record<string, TextLang>;
@@ -43,6 +45,7 @@ const SIZES = "(min-width: 1536px) 800px, (min-width: 1120px) 56vw, calc(100vw -
  */
 export function CutMapSvg({
   parts,
+  emptyRegions,
   names,
   langs,
   selectedId,
@@ -105,6 +108,14 @@ export function CutMapSvg({
           </defs>
 
           <g clipPath={`url(#${clipId})`}>
+            {/* Regions without cuts (fore shank): the same idle dashed line as the others, so the steer
+                still reads as a whole, but not selectable: no pointer events, no cursor label, no badge. */}
+            {emptyRegions.map((r) => (
+              <g key={r.id} data-region-empty={r.id} pointerEvents="none">
+                <polygon points={r.polygon} fill="none" strokeWidth={3.5} strokeDasharray="6 5" vectorEffect="non-scaling-stroke" className="stroke-brand-charcoal opacity-60" />
+                <polygon points={r.polygon} fill="none" strokeWidth={1.5} strokeDasharray="6 5" vectorEffect="non-scaling-stroke" className="stroke-brand-white opacity-70" />
+              </g>
+            ))}
             {ordered.map((p) => (
               <g
                 key={p.id}

@@ -14,12 +14,11 @@ const FONTS = "**/*.woff2";
 // #chill), so this budget guards against regressions. Cases that are already 0 must stay 0.
 const SMALL = 0.005;
 const CASES = [
-  { width: 1440, url: "/en/about#farm-to-table", hash: "#farm-to-table", max: SMALL },
-  { width: 1440, url: "/en/about#journey", hash: "#journey", max: 0 },
+  { width: 1440, url: "/en/about#how-to-order", hash: "#how-to-order", max: SMALL },
   { width: 1440, url: "/en/about#chill", hash: "#chill", max: SMALL },
-  { width: 390, url: "/en/about#farm-to-table", hash: "#farm-to-table", max: SMALL },
-  { width: 390, url: "/en/about#journey", hash: "#journey", max: 0 },
+  { width: 390, url: "/en/about#how-to-order", hash: "#how-to-order", max: SMALL },
   { width: 390, url: "/en/about#chill", hash: "#chill", max: SMALL },
+  { width: 390, url: "/km/about#how-to-order", hash: "#how-to-order", max: 0 },
   { width: 390, url: "/en", hash: "", max: SMALL },
   { width: 1440, url: "/en", hash: "", max: SMALL },
   { width: 390, url: "/km/about", hash: "", max: 0 },

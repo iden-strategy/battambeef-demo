@@ -52,27 +52,40 @@ test.describe("quote link parameters", () => {
 
   test("a cut from another part is dropped; the part stays", () => {
     expect(parse("part=loin&cut=brisket")).toEqual({ part: "loin", cut: null });
-    expect(parse("part=rib&cut=shin")).toEqual({ part: "rib", cut: null });
+    expect(parse("part=rib&cut=heel-muscle")).toEqual({ part: "rib", cut: null });
   });
 
   test("a cut from two parts is accepted with either part; on its own it brings the first", () => {
-    expect(parse("part=fore-shank&cut=shin")).toEqual({ part: "fore-shank", cut: "shin" });
-    expect(parse("part=hind-shank&cut=shin")).toEqual({ part: "hind-shank", cut: "shin" });
-    expect(parse("cut=shin")).toEqual({ part: "fore-shank", cut: "shin" });
+    // No cut of the final list has two parts; the parser still supports it (checked with a made-up list).
+    const twoParts: QuoteAllowList = { parts: ["fore-shank", "hind-shank", "rib"], cuts: [{ id: "both", parts: ["fore-shank", "hind-shank"] }] };
+    const p = (query: string) => parseQuoteParams(new URLSearchParams(query), twoParts);
+    expect(p("part=fore-shank&cut=both")).toEqual({ part: "fore-shank", cut: "both" });
+    expect(p("part=hind-shank&cut=both")).toEqual({ part: "hind-shank", cut: "both" });
+    expect(p("cut=both")).toEqual({ part: "fore-shank", cut: "both" });
+    expect(p("part=rib&cut=both")).toEqual({ part: "rib", cut: null });
   });
 
   test("a cut that is not on the map comes without a part", () => {
-    expect(parse("cut=soup-bones")).toEqual({ part: null, cut: "soup-bones" });
     expect(parse("cut=trimmings-mince")).toEqual({ part: null, cut: "trimmings-mince" });
     // A part next to it does not belong to it: the part stays, the cut is dropped.
-    expect(parse("part=neck&cut=soup-bones")).toEqual({ part: "neck", cut: null });
+    expect(parse("part=neck&cut=trimmings-mince")).toEqual({ part: "neck", cut: null });
   });
 
   test("old cut IDs from earlier versions of the site are ignored; old part IDs still work", () => {
-    for (const old of ["neck", "chuck", "plate", "flank", "fore-shank", "hind-shank"]) {
+    for (const old of ["neck", "chuck", "plate", "flank", "hind-shank"]) {
       expect(parse(`cut=${old}`), old).toBeNull();
       expect(parse(`part=${old}&cut=${old}`), old).toEqual({ part: old, cut: null });
     }
+  });
+
+  test("the 5 cuts no longer sold and the part without cuts (fore shank) are ignored", () => {
+    for (const id of ["blade", "short-rib", "knuckle", "shin", "soup-bones"]) {
+      expect(parse(`cut=${id}`), id).toBeNull();
+      expect(parse(`part=rib&cut=${id}`), id).toEqual({ part: "rib", cut: null });
+    }
+    expect(allow.parts).not.toContain("fore-shank");
+    expect(parse("part=fore-shank")).toBeNull();
+    expect(parse("part=fore-shank&cut=heel-muscle")).toEqual({ part: "hind-shank", cut: "heel-muscle" });
   });
 
   test("repeated parameters: only the first counts", () => {
@@ -83,7 +96,7 @@ test.describe("quote link parameters", () => {
   test("the result only ever holds IDs from the data", () => {
     const parts = new Set(allow.parts);
     const cuts = new Set(allow.cuts.map((c) => c.id));
-    for (const query of ["part=rib", "cut=tenderloin", "part=round&cut=topside", "part=x&cut=y", "cut=soup-bones", "cut=shin"]) {
+    for (const query of ["part=rib", "cut=tenderloin", "part=round&cut=topside", "part=x&cut=y", "cut=trimmings-mince", "cut=heel-muscle", "cut=soup-bones", "part=fore-shank"]) {
       const r = parse(query);
       if (r) {
         if (r.part !== null) expect(parts.has(r.part)).toBe(true);
@@ -414,15 +427,25 @@ test.describe("contact form", () => {
     await expect(interest(page).locator("option:checked")).toHaveText("Any Rib cut");
   });
 
-  test("quote links for a two-part cut and a cut that is not on the map", async ({ page }) => {
-    await page.goto("/en/contact?part=hind-shank&cut=shin");
-    await expect(interest(page)).toHaveValue("cut:shin");
-    await page.goto("/en/contact?cut=soup-bones");
-    await expect(interest(page)).toHaveValue("cut:soup-bones");
-    await expect(interest(page).locator("option:checked")).toHaveText("Soup bones (leg, neck, hip)");
-    // Shin is listed under both shanks; bones and trimmings have their own group.
-    await expect(interest(page).locator("option[value='cut:shin']")).toHaveCount(2);
-    await expect(interest(page).locator("optgroup[label='Bones and trimmings'] option")).toHaveText(["Trimmings for mince", "Soup bones (leg, neck, hip)"]);
+  test("quote link for a cut that is not on the map; the options are exactly the 15 cuts", async ({ page }) => {
+    await page.goto("/en/contact?cut=trimmings-mince");
+    await expect(interest(page)).toHaveValue("cut:trimmings-mince");
+    await expect(interest(page).locator("option:checked")).toHaveText("Mince");
+    // Mince is a plain option after the cow-part groups (no "Bones and trimmings" group any more).
+    const mince = interest(page).locator("option[value='cut:trimmings-mince']");
+    await expect(mince).toHaveCount(1);
+    expect(await mince.evaluate((o) => o.parentElement?.tagName)).toBe("SELECT");
+    expect(await interest(page).evaluate((s) => s.lastElementChild?.getAttribute("value"))).toBe("cut:trimmings-mince");
+    await expect(interest(page).locator("optgroup")).toHaveCount(10);
+    await expect(interest(page).locator("optgroup[label='Fore shank'], optgroup[label='Bones and trimmings']")).toHaveCount(0);
+    // One option per cut (each cut is in one part or none), no removed cut.
+    const cutValues = await interest(page).locator("option[value^='cut:']").evaluateAll((els) => els.map((e) => e.getAttribute("value")));
+    expect(cutValues.sort()).toEqual(getCuts().map((c) => `cut:${c.id}`).sort());
+    // A link to a removed cut or to the part without cuts preselects nothing.
+    for (const query of ["cut=soup-bones", "cut=shin", "part=fore-shank"]) {
+      await page.goto(`/en/contact?${query}`);
+      await expect(interest(page), query).toHaveValue("");
+    }
   });
 
   test("arriving from the cut map's quote button (client navigation) preselects the part", async ({ page }) => {

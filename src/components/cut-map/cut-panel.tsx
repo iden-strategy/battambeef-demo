@@ -26,23 +26,24 @@ type CutPanelProps = {
   cuts: Cut[];
   /** The most cuts any one part has (counted on the server): the list reserves that height. */
   maxCuts: number;
-  /** Wholesale prices per cut id (full map only): each row shows the entry price at the minimum order. */
+  /** Wholesale prices per cut id (full map only): each row shows the wholesale price per kg. */
   prices?: Record<string, CutPriceView>;
-  showSampleTag?: boolean;
+  /** The smallest order per cut, in kg (full map only). */
+  minimumOrderKg?: number;
   compact?: boolean;
 };
 
 /**
  * The selected part: its name, then the list of its cuts. Full map (Our Cuts): each row shows the
- * cut's entry price at the minimum order ("$9 / kg at 10 kg") and opens its detail dialog, which has
- * the full quantity choice and "Buy on Telegram". Compact map (Home): names only.
+ * cut's wholesale price per kg ("$20.00 / kg") and opens its detail dialog,
+ * which has the retail price and "Buy on Telegram". Compact map (Home): names only.
  */
-export function CutPanel({ part, total, cuts, maxCuts, prices, showSampleTag, compact = false }: CutPanelProps) {
+export function CutPanel({ part, total, cuts, maxCuts, prices, minimumOrderKg, compact = false }: CutPanelProps) {
   const t = useTranslations("cutMap");
   const lang = useFallbackLang();
   const { reduced } = useMotionPrefs();
   const partName = t(`parts.${part.id}`);
-  const priced = !compact && !!prices;
+  const priced = !compact && prices !== undefined && minimumOrderKg !== undefined;
 
   return (
     <div className={cn("rounded-2xl bg-card", compact ? "p-5" : "p-6 md:p-8")}>
@@ -70,7 +71,7 @@ export function CutPanel({ part, total, cuts, maxCuts, prices, showSampleTag, co
             {t("cutsHeading")}
           </h4>
           {/* Shown once for the whole list, not on every row. */}
-          {priced && <WholesaleLabel showSampleTag={showSampleTag} className="mt-5" />}
+          {priced && <WholesaleLabel minimumOrderKg={minimumOrderKg} className="mt-5" />}
           <ul
             data-panel-cuts=""
             data-names-only={priced ? undefined : ""}
@@ -78,7 +79,7 @@ export function CutPanel({ part, total, cuts, maxCuts, prices, showSampleTag, co
             className={cn("cut-list", compact ? "mt-4" : priced ? "mt-3" : "mt-6", "divide-y divide-border border-y border-border")}
           >
             {cuts.map((cut) =>
-              priced ? (
+              priced && prices ? (
                 <PricedCutRow key={cut.id} cut={cut} price={prices[cut.id]} />
               ) : (
                 <li key={cut.id} data-panel-cut={cut.id} className="cut-row flex items-center justify-between gap-4">
@@ -132,10 +133,10 @@ function CutName({ cut }: { cut: Cut }) {
 }
 
 /**
- * One cut with its entry price per kg. The whole row is a button that opens the cut's detail
- * dialog (quantity choice and Buy on Telegram live there, so the rows stay compact).
+ * One cut with its wholesale price per kg. The whole row is a button that opens the cut's detail
+ * dialog (retail price and Buy on Telegram live there, so the rows stay compact).
  */
-function PricedCutRow({ cut, price }: { cut: Cut; price?: CutPriceView }) {
+function PricedCutRow({ cut, price }: { cut: Cut; price: CutPriceView }) {
   return (
     <li data-panel-cut={cut.id} className="cut-row">
       <button
@@ -158,7 +159,7 @@ function PricedCutRow({ cut, price }: { cut: Cut; price?: CutPriceView }) {
             <CutName cut={cut} />
             <CutCode code={cut.code} className="shrink-0" />
           </span>
-          {price && <EntryPrice price={price} />}
+          <EntryPrice price={price} />
         </span>
         {/* Drawn with borders, not an icon: the map's photo overlay stays the panel's only SVG. */}
         <span aria-hidden className="mr-1 size-2 shrink-0 rotate-45 border-t-2 border-r-2 border-muted-foreground transition-transform group-hover:translate-x-0.5" />

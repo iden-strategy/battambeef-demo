@@ -115,7 +115,7 @@ test.describe("home: performance", () => {
   }
 });
 
-test.describe("farm to table: performance", () => {
+test.describe("About, 72 hours and How to order: performance", () => {
   for (const { width, height } of [
     { width: 390, height: 844 },
     { width: 1440, height: 900 },
@@ -127,15 +127,16 @@ test.describe("farm to table: performance", () => {
         w.__long = [];
         new PerformanceObserver((list) => list.getEntries().forEach((e) => w.__long.push(Math.round(e.duration)))).observe({ type: "longtask" });
       });
-      await page.goto("/en/about#farm-to-table", { waitUntil: "networkidle" });
+      await page.goto("/en/about#chill", { waitUntil: "networkidle" });
       await page.waitForTimeout(1000);
       const cdp = await page.context().newCDPSession(page);
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
       await page.evaluate(() => ((window as unknown as { __long: number[] }).__long = []));
 
-      // From the start of the Farm to Table section (the hash scrolled there) to the 72-hour dial.
+      // From the 72-hour dial (the hash scrolled there) through the end of How to order: the dial's
+      // count, the step photos' reveals and their lazy loading all happen inside this range.
       const start = await page.evaluate(() => scrollY);
-      const end = await page.locator("#chill").evaluate((el) => el.getBoundingClientRect().top + scrollY);
+      const end = await page.locator("#how-to-order").evaluate((el) => el.getBoundingClientRect().bottom + scrollY);
       for (let y = start; y < end; y += 120) {
         await page.mouse.wheel(0, 120);
         await page.waitForTimeout(16);

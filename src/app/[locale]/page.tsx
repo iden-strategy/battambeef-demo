@@ -1,9 +1,10 @@
 import { CutMapTeaser, FeaturedCuts } from "@/components/home/cuts-teaser";
 import { Hero } from "@/components/home/hero";
 import { Statement } from "@/components/home/statement";
+import { HowToOrder } from "@/components/how-to-order";
 import { MarqueeBand } from "@/components/marquee-band";
 import { pageMetadata } from "@/lib/metadata";
-import { BusinessTeaser, FarmPreview, KnowledgeTeaser } from "@/components/home/teasers";
+import { BusinessTeaser, KnowledgeTeaser } from "@/components/home/teasers";
 
 export const generateMetadata = () => pageMetadata("home");
 
@@ -24,8 +25,8 @@ export default function Page() {
       <CutMapTeaser />
       {/* 5. Featured cuts carousel */}
       <FeaturedCuts />
-      {/* 6. Farm to Table preview */}
-      <FarmPreview />
+      {/* 6. How to order (#how-to-order): four steps and Order on Telegram */}
+      <HowToOrder />
       {/* 7. For Business (light) */}
       <BusinessTeaser />
       {/* 8. Beef Knowledge (kraft) */}

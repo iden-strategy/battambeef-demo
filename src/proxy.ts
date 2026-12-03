@@ -12,8 +12,9 @@ const intl = createMiddleware(routing);
  * the browser when the target has none.
  */
 const MOVED: ReadonlyMap<string, string> = new Map([
-  ["/en/farm-to-table", "/en/about#farm-to-table"],
-  ["/km/farm-to-table", "/km/about#farm-to-table"],
+  // The Farm to Table journey was replaced by "How to order" (Round C session 2).
+  ["/en/farm-to-table", "/en/about#how-to-order"],
+  ["/km/farm-to-table", "/km/about#how-to-order"],
   ["/en/beef-cuts", "/en/business/cuts"],
   ["/km/beef-cuts", "/km/business/cuts"],
   ["/en/beef-knowledge", "/en/business/knowledge"],

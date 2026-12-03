@@ -359,11 +359,13 @@ type SelectFieldProps = {
   emptyLabel: { text: string; lang?: string };
   options?: Option[];
   groups?: OptionGroup[];
+  /** Plain options listed after the groups (in no group). */
+  trailingOptions?: Option[];
   defaultValue?: string;
   className?: string;
 };
 
-export function SelectField({ name, optional = false, emptyLabel, options, groups, defaultValue = "", className }: SelectFieldProps) {
+export function SelectField({ name, optional = false, emptyLabel, options, groups, trailingOptions, defaultValue = "", className }: SelectFieldProps) {
   const f = useField(name, optional);
   const opt = (o: Option) => (
     <option key={o.value} value={o.value} lang={o.lang}>
@@ -392,6 +394,7 @@ export function SelectField({ name, optional = false, emptyLabel, options, group
               {g.options.map(opt)}
             </optgroup>
           ))}
+          {trailingOptions?.map(opt)}
         </select>
         <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-muted-foreground" />
       </div>

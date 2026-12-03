@@ -1,7 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import Image from "next/image";
 import { getTranslations } from "next-intl/server";
-import { CountUp } from "@/components/motion/count-up";
 import { ImageReveal } from "@/components/motion/image-reveal";
 import { MagneticButton } from "@/components/motion/magnetic-button";
 import { ParallaxImage } from "@/components/motion/parallax-image";
@@ -11,7 +9,7 @@ import { PlaceholderWord } from "@/components/placeholder-word";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
-import { getBusinessPoints, getChillHours, getCutById, getFeaturedRecipes, getHomeJourneyStages } from "@/lib/data";
+import { getBusinessPoints, getCutById, getFeaturedRecipes } from "@/lib/data";
 
 function TextLink({ href, children, lang }: { href: string; children: string; lang?: string }) {
   return (
@@ -21,113 +19,6 @@ function TextLink({ href, children, lang }: { href: string; children: string; la
         <ArrowRight aria-hidden className="size-4" />
       </Link>
     </Button>
-  );
-}
-
-/**
- * Section 6: Farm to Table preview (dark). Four of the journey stages with the wording of the
- * About page's Farm to Table section; only the 72-hour step states a process fact.
- */
-export async function FarmPreview() {
-  const t = await getTranslations("home.farm");
-  const tj = await getTranslations("farmToTable.journey");
-  const lang = await getFallbackLang();
-  const k = (key: string) => lang(`home.farm.${key}`);
-  const kj = (key: string) => lang(`farmToTable.journey.${key}`);
-  const stages = getHomeJourneyStages();
-  const hours = getChillHours();
-
-  return (
-    <section data-surface="dark" aria-labelledby="farm-heading" className="section">
-      <div className="container-page">
-        <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div>
-            <p className="label text-label" lang={k("label")}>
-              {t("label")}
-            </p>
-            <SplitTextReveal
-              as="h2"
-              id="farm-heading"
-              text={t("title")}
-              lang={k("title")}
-              className="title-lg mt-3 max-w-[16ch] text-balance"
-            />
-          </div>
-          <TextLink href="/about#farm-to-table" lang={k("link")}>
-            {t("link")}
-          </TextLink>
-        </div>
-
-        <ol className="mt-10 grid gap-x-4 gap-y-10 sm:grid-cols-2 md:mt-14 lg:grid-cols-4 lg:gap-x-6">
-          {stages.map((stage, i) => {
-            const name = tj(`stages.${stage.id}.short`);
-            return (
-              <li key={stage.id}>
-                {stage.image ? (
-                  <ImageReveal delay={i * 0.08} className="aspect-[4/3] overflow-hidden rounded-2xl bg-card lg:aspect-[4/5]">
-                    <Image
-                      src={stage.image}
-                      alt={tj(`stages.${stage.id}.imageAlt`)}
-                      lang={kj(`stages.${stage.id}.imageAlt`)}
-                      fill
-                      sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 92vw"
-                      className="object-cover"
-                      style={stage.imagePosition ? { objectPosition: stage.imagePosition } : undefined}
-                    />
-                    {/* The chilling step keeps its "72 hours" count, on a charcoal fade for contrast. */}
-                    {stage.id === "chilling" && (
-                      <p className="absolute inset-x-0 bottom-0 flex items-baseline gap-2 bg-gradient-to-t from-brand-charcoal via-brand-charcoal/75 to-transparent p-5 pt-16">
-                        <CountUp
-                          to={hours}
-                          className="font-display text-[clamp(3.5rem,2.5rem+4vw,6rem)] leading-[0.85] font-black tracking-[-0.04em] text-accent-text"
-                        />
-                        <span className="label text-foreground" lang={k("hours")}>
-                          {t("hours")}
-                        </span>
-                      </p>
-                    )}
-                  </ImageReveal>
-                ) : (
-                  <ImageReveal delay={i * 0.08} className="aspect-[4/3] overflow-hidden rounded-2xl lg:aspect-[4/5]">
-                    <div className="stage-placeholder absolute inset-0 flex flex-col justify-between p-5">
-                      <span className="label tabular text-label" lang={k("stepOf")}>
-                        {t("stepOf", { n: i + 1, total: stages.length })}
-                      </span>
-                      {stage.id === "chilling" ? (
-                        <p className="flex items-baseline gap-2">
-                          <CountUp
-                            to={hours}
-                            className="font-display text-[clamp(4.5rem,3rem+5vw,7.5rem)] leading-[0.85] font-black tracking-[-0.04em] text-accent-text"
-                          />
-                          <span className="label text-foreground" lang={k("hours")}>
-                            {t("hours")}
-                          </span>
-                        </p>
-                      ) : (
-                        <span aria-hidden className="title-md text-foreground/85" lang={kj(`stages.${stage.id}.short`)}>
-                          {name}
-                        </span>
-                      )}
-                    </div>
-                  </ImageReveal>
-                )}
-                <h3 className="title-md mt-5 [--fs:clamp(1.25rem,1.1rem+0.5vw,1.5rem)]" lang={kj(`stages.${stage.id}.title`)}>
-                  {tj(`stages.${stage.id}.title`)}
-                </h3>
-                <p className="body mt-2 text-muted-foreground" lang={kj(`stages.${stage.id}.body`)}>
-                  {tj(`stages.${stage.id}.body`)}
-                </p>
-                {stage.pendingNote && (
-                  <p className="label mt-3 text-muted-foreground" lang={kj("pendingNote")}>
-                    {tj("pendingNote")}
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </section>
   );
 }
 

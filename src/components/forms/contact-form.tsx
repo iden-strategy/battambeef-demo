@@ -13,6 +13,8 @@ export type ContactFormProps = {
   enquiryTypes: Option[];
   /** One group per cow part: "Any <part> cut" (value part:<id>) and its cuts (value cut:<id>). */
   interestGroups: OptionGroup[];
+  /** Cuts that are not on the map (mince), as plain options after the groups (value cut:<id>). */
+  interestOptions: Option[];
   /** Part and cut IDs a "Request a quote" link may preselect. */
   allow: QuoteAllowList;
   /** Quantity per cut (value: tier id from the data: 10 kg, 20 kg, above 20 kg). */
@@ -30,12 +32,12 @@ export type ContactFormProps = {
  * (useSearchParams needs a Suspense boundary so the page stays prerendered); it fills the two
  * selects only while they are still untouched, so nothing the visitor typed can be cleared.
  */
-export function ContactForm({ enquiryTypes, interestGroups, allow, quantities, minimumOrderKg, telegramHref }: ContactFormProps) {
+export function ContactForm({ enquiryTypes, interestGroups, interestOptions, allow, quantities, minimumOrderKg, telegramHref }: ContactFormProps) {
   const t = useTranslations("forms");
   const lang = useFallbackLang();
   const rules = {
     enquiryTypes: enquiryTypes.map((o) => o.value),
-    interests: interestGroups.flatMap((g) => g.options.map((o) => o.value)),
+    interests: [...interestGroups.flatMap((g) => g.options.map((o) => o.value)), ...interestOptions.map((o) => o.value)],
     quantities: quantities.map((o) => o.value),
   };
   const extras = useOrderExtras(minimumOrderKg, telegramHref);
@@ -67,6 +69,7 @@ export function ContactForm({ enquiryTypes, interestGroups, allow, quantities, m
           optional
           emptyLabel={{ text: t("noPreference"), lang: lang("forms.noPreference") }}
           groups={interestGroups}
+          trailingOptions={interestOptions}
           defaultValue=""
         />
       </div>

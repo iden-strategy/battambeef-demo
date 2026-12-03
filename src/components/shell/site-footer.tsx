@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/brand-logo";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
 import { Link } from "@/i18n/navigation";
-import { getContactDetails, getCopyrightYear, getKhmerTranslationStatus, getNavItems, getSocialLinks, getTelegramLink } from "@/lib/data";
+import { getContactDetails, getCopyrightYear, getKhmerTranslationStatus, getNavItems, getSocialLinks, getTelegramLink, getPhoneLink, getEmailLink, getCompany } from "@/lib/data";
 import { showKhmerDraftNotice } from "@/lib/khmer-status";
 
 /** Dark like the page, but one step deeper with a hairline on top (.site-footer in globals.css). */
@@ -18,6 +18,9 @@ export async function SiteFooter() {
   const contacts = getContactDetails();
   const socials = getSocialLinks();
   const telegram = getTelegramLink();
+  const phoneHref = getPhoneLink();
+  const emailHref = getEmailLink();
+  const company = getCompany();
   // "Chat on Telegram", opening in a new tab (Contact column and Follow list).
   const telegramLink = telegram && (
     <a href={telegram} rel="noopener noreferrer" target="_blank" className="hover:underline" lang={f("telegramChat")}>
@@ -76,6 +79,18 @@ export async function SiteFooter() {
                   </dt>
                   {c.key === "telegram" && telegramLink ? (
                     <dd className="body-sm flex min-h-11 items-center">{telegramLink}</dd>
+                  ) : c.key === "phone" && c.value && phoneHref ? (
+                    <dd className="body-sm flex min-h-11 items-center">
+                      <a href={phoneHref} data-footer-phone="" dir="ltr" className="tabular hover:underline">
+                        {c.value}
+                      </a>
+                    </dd>
+                  ) : c.key === "email" && c.value && emailHref ? (
+                    <dd className="body-sm flex min-h-11 items-center">
+                      <a href={emailHref} data-footer-email="" className="[overflow-wrap:anywhere] hover:underline">
+                        {c.value}
+                      </a>
+                    </dd>
                   ) : (
                     <dd className="body-sm text-muted-foreground" lang={c.value ? undefined : f("placeholder")}>
                       {c.value ?? t("placeholder")}
@@ -131,9 +146,14 @@ export async function SiteFooter() {
           </div>
         </div>
 
-        <p className="body-sm mt-14 text-muted-foreground" lang={f("rights")}>
-          {t("rights", { year: String(getCopyrightYear()) })}
-        </p>
+        <div className="mt-14 flex flex-col gap-2 md:flex-row md:items-baseline md:justify-between md:gap-8">
+          <p className="body-sm text-muted-foreground" lang={f("rights")}>
+            {t("rights", { year: String(getCopyrightYear()) })}
+          </p>
+          <p data-company="" className="body-sm text-muted-foreground [overflow-wrap:anywhere] md:max-w-xl md:text-right" lang={f("company")}>
+            {t("company", { company: company.name, address: company.address })}
+          </p>
+        </div>
       </div>
     </footer>
   );

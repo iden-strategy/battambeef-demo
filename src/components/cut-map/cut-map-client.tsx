@@ -14,20 +14,23 @@ import {
   subscribeHash,
 } from "@/components/cut-map/cut-selection";
 import { useFallbackLang } from "@/i18n/use-fallback-lang";
-import type { CowPartGeometry, CowPartId } from "@/lib/data/cow-map";
+import type { CowEmptyRegion, CowPartGeometry, CowPartId } from "@/lib/data/cow-map";
 import type { Cut } from "@/lib/data/cuts";
 import type { CutPriceView } from "@/lib/prices";
 
 export type CutMapClientProps = {
+  /** The parts with cuts: badges, chips and the selectable hash ids. */
   parts: CowPartGeometry[];
+  /** Regions without cuts: drawn on the steer, not selectable (no badge, no chip). */
+  emptyRegions: CowEmptyRegion[];
   /** Cuts of each part, keyed by part id. */
   cutsByPart: Record<string, Cut[]>;
   /** The most cuts any one part has (counted on the server from the data). */
   maxCuts: number;
-  /** Wholesale price per cut id (full map only, formatted on the server). */
+  /** Wholesale price per cut id (full map only, formatted on the server; every cut has one). */
   prices?: Record<string, CutPriceView>;
-  /** The prices are still samples: the panel shows the "Sample" tag. */
-  showSampleTag?: boolean;
+  /** The smallest order per cut, in kg (full map only): the panel's "Wholesale · 10 kg+ per cut". */
+  minimumOrderKg?: number;
   silhouette: string;
   image: { src: string; width: number; height: number };
   /** The photo is the page's LCP image: preload it and fetch it at high priority. */
@@ -36,7 +39,7 @@ export type CutMapClientProps = {
   compact?: boolean;
 };
 
-export function CutMapClient({ parts, cutsByPart, maxCuts, prices, showSampleTag, silhouette, image, preload, compact = false }: CutMapClientProps) {
+export function CutMapClient({ parts, emptyRegions, cutsByPart, maxCuts, prices, minimumOrderKg, silhouette, image, preload, compact = false }: CutMapClientProps) {
   const t = useTranslations("cutMap");
   const locale = useLocale();
   const lang = useFallbackLang();
@@ -83,6 +86,7 @@ export function CutMapClient({ parts, cutsByPart, maxCuts, prices, showSampleTag
         <div className="min-w-0">
           <CutMapSvg
             parts={parts}
+            emptyRegions={emptyRegions}
             names={names}
             langs={langs}
             selectedId={selectedId}
@@ -102,7 +106,7 @@ export function CutMapClient({ parts, cutsByPart, maxCuts, prices, showSampleTag
             cuts={cutsByPart[part.id] ?? []}
             maxCuts={maxCuts}
             prices={prices}
-            showSampleTag={showSampleTag}
+            minimumOrderKg={minimumOrderKg}
             compact={compact}
           />
         </div>

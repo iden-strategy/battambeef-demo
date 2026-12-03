@@ -4,7 +4,7 @@ import { escapeRegExp, FONT_SWAP_BUDGET, readLayoutShifts, waitForMotionReady, w
 
 // Site structure after the navigation restructure: the menu (About · For Business · Order
 // Inquiry, no Home), the logo as the way home, active states, the For Business sub-navigation,
-// the temporary redirects from the old URLs, About's #farm-to-table section, and the quote-link
+// the temporary redirects from the old URLs, About's #how-to-order section, and the quote-link
 // allow-list on the Order Inquiry page.
 
 const MENU = ["About", "For Business", "Order Inquiry"];
@@ -212,7 +212,7 @@ test.describe("For Business sub-navigation", () => {
 
 test.describe("redirects from old URLs", () => {
   const MOVED = [
-    ["/farm-to-table", "/about#farm-to-table"],
+    ["/farm-to-table", "/about#how-to-order"],
     ["/beef-cuts", "/business/cuts"],
     ["/beef-knowledge", "/business/knowledge"],
     ["/for-business", "/business"],
@@ -241,8 +241,8 @@ test.describe("redirects from old URLs", () => {
     await page.goto("/beef-knowledge");
     await expect(page).toHaveURL(/\/en\/business\/knowledge$/);
     await page.goto("/km/farm-to-table");
-    await expect(page).toHaveURL(/\/km\/about#farm-to-table$/);
-    await expect(page.locator("#farm-to-table-heading")).toBeInViewport();
+    await expect(page).toHaveURL(/\/km\/about#how-to-order$/);
+    await expect(page.locator("#how-to-order-heading")).toBeInViewport();
   });
 
   test("the old page paths no longer exist on their own", async ({ request }) => {
@@ -251,47 +251,30 @@ test.describe("redirects from old URLs", () => {
   });
 });
 
-test.describe("About: the Farm to Table section", () => {
-  test("is on /about with its heading, journey, 72 hours and aims; one h1 on the page", async ({ page }) => {
+test.describe("About: How to order (replaced Farm to Table)", () => {
+  test("is on /about after the 72-hour dial; no Farm to Table section is left; one h1 on the page", async ({ page }) => {
     await page.goto("/en/about");
-    const section = page.locator("#farm-to-table");
+    const section = page.locator("#how-to-order");
     await expect(section).toHaveCount(1);
-    await expect(section.locator("#farm-to-table-heading")).toContainText("From Cambodia to your table.");
-    await expect(section.locator("#journey")).toHaveCount(1);
-    await expect(section.locator("#chill")).toHaveCount(1);
-    await expect(section.locator("#result-heading")).toHaveCount(1);
+    await expect(section.locator("#how-to-order-heading")).toContainText("How to order.");
+    // The dial comes first, so the two light sections (72 hours, values) are never back to back.
+    const order = await page
+      .locator("#chill, #how-to-order, section:has(#values-heading)")
+      .evaluateAll((els) => els.map((e) => e.id || "values"));
+    expect(order).toEqual(["chill", "how-to-order", "values"]);
+    await expect(page.locator("#farm-to-table, #journey, #result-heading, #farm-to-table-heading")).toHaveCount(0);
     await expect(page.locator("h1")).toHaveCount(1);
-    // Aims buttons point to the new routes.
-    await expect(section.getByRole("link", { name: "Explore our cuts" })).toHaveAttribute("href", "/en/business/cuts");
   });
 
   for (const width of [390, 1440]) {
-    test(`${width}px: /about#farm-to-table lands on the section below the header; no layout shift`, async ({ page }) => {
+    test(`${width}px: /about#how-to-order lands on the section below the header; no layout shift`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.addInitScript(watchLayoutShifts);
-      await page.goto("/en/about#farm-to-table", { waitUntil: "networkidle" });
-      const top = await page.locator("#farm-to-table").evaluate((el) => el.getBoundingClientRect().top);
+      await page.goto("/en/about#how-to-order", { waitUntil: "networkidle" });
+      const top = await page.locator("#how-to-order").evaluate((el) => el.getBoundingClientRect().top);
       const header = await page.locator("header.site-header").evaluate((el) => el.getBoundingClientRect().height);
       expect(top).toBeGreaterThanOrEqual(header - 1);
       expect(top).toBeLessThan(header + 40);
-
-      if (width >= 1024) {
-        // The desktop journey starts and holds its stage, also after everything above has loaded
-        // (the debounced refresh re-measured the trigger).
-        await expect(page.locator('[data-journey="desktop"][data-pinned]')).toBeAttached();
-        await page.waitForTimeout(400);
-        const { trackTop, range } = await page.locator('[data-journey="desktop"]').evaluate((el: HTMLElement) => ({
-          trackTop: el.getBoundingClientRect().top + scrollY,
-          range: el.offsetHeight - innerHeight,
-        }));
-        await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), trackTop + range * 0.5);
-        await page.waitForTimeout(900);
-        const stage = await page.locator('[data-journey="desktop"] > div').boundingBox();
-        expect(Math.abs(stage!.y)).toBeLessThanOrEqual(1);
-        await expect(page.locator('[data-rail-step][aria-current="step"]')).toHaveAttribute("data-rail-step", "2");
-      } else {
-        await expect(page.locator('[data-journey="stacked"]')).toBeVisible();
-      }
       // Total layout shift from page load. A late font swap is budgeted in font-swap.spec.ts.
       const { cls, fontSwap, shifts } = await readLayoutShifts(page);
       expect(cls, shifts.join("\n")).toBe(0);
@@ -299,12 +282,13 @@ test.describe("About: the Farm to Table section", () => {
     });
   }
 
-  test("Home links to the section (journey preview); the statement links to the About story", async ({ page }) => {
+  test("Home has the section itself and no Farm to Table link; the statement links to the About story", async ({ page }) => {
     await page.goto("/en");
+    await expect(page.locator("#how-to-order")).toHaveCount(1);
     const hrefs = await page
       .locator("#main-content a")
-      .evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? "").filter((h) => h.includes("farm-to-table")));
-    expect(hrefs).toEqual(["/en/about#farm-to-table"]);
+      .evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? "").filter((h) => /farm-to-table|journey/.test(h)));
+    expect(hrefs).toEqual([]);
     await expect(page.locator("#main-content").getByRole("link", { name: "Discover our story" })).toHaveAttribute("href", "/en/about");
   });
 });

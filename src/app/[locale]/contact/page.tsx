@@ -120,18 +120,14 @@ export default async function Page() {
                     options: [
                       { value: `part:${part.id}`, label: tForm("interest.anyCut", { part: partName }), lang: lang("forms.fields.interest.anyCut") },
                       // Cut names are English (Khmer names in the option would mix scripts in one line).
-                      // A cut from two parts (shin) is listed under both.
+                      // A cut from two parts would be listed under both.
                       ...getCutsByPart(part.id).map((cut) => ({ value: `cut:${cut.id}`, label: cut.nameEn, lang: "en" })),
                     ],
                   };
                 }),
-                // Cuts that are not on the map: bones and trimmings.
-                {
-                  label: tForm("interest.otherGroup"),
-                  lang: lang("forms.fields.interest.otherGroup"),
-                  options: getCutsWithoutPart().map((cut) => ({ value: `cut:${cut.id}`, label: cut.nameEn, lang: "en" })),
-                },
               ]}
+              // Cuts that are not on the map (mince): plain options after the groups, in no group.
+              interestOptions={getCutsWithoutPart().map((cut) => ({ value: `cut:${cut.id}`, label: cut.nameEn, lang: "en" }))}
               allow={{
                 parts: parts.map((p) => p.id),
                 cuts: getCuts().map((c) => ({ id: c.id, parts: c.parts })),

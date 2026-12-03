@@ -22,7 +22,7 @@ export const CLIENT_NAMESPACES = [
   "cutMap",
   "cutOptions",
   // The cut grid, key by key. The price strings (PRICE_NAMESPACES) are sent on Our Cuts only, and the
-  // sample note and the business pricing link (beefCuts.grid.price.sampleNote / businessLink) are
+  // price terms and the business pricing link (beefCuts.grid.price.priceTerms / businessLink) are
   // server-rendered.
   "beefCuts.grid.label",
   "beefCuts.grid.title",
@@ -38,24 +38,19 @@ export const CLIENT_NAMESPACES = [
 ] as const;
 
 /**
- * The price blocks' strings (cards, cut-map panel, dialog: quantity choice, price lines, minimum
- * order, Buy on Telegram): ScopedMessages on /business/cuts only.
+ * The price blocks' strings (cards, cut-map panel, dialog: wholesale and retail price, "Price on
+ * request", minimum order, Buy on Telegram): ScopedMessages on /business/cuts only.
  */
 export const PRICE_NAMESPACES = [
   "beefCuts.grid.price.label",
-  "beefCuts.grid.price.sampleTag",
-  "beefCuts.grid.price.tierExact",
-  "beefCuts.grid.price.tierAbove",
-  "beefCuts.grid.price.lineExact",
-  "beefCuts.grid.price.lineAbove",
-  "beefCuts.grid.price.lineEntry",
-  "beefCuts.grid.price.srExact",
-  "beefCuts.grid.price.srAbove",
-  "beefCuts.grid.price.srEntry",
-  "beefCuts.grid.price.groupLabel",
+  "beefCuts.grid.price.perKg",
+  "beefCuts.grid.price.retail",
+  "beefCuts.grid.price.srWholesale",
+  "beefCuts.grid.price.srRetail",
   "beefCuts.grid.price.minimumOrder",
   "beefCuts.grid.price.buy",
   "beefCuts.grid.price.buyFor",
+  "beefCuts.grid.price.quantity",
   "beefCuts.grid.price.orderMessage",
 ] as const;
 

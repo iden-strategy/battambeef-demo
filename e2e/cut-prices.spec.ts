@@ -1,15 +1,16 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { getCowMap, getCuts, getCutsByPart, getMinimumOrderKg, type CowPartId } from "@/lib/data";
-import { CUT_PRICING, QUANTITY_TIERS } from "@/lib/data/cut-prices";
-import { formatPriceAmount, priceNumberLocale, showsSampleLabel, toCutPriceView } from "@/lib/prices";
+import { getCowMap, getCutById, getCuts, getCutsByPart, getMinimumOrderKg, type CowPartId } from "@/lib/data";
+import { CUT_PRICING } from "@/lib/data/cut-prices";
+import { formatPriceAmount, priceNumberLocale, toCutPriceView } from "@/lib/prices";
 import { escapeRegExp, FONT_SWAP_BUDGET, readLayoutShifts, waitForMotionReady, watchLayoutShifts } from "./helpers";
 
-// Wholesale prices on Our Cuts (CLAUDE.md section 12; owner's change list G9, G10, C2, C4, C7):
-// three quantity tiers (10 kg, 20 kg, above 20 kg), each with a price per kg. Cut cards and the cut
-// dialog show the quantity options as the headline (a segmented choice) and the chosen option's
-// price as the line under it; the cut-map panel rows stay compact ("From $x / kg") and open the
-// dialog. The prices are samples, so they are labelled as such. No other page shows a price.
+// Prices on Our Cuts (CLAUDE.md section 12; owner's price list, Round C): one wholesale price per
+// kg for orders of the minimum order (10 kg) or more, shown big, and under it the retail price per
+// kg, small and muted, labelled "Retail price" only. The owner's list is final: every one of our 15
+// cuts is on it, so there is no "Price on request" any more. The cut-map panel rows stay compact
+// (the wholesale price per kg) and open the dialog. The prices are real: no "Sample" tag or note.
+// No other page shows a price.
 
 const en = JSON.parse(readFileSync("messages/en.json", "utf8"));
 const km = JSON.parse(readFileSync("messages/km.json", "utf8"));
@@ -17,6 +18,28 @@ const LOCALES = ["en", "km"] as const;
 type Locale = (typeof LOCALES)[number];
 const P = { en: en.beefCuts.grid.price, km: km.beefCuts.grid.price } as Record<Locale, Record<string, string>>;
 const PART_NAMES = { en: en.cutMap.parts, km: km.cutMap.parts } as Record<Locale, Record<string, string>>;
+
+/**
+ * The owner's price list, written out here exactly as he sent it (retail, wholesale, US dollars per
+ * kg), keyed by our cut id, so a typo in cut-prices.ts fails a test.
+ */
+const OWNER_LIST: Record<string, { retail: number; wholesale: number }> = {
+  ribeye: { retail: 24, wholesale: 20 },
+  striploin: { retail: 22, wholesale: 18 },
+  tenderloin: { retail: 30, wholesale: 25 },
+  rump: { retail: 17, wholesale: 14 },
+  "oyster-blade": { retail: 17, wholesale: 14 },
+  topside: { retail: 15, wholesale: 12.5 },
+  silverside: { retail: 14.5, wholesale: 12 },
+  "eye-round": { retail: 14.5, wholesale: 12 },
+  "neck-chuck": { retail: 17, wholesale: 14 },
+  "shoulder-clod": { retail: 17, wholesale: 14 },
+  brisket: { retail: 14.5, wholesale: 12 },
+  "short-plate": { retail: 14.5, wholesale: 12 },
+  "thin-flank": { retail: 14.5, wholesale: 12 },
+  "heel-muscle": { retail: 19, wholesale: 16 },
+  "trimmings-mince": { retail: 13, wholesale: 11 }, // "Mince" on the list
+};
 
 const cards = (page: Page) => page.locator("#all-cuts ul.grid > li");
 const panelRows = (page: Page) => page.locator("#cut-map [data-panel-cut]");
@@ -27,69 +50,52 @@ const chip = (page: Page, locale: Locale, part: CowPartId) =>
 const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k]));
 
-/** What each tier of a cut's price block must read, in a locale (Khmer pages format amounts the Khmer way). */
-function expectedTiers(cutId: string, locale: Locale) {
-  const prices = CUT_PRICING.prices[cutId];
-  return QUANTITY_TIERS.map((tier) => {
-    const price = prices[tier.id];
-    const perKg = formatPriceAmount(price, locale);
-    if (tier.kind === "above") {
-      return {
-        id: tier.id,
-        label: fill(P[locale].tierAbove, { kg: tier.kg }),
-        line: fill(P[locale].lineAbove, { perKg }),
-        sr: fill(P[locale].srAbove, { perKg, kg: tier.kg }),
-      };
-    }
-    const total = formatPriceAmount({ ...price, amount: Math.round(price.amount * tier.kg * 100) / 100 }, locale);
-    return {
-      id: tier.id,
-      label: fill(P[locale].tierExact, { kg: tier.kg }),
-      line: fill(P[locale].lineExact, { perKg, total }),
-      sr: fill(P[locale].srExact, { perKg, total, kg: tier.kg }),
-    };
-  });
+/** What a cut's price block must read in a locale (Khmer pages format amounts the Khmer way). */
+function expectedPrice(cutId: string, locale: Locale) {
+  const price = CUT_PRICING.prices[cutId];
+  if (!price) throw new Error(`${cutId} has no price`);
+  const wholesale = formatPriceAmount(price.wholesale, locale);
+  const retail = formatPriceAmount(price.retail, locale);
+  return {
+    wholesale: fill(P[locale].perKg, { perKg: wholesale }),
+    retail: fill(P[locale].retail, { perKg: retail }),
+    srWholesale: fill(P[locale].srWholesale, { perKg: wholesale }),
+    sr: `${fill(P[locale].srWholesale, { perKg: wholesale })}. ${fill(P[locale].srRetail, { perKg: retail })}`,
+  };
 }
 
-/** The cut's entry price: the first tier's price per kg at that tier's kg (the minimum order), formatted. */
-function expectedEntry(cutId: string, locale: Locale) {
-  const first = QUANTITY_TIERS[0];
-  const perKg = formatPriceAmount(CUT_PRICING.prices[cutId][first.id], locale);
-  const vars = { perKg, kg: String(first.kg) };
-  return { line: fill(P[locale].lineEntry, vars), sr: fill(P[locale].srEntry, vars) };
-}
-
-/** A card's or the dialog's price block: the three options, the default (first) chosen, its line and spoken text. */
-async function expectTierBlock(block: Locator, cutId: string, locale: Locale) {
-  const tiers = expectedTiers(cutId, locale);
+/** A card's or the dialog's price block: always the wholesale and retail lines; never a quantity choice. */
+async function expectPriceBlock(scope: Locator, cutId: string, locale: Locale) {
+  const block = scope.locator("[data-cut-price]");
   await expect(block, cutId).toHaveCount(1);
-  await expect(block.locator("label[data-tier]"), cutId).toHaveText(tiers.map((t) => t.label));
-  const radios = block.getByRole("radio");
-  await expect(radios, cutId).toHaveCount(3);
-  await expect(radios.first(), cutId).toBeChecked();
-  await expect(block.getByRole("radio", { checked: true }), cutId).toHaveCount(1);
-  // The three lines are all in the page (one cell), only the chosen one is visible.
-  await expect(block.locator("[data-tier-line]"), cutId).toHaveText(tiers.map((t) => t.line));
-  await expect(block.locator("[data-tier-line][data-active]"), cutId).toHaveText(tiers[0].line);
-  await expect(block.locator("[data-tier-line][data-active]"), cutId).toBeVisible();
-  // Screen readers hear one phrase through a polite live region; the visual lines are hidden from them.
+  await expect(scope.locator("[data-price-label]"), cutId).toHaveText(fill(P[locale].label, { kg: getMinimumOrderKg() }));
+  // The tier choice is gone: no radios, no tier options or lines.
+  await expect(block.getByRole("radio"), cutId).toHaveCount(0);
+  await expect(scope.locator("[data-tier], [data-tier-line], [data-tier-choice]"), cutId).toHaveCount(0);
+  const want = expectedPrice(cutId, locale);
+  await expect(block.locator("[data-price-wholesale]"), cutId).toHaveText(want.wholesale);
+  await expect(block.locator("[data-price-retail]"), cutId).toHaveText(want.retail);
+  await expect(block.locator("[data-price-wholesale]"), cutId).toBeVisible();
+  await expect(block.locator("[data-price-retail]"), cutId).toBeVisible();
+  await expect(block.locator("[data-price-on-request]"), cutId).toHaveCount(0);
+  // Screen readers hear one phrase ("per kg" spelled out); the visual lines are hidden from them.
   const sr = block.locator("[data-price-sr]");
-  await expect(sr, cutId).toHaveText(tiers[0].sr);
+  await expect(sr, cutId).toHaveText(want.sr);
   await expect(sr, cutId).toHaveClass(/sr-only/);
-  await expect(sr, cutId).toHaveAttribute("aria-live", "polite");
-  expect(await block.locator(".tier-lines").getAttribute("aria-hidden"), cutId).toBe("true");
-  // The group is labelled for screen readers ("Quantity for <cut>").
-  await expect(block.getByRole("group"), cutId).toHaveAccessibleName(new RegExp(`^${escapeRegExp(P[locale].groupLabel.split("{cut}")[0])}`));
+  for (const sel of ["[data-price-wholesale]", "[data-price-retail]"]) {
+    expect(await block.locator(sel).getAttribute("aria-hidden"), `${cutId} ${sel}`).toBe("true");
+  }
+  // The retail line is the price and its label only: no quantity range, no saving.
+  expect(await block.locator("[data-price-retail]").textContent(), cutId).not.toMatch(/1\s*-\s*9|save|%|១-៩/i);
 }
 
 /**
- * Sizes and contrast of a price block, measured in the page. Colours are normalised through a
- * 1×1 canvas (any CSS colour format), the background is the nearest opaque one behind the text,
- * with any translucent layers in between blended over it. `quantity` / `price` are selectors
- * inside the block.
+ * Sizes, contrast and decoration of elements in a block, measured in the page. Colours are
+ * normalised through a 1×1 canvas (any CSS colour format), the background is the nearest opaque
+ * one behind the text, with any translucent layers in between blended over it.
  */
-function measure(block: Locator, sel: { quantities?: string; price: string }) {
-  return block.evaluate((el, s) => {
+function measure(block: Locator, selectors: string[]) {
+  return block.evaluate((el, sels) => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1;
     const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
@@ -126,89 +132,78 @@ function measure(block: Locator, sel: { quantities?: string; price: string }) {
       const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
       return (hi + 0.05) / (lo + 0.05);
     };
-    const price = el.querySelector(s.price)!;
-    const quantities = s.quantities ? [...el.querySelectorAll(s.quantities)] : [];
-    return {
-      priceSize: parseFloat(getComputedStyle(price).fontSize),
-      priceContrast: contrast(price),
-      quantitySizes: quantities.map((q) => parseFloat(getComputedStyle(q).fontSize)),
-      quantityContrasts: quantities.map((q) => contrast(q)),
-    };
-  }, sel);
+    return sels.map((s) => {
+      const node = el.querySelector(s)!;
+      const style = getComputedStyle(node);
+      return { size: parseFloat(style.fontSize), contrast: contrast(node), decoration: style.textDecorationLine };
+    });
+  }, selectors);
 }
 
-/** Card and dialog: every option (chosen or not) larger than the price; price ≥ 14px; all ≥ 4.5:1. */
+/** Card and dialog: the wholesale price visibly larger than the retail line; retail ≥ 14px; both ≥ 4.5:1; no strikethrough. */
 async function expectReadable(block: Locator, what: string) {
-  const m = await measure(block, { quantities: "label[data-tier] [data-price-quantity]", price: "[data-tier-line][data-active]" });
-  expect(m.quantitySizes, what).toHaveLength(3);
-  for (const size of m.quantitySizes) expect(size, `${what}: option larger than price`).toBeGreaterThan(m.priceSize);
-  expect(m.priceSize, `${what}: price at least 14px`).toBeGreaterThanOrEqual(14);
-  expect(m.priceContrast, `${what}: price contrast`).toBeGreaterThanOrEqual(4.5);
-  for (const c of m.quantityContrasts) expect(c, `${what}: option contrast`).toBeGreaterThanOrEqual(4.5);
+  const [wholesale, retail] = await measure(block, ["[data-price-wholesale]", "[data-price-retail]"]);
+  expect(wholesale.size, `${what}: wholesale larger than retail`).toBeGreaterThan(retail.size * 1.5);
+  expect(retail.size, `${what}: retail at least 14px`).toBeGreaterThanOrEqual(14);
+  expect(wholesale.contrast, `${what}: wholesale contrast`).toBeGreaterThanOrEqual(4.5);
+  expect(retail.contrast, `${what}: retail contrast`).toBeGreaterThanOrEqual(4.5);
+  expect(retail.decoration, `${what}: retail not struck through`).toBe("none");
+  expect(wholesale.decoration, `${what}: wholesale not struck through`).toBe("none");
 }
 
-test.describe("wholesale prices: data and logic (no browser)", () => {
-  test("three quantity tiers from the data: 10 kg, 20 kg, above 20 kg; minimum order 10 kg per cut", () => {
-    expect(QUANTITY_TIERS).toEqual([
-      { id: "kg10", kg: 10, kind: "exact" },
-      { id: "kg20", kg: 20, kind: "exact" },
-      { id: "above20", kg: 20, kind: "above" },
-    ]);
-    expect(getMinimumOrderKg()).toBe(10);
-    expect(CUT_PRICING.minimumOrderKg).toBe(10);
-    // No tier is smaller than the minimum, and the smallest tier is the minimum.
-    for (const tier of QUANTITY_TIERS) expect(tier.kg, tier.id).toBeGreaterThanOrEqual(getMinimumOrderKg());
-    expect(Math.min(...QUANTITY_TIERS.map((t) => t.kg))).toBe(getMinimumOrderKg());
+/** The page's visible text (the message payload in <script> tags is not shown). */
+const visibleText = (page: Page) =>
+  page.evaluate(() => {
+    const body = document.body.cloneNode(true) as HTMLElement;
+    body.querySelectorAll("script, style, template, noscript").forEach((el) => el.remove());
+    return body.textContent ?? "";
   });
 
-  test("every cut has the three tiers, per-kg amounts > 0 that never rise from tier to tier, one valid currency", () => {
-    expect(Object.keys(CUT_PRICING.prices).sort()).toEqual(getCuts().map((c) => c.id).sort());
-    for (const [id, prices] of Object.entries(CUT_PRICING.prices)) {
-      expect(Object.keys(prices), id).toEqual(QUANTITY_TIERS.map((t) => t.id));
-      const list = QUANTITY_TIERS.map((t) => prices[t.id]);
-      for (const price of list) {
+test.describe("prices: data and logic (no browser)", () => {
+  test("the prices are the owner's list exactly: wholesale and retail per kg in USD; minimum order 10 kg per cut", () => {
+    expect(getMinimumOrderKg()).toBe(10);
+    expect(CUT_PRICING.minimumOrderKg).toBe(10);
+    const fromData = Object.fromEntries(
+      Object.entries(CUT_PRICING.prices).map(([id, p]) => [id, { retail: p!.retail.amount, wholesale: p!.wholesale.amount }]),
+    );
+    expect(fromData).toEqual(OWNER_LIST);
+    for (const [id, p] of Object.entries(CUT_PRICING.prices)) {
+      expect(getCutById(id), `${id} is one of our cuts`).toBeDefined();
+      expect(Object.keys(p!).sort(), id).toEqual(["retail", "wholesale"]);
+      for (const price of [p!.wholesale, p!.retail]) {
         expect(Object.keys(price).sort(), id).toEqual(["amount", "currency"]);
-        expect(price.amount, id).toBeGreaterThan(0);
-        expect(price.currency, id).toMatch(/^[A-Z]{3}$/);
-        expect(Intl.supportedValuesOf("currency"), id).toContain(price.currency);
+        expect(price.currency, id).toBe("USD");
       }
-      expect(new Set(list.map((p) => p.currency)).size, `${id}: one currency`).toBe(1);
-      for (let i = 1; i < list.length; i++) {
-        expect(list[i].amount, `${id}: ${QUANTITY_TIERS[i].id} not dearer per kg than ${QUANTITY_TIERS[i - 1].id}`).toBeLessThanOrEqual(list[i - 1].amount);
-      }
+      expect(p!.wholesale.amount, `${id}: wholesale below retail`).toBeLessThan(p!.retail.amount);
     }
   });
 
-  test("the file is marked TODO-VERIFY and is still a sample", () => {
-    expect(readFileSync("src/lib/data/cut-prices.ts", "utf8")).toContain("TODO-VERIFY");
-    expect(CUT_PRICING.status).toBe("sample");
+  test("the owner's list is final: our cuts are exactly the 15 cuts on it, each with a price", () => {
+    expect(getCuts()).toHaveLength(15);
+    expect(getCuts().map((c) => c.id).sort()).toEqual(Object.keys(OWNER_LIST).sort());
+    for (const cut of getCuts()) expect(CUT_PRICING.prices[cut.id], cut.id).toBeDefined();
+    // "Mince" on the owner's list is our trimmings-mince, now named Mince (confirmed, no guess left).
+    expect(getCutById("trimmings-mince")?.nameEn).toBe("Mince");
   });
 
-  test("amounts use the currency's own format; totals and the lowest price come from the data", () => {
-    expect(formatPriceAmount({ amount: 560, currency: "USD" }, "en")).toBe("$560");
-    expect(formatPriceAmount({ amount: 9.5, currency: "USD" }, "en")).toBe("$9.50");
-    expect(formatPriceAmount({ amount: 560, currency: "USD" }, "km")).toBe("560$");
-    // KHR later: no component change, the currency field drives the format.
+  test("the price file has no sample status and no unconfirmed match left", () => {
+    const file = readFileSync("src/lib/data/cut-prices.ts", "utf8");
+    expect(file).not.toMatch(/\bsample\b|status/i);
+    expect(file).not.toMatch(/TODO-VERIFY|Price on request/);
+    expect(file).toMatch(/"trimmings-mince": usd\(13, 11\), \/\/ list: Mince$/m);
+    expect(CUT_PRICING).not.toHaveProperty("status");
+  });
+
+  test("amounts use the currency's own format, US dollars always with cents", () => {
+    expect(formatPriceAmount({ amount: 20, currency: "USD" }, "en")).toBe("$20.00");
+    expect(formatPriceAmount({ amount: 12.5, currency: "USD" }, "en")).toBe("$12.50");
+    expect(formatPriceAmount({ amount: 20, currency: "USD" }, "km")).toBe("20.00$");
+    // KHR later: no component change, the currency field drives the format (whole riel).
     expect(formatPriceAmount({ amount: 48000, currency: "KHR" }, "km")).toBe("48,000៛");
 
     const usd = (amount: number) => ({ amount, currency: "USD" });
-    expect(toCutPriceView({ kg10: usd(11), kg20: usd(10), above20: usd(9.5) }, QUANTITY_TIERS, "en")).toEqual({
-      tiers: [
-        { id: "kg10", kind: "exact", kg: 10, perKg: "$11", total: "$110" },
-        { id: "kg20", kind: "exact", kg: 20, perKg: "$10", total: "$200" },
-        { id: "above20", kind: "above", kg: 20, perKg: "$9.50", total: undefined },
-      ],
-      entry: { perKg: "$11", kg: 10 },
-    });
-    // Totals are rounded to cents (no floating-point noise), and sizes come from the tiers.
-    const odd = toCutPriceView({ kg10: usd(0.1), kg20: usd(0.07), above20: usd(0.05) }, [{ id: "kg10", kg: 30, kind: "exact" }, ...QUANTITY_TIERS.slice(1)], "en")!;
-    expect(odd.tiers[0].total).toBe("$3");
-    expect(odd.tiers[1].total).toBe("$1.40");
-    // Entry price: always the first tier (the minimum order), even when a later tier is cheaper or dearer.
-    expect(toCutPriceView({ kg10: usd(5), kg20: usd(10), above20: usd(9) }, QUANTITY_TIERS, "en")!.entry).toEqual({ perKg: "$5", kg: 10 });
-    // A cut without a price for every tier shows no price block at all.
-    expect(toCutPriceView({ kg10: usd(5) }, QUANTITY_TIERS, "en")).toBeUndefined();
-    expect(toCutPriceView(undefined, QUANTITY_TIERS, "en")).toBeUndefined();
+    expect(toCutPriceView({ wholesale: usd(20), retail: usd(24) }, "en")).toEqual({ wholesale: "$20.00", retail: "$24.00" });
+    expect(toCutPriceView({ wholesale: usd(12.5), retail: usd(15) }, "km")).toEqual({ wholesale: "12.50$", retail: "15.00$" });
     // The price components' code (comments aside) never hard-codes a quantity.
     for (const file of ["src/components/cuts-grid/wholesale-price.tsx", "src/components/cuts-grid/buy-on-telegram.tsx", "src/lib/prices.ts", "src/lib/price-views.ts"]) {
       const code = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
@@ -216,70 +211,74 @@ test.describe("wholesale prices: data and logic (no browser)", () => {
     }
   });
 
-  test("the sample label shows only while the status is sample", () => {
-    expect(showsSampleLabel("sample")).toBe(true);
-    expect(showsSampleLabel("verified")).toBe(false);
+  test("the retired Sample, tier and Price on request strings are gone from both message files", () => {
+    for (const messages of [en, km]) {
+      const keys = Object.keys(messages.beefCuts.grid.price);
+      for (const gone of ["sampleTag", "sampleNote", "tierExact", "tierAbove", "lineExact", "lineAbove", "lineEntry", "srExact", "srAbove", "srEntry", "groupLabel", "onRequest"]) {
+        expect(keys, gone).not.toContain(gone);
+      }
+    }
   });
 
   test("one switch for the number format: the page locale only when every price string is translated", () => {
     const allEnglish = () => "en" as const;
     const allTranslated = () => undefined;
-    const onlyLineTranslated = (key: string) => (key.endsWith(".lineExact") ? undefined : ("en" as const));
+    const onlyPerKgTranslated = (key: string) => (key.endsWith(".perKg") ? undefined : ("en" as const));
     expect(priceNumberLocale("km", allEnglish)).toBe("en");
-    expect(priceNumberLocale("km", onlyLineTranslated)).toBe("en");
+    expect(priceNumberLocale("km", onlyPerKgTranslated)).toBe("en");
     expect(priceNumberLocale("km", allTranslated)).toBe("km");
     expect(priceNumberLocale("en", allTranslated)).toBe("en");
   });
 });
 
-test.describe("wholesale prices: cut cards", () => {
+test.describe("prices: cut cards", () => {
   for (const locale of LOCALES) {
-    test(`${locale}: every card shows Wholesale, Sample, the three quantity options (10 kg chosen) and its price line`, async ({ page }) => {
+    test(`${locale}: every card shows the label, then its wholesale and retail price; Buy on Telegram on every card`, async ({ page }) => {
       await page.goto(`/${locale}/business/cuts`);
       await page.locator("#all-cuts").scrollIntoViewIfNeeded();
-      await expect(cards(page)).toHaveCount(20);
-      await expect(page.locator("#all-cuts [data-cut-price]")).toHaveCount(20);
+      await expect(cards(page)).toHaveCount(15);
+      await expect(page.locator("#all-cuts [data-cut-price]")).toHaveCount(15);
+      await expect(page.locator("#all-cuts [data-price-wholesale]")).toHaveCount(15);
+      await expect(page.locator("#all-cuts [data-price-retail]")).toHaveCount(15);
+      await expect(page.locator("[data-price-on-request]")).toHaveCount(0);
       const byName = new Map(getCuts().map((c) => [c.nameEn, c.id]));
       for (const card of await cards(page).all()) {
         const name = (await card.locator("span[lang=en]").first().textContent())!;
         const id = byName.get(name)!;
-        const block = card.locator("[data-cut-price]");
-        await expectTierBlock(block, id, locale);
-        await expect(card.locator("[data-price-label]"), name).toHaveText(P[locale].label);
-        // The status is "sample": every card carries the small tag beside the label.
-        await expect(card.locator("[data-sample-tag]"), name).toHaveText(P[locale].sampleTag);
-        // One button opens the dialog; the choice and Buy on Telegram sit outside it.
+        await expectPriceBlock(card, id, locale);
+        // One button opens the dialog; the prices and Buy on Telegram sit outside it.
         await expect(card.getByRole("button"), name).toHaveCount(1);
-        expect(await block.evaluate((el) => !!el.closest("button")), name).toBe(false);
+        expect(await card.locator("[data-cut-price]").evaluate((el) => !!el.closest("button")), name).toBe(false);
         await expect(card.locator("[data-buy-telegram]"), name).toHaveCount(1);
         if (locale === "km") {
           // Translated text is not marked as English.
-          for (const sel of ["[data-price-label]", "[data-sample-tag]", "[data-price-sr]", "[data-tier-line][data-active]"]) {
-            expect(await card.locator(sel).getAttribute("lang"), `${name} ${sel}`).toBeNull();
-          }
-          for (const lang of await block.locator("[data-price-quantity]").evaluateAll((els) => els.map((e) => e.getAttribute("lang")))) {
-            expect(lang, name).toBeNull();
+          for (const sel of ["[data-price-label]", "[data-price-sr] > span", "[data-price-wholesale]", "[data-price-retail]"]) {
+            for (const lang of await card.locator(sel).evaluateAll((els) => els.map((e) => e.getAttribute("lang")))) {
+              expect(lang, `${name} ${sel}`).toBeNull();
+            }
           }
         }
       }
     });
   }
 
-  test("card: every option is larger than the price; price at least 14px; 4.5:1 contrast", async ({ page }) => {
+  test("card: the wholesale price is visibly larger than the retail line; retail at least 14px; 4.5:1; no strikethrough", async ({ page }) => {
     for (const { width, height } of [
       { width: 390, height: 844 },
       { width: 1440, height: 900 },
     ]) {
       await page.setViewportSize({ width, height });
       await page.goto("/en/business/cuts");
-      const card = cards(page).filter({ hasText: "Tenderloin" });
-      await card.scrollIntoViewIfNeeded();
-      await expectReadable(card.locator("[data-cut-price]"), `card ${width}px`);
+      for (const name of ["Tenderloin", "Topside"]) {
+        const card = cards(page).filter({ hasText: name });
+        await card.scrollIntoViewIfNeeded();
+        await expectReadable(card.locator("[data-cut-price]"), `card ${name} ${width}px`);
+      }
     }
   });
 
   for (const locale of LOCALES) {
-    test(`${locale}: "Minimum order: 10 kg per cut" is clearly visible above the cut list; one sample note`, async ({ page }) => {
+    test(`${locale}: "Minimum order: 10 kg per cut" is clearly visible above the cut list, with the price terms`, async ({ page }) => {
       await page.goto(`/${locale}/business/cuts`);
       const minimum = page.locator("[data-price-note] [data-minimum-order]");
       await minimum.scrollIntoViewIfNeeded();
@@ -289,12 +288,38 @@ test.describe("wholesale prices: cut cards", () => {
       const [note, firstCard] = [await minimum.boundingBox(), await cards(page).first().boundingBox()];
       expect(note!.y + note!.height).toBeLessThan(firstCard!.y);
       // Readable: at least 16px, kraft on charcoal (accent text) at 4.5:1 or more.
-      const m = await measure(page.locator("[data-price-note]"), { price: "[data-minimum-order]" });
-      expect(m.priceSize).toBeGreaterThanOrEqual(16);
-      expect(m.priceContrast).toBeGreaterThanOrEqual(4.5);
-      await expect(page.locator("[data-sample-note]")).toHaveCount(1);
-      await expect(page.locator("[data-sample-note]")).toHaveText(P[locale].sampleNote);
-      if (locale === "km") expect(await minimum.getAttribute("lang")).toBeNull();
+      const [m] = await measure(page.locator("[data-price-note]"), ["[data-minimum-order]"]);
+      expect(m.size).toBeGreaterThanOrEqual(16);
+      expect(m.contrast).toBeGreaterThanOrEqual(4.5);
+      // "Prices in USD per kg. Prices may change.", once, readable.
+      const terms = page.locator("[data-price-terms]");
+      await expect(terms).toHaveCount(1);
+      await expect(terms).toHaveText(P[locale].priceTerms);
+      await expect(terms).toBeVisible();
+      const [t] = await measure(page.locator("[data-price-note]"), ["[data-price-terms]"]);
+      expect(t.size).toBeGreaterThanOrEqual(14);
+      expect(t.contrast).toBeGreaterThanOrEqual(4.5);
+      if (locale === "km") {
+        expect(await minimum.getAttribute("lang")).toBeNull();
+        expect(await terms.getAttribute("lang")).toBeNull();
+        await expect(terms).toContainText("តម្លៃអាចប្រែប្រួល");
+      }
+    });
+  }
+
+  for (const locale of LOCALES) {
+    test(`${locale}: no "Sample" anywhere on Our Cuts (no tag, no note, no payload strings)`, async ({ page, request }) => {
+      await page.goto(`/${locale}/business/cuts`);
+      await expect(page.locator("[data-sample-tag], [data-sample-note]")).toHaveCount(0);
+      const text = await visibleText(page);
+      expect(text).not.toMatch(/\bSample\b|Sample prices|illustration only/i);
+      expect(text).not.toContain("តម្លៃគំរូ");
+      // The price areas carry no Khmer "sample" word either.
+      for (const area of await page.locator("[data-cut-price], [data-price-label], [data-price-note]").allTextContents()) {
+        expect(area).not.toContain("គំរូ");
+      }
+      const html = await (await request.get(`/${locale}/business/cuts`)).text();
+      for (const key of ["sampleTag", "sampleNote"]) expect(html, key).not.toContain(`\\"${key}\\"`);
     });
   }
 
@@ -348,30 +373,30 @@ test.describe("wholesale prices: cut cards", () => {
     }
   });
 
-  test("client payload: the price blocks' strings only; sample note and volumes link stay on the server", async ({ request }) => {
+  test("client payload: the price blocks' strings only; the price terms and volumes link stay on the server", async ({ request }) => {
     const html = await (await request.get("/en/business/cuts")).text();
-    for (const key of ["tierExact", "lineExact", "lineEntry", "srExact", "sampleTag", "orderMessage", "minimumOrder"]) {
+    for (const key of ["label", "perKg", "retail", "srWholesale", "srRetail", "quantity", "orderMessage", "minimumOrder"]) {
       expect(html, key).toContain(`\\"${key}\\"`);
     }
-    expect(html).not.toContain('\\"sampleNote\\"');
+    expect(html).not.toContain('\\"priceTerms\\"');
     expect(html).not.toContain('\\"businessLink\\"');
-    // The retired single-price strings are gone.
-    expect(html).not.toContain('\\"srLabel\\"');
-    expect(html).not.toContain('\\"moreAria\\"');
+    // The retired tier, sample and Price on request strings are gone.
+    for (const key of ["tierExact", "lineExact", "srExact", "groupLabel", "sampleTag", "sampleNote", "srLabel", "moreAria", "onRequest"]) {
+      expect(html, key).not.toContain(`\\"${key}\\"`);
+    }
   });
 
-  test("Khmer page: the sample note and the volumes link are Khmer", async ({ page }) => {
+  test("Khmer page: the price terms and the volumes link are Khmer", async ({ page }) => {
     await page.goto("/km/business/cuts");
-    await expect(page.locator("[data-sample-note]")).toHaveCount(1);
-    await expect(page.locator("[data-sample-note]")).toHaveText(P.km.sampleNote);
+    await expect(page.locator("[data-price-terms]")).toHaveText(P.km.priceTerms);
     await expect(page.locator("[data-price-note] a")).toHaveText(P.km.businessLink);
     await expect(page.locator("[data-price-note] a")).toHaveAttribute("href", "/km/business#enquiry");
   });
 });
 
-test.describe("wholesale prices: cut-map panel (compact rows)", () => {
+test.describe("prices: cut-map panel (compact rows)", () => {
   for (const locale of LOCALES) {
-    test(`${locale}: every part lists exactly its cuts, each with its entry price ("<price> / kg at <minimum> kg") and no controls inside the row`, async ({ page }) => {
+    test(`${locale}: every part lists exactly its cuts, each with its wholesale price per kg, and no controls inside the row`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/${locale}/business/cuts`);
       for (const part of getCowMap().parts) {
@@ -380,23 +405,24 @@ test.describe("wholesale prices: cut-map panel (compact rows)", () => {
         const cuts = getCutsByPart(part.id);
         await expect(panelRows(page)).toHaveCount(cuts.length);
         expect(await panelRows(page).evaluateAll((els) => els.map((e) => e.getAttribute("data-panel-cut"))), part.id).toEqual(cuts.map((c) => c.id));
-        // Shown once for the list: the "Wholesale" label and the "Sample" tag.
-        await expect(page.locator("#cut-map [data-price-label]")).toHaveText(P[locale].label);
-        await expect(page.locator("#cut-map [data-sample-tag]")).toHaveText(P[locale].sampleTag);
+        // Shown once for the list: the label, and no "Sample" tag.
+        await expect(page.locator("#cut-map [data-price-label]")).toHaveText(fill(P[locale].label, { kg: getMinimumOrderKg() }));
+        await expect(page.locator("#cut-map [data-sample-tag]")).toHaveCount(0);
         for (const cut of cuts) {
           const row = page.locator(`#cut-map [data-panel-cut="${cut.id}"]`);
           // Cut name in the page's language (English while a Khmer name is missing).
           const name = locale === "km" && cut.nameKm ? cut.nameKm : cut.nameEn;
           await expect(row.locator("[data-cut-name]"), cut.id).toHaveText(name);
           await expect(row.locator("[data-cut-name]"), cut.id).toHaveAttribute("lang", locale === "km" && cut.nameKm ? "km" : "en");
-          const from = expectedEntry(cut.id, locale);
-          await expect(row.locator("[data-price-entry]"), cut.id).toHaveText(from.line);
-          await expect(row.locator("[data-price-sr]"), cut.id).toHaveText(from.sr);
+          const want = expectedPrice(cut.id, locale);
+          await expect(row.locator("[data-price-entry]"), cut.id).toHaveText(want.wholesale);
+          await expect(row.locator("[data-price-sr]"), cut.id).toHaveText(want.srWholesale);
           expect(await row.locator("[data-price-entry]").evaluate((el) => !!el.closest("[aria-hidden=true]")), cut.id).toBe(true);
+          await expect(row.locator("[data-price-on-request]"), cut.id).toHaveCount(0);
           await expect(row.getByRole("button"), cut.id).toHaveCount(1);
           await expect(row.getByRole("button"), cut.id).toHaveAttribute("aria-haspopup", "dialog");
-          // Compact: no quantity choice and no Buy button in the row (they are in the dialog).
-          await expect(row.locator("input, a, [data-tier-line]"), cut.id).toHaveCount(0);
+          // Compact: no retail line and no Buy button in the row (they are in the dialog).
+          await expect(row.locator("input, a, [data-price-retail]"), cut.id).toHaveCount(0);
         }
       }
       // The panel buttons keep their V2 wording.
@@ -408,18 +434,20 @@ test.describe("wholesale prices: cut-map panel (compact rows)", () => {
     });
   }
 
-  test("panel row: the From price is at least 14px with 4.5:1 contrast", async ({ page }) => {
+  test("panel row: the price is at least 14px with 4.5:1 contrast", async ({ page }) => {
     for (const { width, height } of [
       { width: 390, height: 844 },
       { width: 1440, height: 900 },
     ]) {
       await page.setViewportSize({ width, height });
       await page.goto("/en/business/cuts#rib");
-      const row = page.locator('#cut-map [data-panel-cut="ribeye"]');
-      await row.scrollIntoViewIfNeeded();
-      const m = await measure(row, { price: "[data-price-entry]" });
-      expect(m.priceSize, `${width}px`).toBeGreaterThanOrEqual(14);
-      expect(m.priceContrast, `${width}px`).toBeGreaterThanOrEqual(4.5);
+      for (const [id, sel] of [["ribeye", "[data-price-entry]"]] as const) {
+        const row = page.locator(`#cut-map [data-panel-cut="${id}"]`);
+        await row.scrollIntoViewIfNeeded();
+        const [m] = await measure(row, [sel]);
+        expect(m.size, `${id} ${width}px`).toBeGreaterThanOrEqual(14);
+        expect(m.contrast, `${id} ${width}px`).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 
@@ -460,7 +488,7 @@ test.describe("wholesale prices: cut-map panel (compact rows)", () => {
     }
   }
 
-  test("a row opens its cut's dialog with the full quantity choice and Buy on Telegram; focus returns to the row", async ({ page }) => {
+  test("a row opens its cut's dialog with the price block and Buy on Telegram; focus returns to the row", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business/cuts#loin");
     await waitForMotionReady(page);
@@ -469,8 +497,8 @@ test.describe("wholesale prices: cut-map panel (compact rows)", () => {
       const row = page.locator(`#cut-map [data-panel-cut="${cut.id}"] button`);
       await row.click();
       await expect(dialog.getByRole("heading", { name: cut.nameEn })).toBeVisible();
-      await expectTierBlock(dialog.locator("[data-cut-price]"), cut.id, "en");
-      await expect(dialog.locator("[data-sample-tag]")).toHaveText("Sample");
+      await expectPriceBlock(dialog, cut.id, "en");
+      await expect(dialog.locator("[data-sample-tag]")).toHaveCount(0);
       await expect(dialog.locator(`[data-buy-telegram="${cut.id}"]`)).toHaveCount(1);
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
@@ -507,9 +535,9 @@ test.describe("wholesale prices: cut-map panel (compact rows)", () => {
   });
 });
 
-test.describe("wholesale prices: cut dialog", () => {
+test.describe("prices: cut dialog", () => {
   for (const locale of LOCALES) {
-    test(`${locale}: the dialog shows Wholesale, Sample, the quantity choice, the minimum order and Buy on Telegram first`, async ({ page }) => {
+    test(`${locale}: the dialog shows the label, the wholesale and retail price, the minimum order and Buy on Telegram first`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/${locale}/business/cuts`);
       const card = cards(page).filter({ hasText: "Ribeye" }).getByRole("button");
@@ -517,9 +545,8 @@ test.describe("wholesale prices: cut dialog", () => {
       await card.click();
       const dialog = page.getByRole("dialog");
       await expect(dialog).toBeVisible();
-      await expectTierBlock(dialog.locator("[data-cut-price]"), "ribeye", locale);
-      await expect(dialog.locator("[data-price-label]")).toHaveText(P[locale].label);
-      await expect(dialog.locator("[data-sample-tag]")).toHaveText(P[locale].sampleTag);
+      await expectPriceBlock(dialog, "ribeye", locale);
+      await expect(dialog.locator("[data-sample-tag]")).toHaveCount(0);
       const minimum = dialog.locator("[data-minimum-order]");
       await expect(minimum).toHaveText(fill(P[locale].minimumOrder, { kg: getMinimumOrderKg() }));
       await expect(minimum).toBeVisible();
@@ -529,9 +556,22 @@ test.describe("wholesale prices: cut dialog", () => {
       expect(names.slice(-3)).toEqual(["ribeye", locale === "en" ? "Request a proposal" : km.beefCuts.detail.requestQuote, locale === "en" ? "Show on the cow" : km.beefCuts.detail.showOnCow]);
       await expect(dialog.locator("[data-buy-telegram]")).toHaveAttribute("data-variant", "default");
     });
+
+    test(`${locale}: Mince (the cut not on the map) shows its wholesale and retail price in its dialog, with the minimum order and Buy on Telegram`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`/${locale}/business/cuts`);
+      const card = cards(page).filter({ has: page.locator("span[lang=en]", { hasText: /^Mince$/ }) }).getByRole("button");
+      await card.scrollIntoViewIfNeeded();
+      await card.click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await expectPriceBlock(dialog, "trimmings-mince", locale);
+      await expect(dialog.locator("[data-minimum-order]")).toHaveText(fill(P[locale].minimumOrder, { kg: getMinimumOrderKg() }));
+      await expect(dialog.locator('[data-buy-telegram="trimmings-mince"]')).toHaveCount(1);
+    });
   }
 
-  test("dialog: every option larger than the price; price at least 14px; 4.5:1 contrast", async ({ page }) => {
+  test("dialog: the wholesale price is visibly larger than the retail line; retail at least 14px; 4.5:1; no strikethrough", async ({ page }) => {
     for (const { width, height } of [
       { width: 390, height: 844 },
       { width: 1440, height: 900 },
@@ -550,28 +590,26 @@ test.describe("wholesale prices: cut dialog", () => {
   });
 });
 
-test.describe("wholesale prices: layout", () => {
+test.describe("prices: layout", () => {
   for (const locale of LOCALES) {
-    test(`360px (${locale}): no sideways scroll; every price block and option fits its card or row`, async ({ page }) => {
+    test(`360px (${locale}): no sideways scroll; every price block fits its card or row`, async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 });
       await page.goto(`/${locale}/business/cuts#round`);
       await page.locator("#all-cuts").scrollIntoViewIfNeeded();
-      await expect(page.locator("#all-cuts [data-cut-price]")).toHaveCount(20);
+      await expect(page.locator("#all-cuts [data-cut-price]")).toHaveCount(15);
       await expect(panelRows(page)).toHaveCount(getCutsByPart("round").length);
       const problems = await page.locator("[data-cut-price]").evaluateAll((els) =>
         els.flatMap((el) => {
-          const box = el.closest("li")!.getBoundingClientRect();
+          const box = (el.closest("li") ?? el.closest("[role=dialog]"))!.getBoundingClientRect();
           const r = el.getBoundingClientRect();
           const inside = r.left >= box.left - 0.5 && r.right <= box.right + 0.5;
-          const spill = [...el.querySelectorAll<HTMLElement>(".tier-segment, [data-tier-line], [data-price-entry]")].some(
-            (s) => s.scrollWidth > s.clientWidth + 0.5,
-          );
+          const spill = [...el.querySelectorAll<HTMLElement>(".price-main, .price-retail, .price-line")].some((s) => s.scrollWidth > s.clientWidth + 0.5);
           return inside && !spill && el.scrollWidth <= el.clientWidth ? [] : [el.textContent];
         }),
       );
       expect(problems).toEqual([]);
-      // Touch targets: every option and Buy button at least 44px tall.
-      const small = await page.locator("#all-cuts .tier-segment, #all-cuts [data-buy-telegram]").evaluateAll((els) =>
+      // Touch targets: every Buy button at least 44px tall.
+      const small = await page.locator("#all-cuts [data-buy-telegram]").evaluateAll((els) =>
         els.filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent),
       );
       expect(small).toEqual([]);
@@ -637,22 +675,20 @@ test.describe("wholesale prices: layout", () => {
   }
 });
 
-test.describe("wholesale prices: nowhere else", () => {
+test.describe("prices: nowhere else", () => {
   for (const locale of LOCALES) {
     for (const path of ["", "/business", "/business/knowledge", "/about", "/contact", "/no-such-page"]) {
       test(`/${locale}${path || " (home)"} shows no prices`, async ({ page }) => {
         await page.goto(`/${locale}${path}`);
         await expect(
-          page.locator("[data-cut-price], [data-price-label], [data-price-note], [data-sample-note], [data-sample-tag], [data-tier-line], [data-buy-telegram]"),
+          page.locator(
+            "[data-cut-price], [data-price-label], [data-price-note], [data-price-terms], [data-price-wholesale], [data-price-retail], [data-price-on-request], [data-sample-note], [data-sample-tag], [data-tier-line], [data-buy-telegram]",
+          ),
         ).toHaveCount(0);
-        // Visible page text only (the message payload in <script> tags is not shown).
-        const text = await page.evaluate(() => {
-          const body = document.body.cloneNode(true) as HTMLElement;
-          body.querySelectorAll("script, style, template, noscript").forEach((el) => el.remove());
-          return body.textContent ?? "";
-        });
-        expect(text).not.toMatch(/Retail price|Sample prices|\$\s?\d|\d\s?\$|\bUSD\b|៛|\/\s?kg\b/);
-        expect(text).not.toContain(P.km.sampleNote);
+        const text = await visibleText(page);
+        expect(text).not.toMatch(/Retail price|Price on request|Sample prices|\$\s?\d|\d\s?\$|\bUSD\b|៛|\/\s?kg\b/);
+        expect(text).not.toContain(P.km.retail.split("{")[0].trim());
+        expect(text).not.toContain("សូមសាកសួរតម្លៃ"); // the retired Khmer "Price on request"
       });
     }
   }
@@ -660,16 +696,19 @@ test.describe("wholesale prices: nowhere else", () => {
   test("Home's compact cut map ships no prices to the browser", async ({ request }) => {
     for (const locale of LOCALES) {
       const html = await (await request.get(`/${locale}`)).text();
-      for (const marker of ["perKg", "data-cut-price", "data-price-entry"]) expect(html, `${locale}: ${marker}`).not.toContain(marker);
+      for (const marker of ["perKg", '\\"wholesale\\":', "data-cut-price", "data-price-entry"]) expect(html, `${locale}: ${marker}`).not.toContain(marker);
     }
   });
 
   test("the price UI strings reach the browser on Our Cuts only, not in other pages' payloads", async ({ request }) => {
-    const keys = ["tierExact", "tierAbove", "lineExact", "lineEntry", "srExact", "srEntry", "sampleTag", "orderMessage", "buyFor"];
+    // ("quantity" and "retail" are left out: the order forms use those names too, for a field and a
+    // business type. srRetail stands for the retail strings.)
+    const keys = ["perKg", "srWholesale", "srRetail", "orderMessage", "buyFor"];
     for (const locale of LOCALES) {
       for (const path of ["", "/about", "/business", "/business/knowledge", "/contact"]) {
         const html = await (await request.get(`/${locale}${path}`)).text();
         expect(html, `${locale}${path}: label`).not.toContain(`\\"label\\":\\"${P[locale].label}\\"`);
+        expect(html, `${locale}${path}: retail`).not.toContain(P[locale].retail);
         for (const key of keys) expect(html, `${locale}${path}: ${key}`).not.toContain(`\\"${key}\\"`);
       }
       // Positive control: Our Cuts does carry them.

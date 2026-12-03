@@ -18,25 +18,35 @@ export type CowPartId =
   | "neck" | "chuck" | "rib" | "loin" | "rump" | "round"
   | "brisket" | "plate" | "flank" | "fore-shank" | "hind-shank";
 
-export type CowPartGeometry = {
+/** One region of the steer as drawn. Every region is drawn, with or without cuts. */
+export type CowRegion = {
   id: CowPartId;
-  number: number;
   nameEn: string;
   badge: { x: number; y: number };
   polygon: string;
 };
 
-// Neighbouring regions share their edge points exactly, so no gap or overlap shows between them.
-export const COW_PARTS: CowPartGeometry[] = [
-  { id: "neck", number: 1, nameEn: "Neck", badge: { x: 368, y: 285 }, polygon: "262,330 318,160 368,96 372,40 440,40 425,445 330,435" },
-  { id: "chuck", number: 2, nameEn: "Chuck", badge: { x: 548, y: 290 }, polygon: "440,40 665,40 665,410 625,470 640,560 590,560 520,540 425,445" },
-  { id: "rib", number: 3, nameEn: "Rib", badge: { x: 775, y: 265 }, polygon: "665,40 885,40 885,395 665,410" },
-  { id: "loin", number: 4, nameEn: "Loin", badge: { x: 1000, y: 255 }, polygon: "885,40 1115,40 1115,385 885,395" },
-  { id: "rump", number: 5, nameEn: "Rump", badge: { x: 1210, y: 240 }, polygon: "1115,40 1270,40 1268,150 1305,225 1322,300 1115,385" },
-  { id: "round", number: 6, nameEn: "Round", badge: { x: 1205, y: 470 }, polygon: "1115,385 1322,300 1329,402 1318,445 1292,512 1285,538 1286,558 1292,580 1316,627 1316,648 1312,695 1118,695 1111,643 1093,602 1075,540 1064,522 1090,450" },
-  { id: "brisket", number: 7, nameEn: "Brisket", badge: { x: 448, y: 522 }, polygon: "330,435 425,445 520,540 590,560 490,612 300,660" },
-  { id: "plate", number: 8, nameEn: "Plate", badge: { x: 770, y: 495 }, polygon: "665,410 885,395 885,660 670,660 670,600 650,595 640,560 625,470" },
-  { id: "flank", number: 9, nameEn: "Flank", badge: { x: 985, y: 470 }, polygon: "885,395 1115,385 1090,450 1064,522 1035,620 885,660" },
-  { id: "fore-shank", number: 10, nameEn: "Fore shank", badge: { x: 562, y: 712 }, polygon: "490,612 590,560 640,560 650,595 670,600 670,815 460,815 460,640" },
-  { id: "hind-shank", number: 11, nameEn: "Hind shank", badge: { x: 1268, y: 770 }, polygon: "1118,695 1312,695 1322,845 1040,845 1080,760" },
+/**
+ * A part that has at least one cut: selectable on the map, with a badge, a chip and its number
+ * (1..n in map order, counted by getCowMap from the cuts, so a part without cuts leaves no gap).
+ */
+export type CowPartGeometry = CowRegion & { number: number };
+
+/** A region without cuts (today: fore shank): drawn on the steer only, not selectable, no badge. */
+export type CowEmptyRegion = Pick<CowRegion, "id" | "polygon">;
+
+// Map order: the order of the badges and chips. Neighbouring regions share their edge points
+// exactly, so no gap or overlap shows between them.
+export const COW_PARTS: CowRegion[] = [
+  { id: "neck", nameEn: "Neck", badge: { x: 368, y: 285 }, polygon: "262,330 318,160 368,96 372,40 440,40 425,445 330,435" },
+  { id: "chuck", nameEn: "Chuck", badge: { x: 548, y: 290 }, polygon: "440,40 665,40 665,410 625,470 640,560 590,560 520,540 425,445" },
+  { id: "rib", nameEn: "Rib", badge: { x: 775, y: 265 }, polygon: "665,40 885,40 885,395 665,410" },
+  { id: "loin", nameEn: "Loin", badge: { x: 1000, y: 255 }, polygon: "885,40 1115,40 1115,385 885,395" },
+  { id: "rump", nameEn: "Rump", badge: { x: 1210, y: 240 }, polygon: "1115,40 1270,40 1268,150 1305,225 1322,300 1115,385" },
+  { id: "round", nameEn: "Round", badge: { x: 1205, y: 470 }, polygon: "1115,385 1322,300 1329,402 1318,445 1292,512 1285,538 1286,558 1292,580 1316,627 1316,648 1312,695 1118,695 1111,643 1093,602 1075,540 1064,522 1090,450" },
+  { id: "brisket", nameEn: "Brisket", badge: { x: 448, y: 522 }, polygon: "330,435 425,445 520,540 590,560 490,612 300,660" },
+  { id: "plate", nameEn: "Plate", badge: { x: 770, y: 495 }, polygon: "665,410 885,395 885,660 670,660 670,600 650,595 640,560 625,470" },
+  { id: "flank", nameEn: "Flank", badge: { x: 985, y: 470 }, polygon: "885,395 1115,385 1090,450 1064,522 1035,620 885,660" },
+  { id: "fore-shank", nameEn: "Fore shank", badge: { x: 562, y: 712 }, polygon: "490,612 590,560 640,560 650,595 670,600 670,815 460,815 460,640" },
+  { id: "hind-shank", nameEn: "Hind shank", badge: { x: 1268, y: 770 }, polygon: "1118,695 1312,695 1322,845 1040,845 1080,760" },
 ];

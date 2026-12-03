@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
 import { CutImage } from "@/components/cuts-grid/cut-image";
 import { BuyOnTelegram } from "@/components/cuts-grid/buy-on-telegram";
-import { TierPrice, WholesaleLabel } from "@/components/cuts-grid/wholesale-price";
+import { PriceBlock, WholesaleLabel } from "@/components/cuts-grid/wholesale-price";
 import { EASE_OUT_EXPO } from "@/components/motion/tokens";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
@@ -53,16 +53,14 @@ function PartLabel({
 
 export type CutDetailProps = {
   cut: Cut;
-  /** The cut's parts on the map: none (bones, trimmings), one, or two (shin). */
+  /** The cut's parts on the map: none (mince), one, or two (a cut taken from both). */
   parts: CowPartGeometry[];
   /** The part names joined for a sentence ("Fore shank and Hind shank"); "" when there are none. */
   partNames: string;
   totalParts: number;
   tierName: string;
-  /** Wholesale prices, formatted on the server; undefined shows no price block. */
-  price?: CutPriceView;
-  /** The prices are still samples: the price block carries the "Sample" tag. */
-  showSampleTag?: boolean;
+  /** Wholesale and retail price, formatted on the server. */
+  price: CutPriceView;
   /** The smallest order per cut, in kg (from the data): "Minimum order: 10 kg per cut". */
   minimumOrderKg: number;
   /** The Telegram chat link for "Buy on Telegram"; null hides the button. */
@@ -88,7 +86,6 @@ export function CutDetail({
   totalParts,
   tierName,
   price,
-  showSampleTag,
   minimumOrderKg,
   telegramHref,
   imageLayoutId,
@@ -189,12 +186,10 @@ export function CutDetail({
                   </Dialog.Description>
                 )}
 
-                {price && (
-                  <div data-detail-order="" className="flex flex-col gap-2.5">
-                    <WholesaleLabel showSampleTag={showSampleTag} />
-                    <TierPrice cutId={cut.id} cutName={locale === "km" && cut.nameKm ? cut.nameKm : cut.nameEn} price={price} />
-                  </div>
-                )}
+                <div data-detail-order="" className="flex flex-col gap-2">
+                  <WholesaleLabel minimumOrderKg={minimumOrderKg} />
+                  <PriceBlock price={price} />
+                </div>
                 <p data-minimum-order="" className="body-sm font-semibold text-label" lang={lang("beefCuts.grid.price.minimumOrder")}>
                   {tp("minimumOrder", { kg: minimumOrderKg })}
                 </p>
@@ -217,8 +212,8 @@ export function CutDetail({
                 </div>
 
                 <div className="mt-auto flex flex-wrap gap-3 pt-2">
-                  {price && telegramHref && <BuyOnTelegram cut={cut} price={price} telegramHref={telegramHref} variant="default" />}
-                  <Button asChild variant={price && telegramHref ? "outline" : "default"}>
+                  {telegramHref && <BuyOnTelegram cut={cut} minimumOrderKg={minimumOrderKg} telegramHref={telegramHref} variant="default" />}
+                  <Button asChild variant={telegramHref ? "outline" : "default"}>
                     <Link href={cutQuoteHref(cut)} lang={lang("beefCuts.detail.requestQuote")}>
                       {t("requestQuote")}
                     </Link>

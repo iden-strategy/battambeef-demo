@@ -27,12 +27,12 @@ async function scrollIntoMiddle(page: Page, selector: string) {
 }
 
 test.describe("motion kit: timings unchanged", () => {
-  test("Reveal stagger: 0.8s expo-out fade-up, 90ms apart (About: Farm to Table aims tiles)", async ({ page }) => {
+  test("Reveal stagger: 0.8s expo-out fade-up, 80ms apart (About: values tiles, stagger 0.08)", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en/about", { waitUntil: "networkidle" });
-    await scrollIntoMiddle(page, "[aria-labelledby='result-heading'] ul");
-    await expect.poll(async () => (await timings(page, "[aria-labelledby='result-heading'] ul > li")).length).toBeGreaterThan(0);
-    const t = await timings(page, "[aria-labelledby='result-heading'] ul > li");
+    await scrollIntoMiddle(page, "[aria-labelledby='values-heading'] ul");
+    await expect.poll(async () => (await timings(page, "[aria-labelledby='values-heading'] ul > li")).length).toBeGreaterThan(0);
+    const t = await timings(page, "[aria-labelledby='values-heading'] ul > li");
     const opacity = t.filter((x) => x.prop === "opacity");
     const transform = t.filter((x) => x.prop === "transform");
     expect(opacity).toHaveLength(3);
@@ -41,18 +41,18 @@ test.describe("motion kit: timings unchanged", () => {
       expect(x.duration).toBe(800);
       expect(x.easing).toBe(EXPO);
     }
-    expect(opacity.map((x) => x.delay)).toEqual([0, 90, 180]);
+    expect(opacity.map((x) => x.delay)).toEqual([0, 80, 160]);
     // Finished: fully visible, back in place.
     await expect
-      .poll(() => page.locator("[aria-labelledby='result-heading'] ul > li").evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity + "|" + getComputedStyle(e).transform)))
+      .poll(() => page.locator("[aria-labelledby='values-heading'] ul > li").evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity + "|" + getComputedStyle(e).transform)))
       .toEqual(Array(3).fill("1|none"));
   });
 
-  test("ImageReveal: 1.1s expo-out clip wipe and scale (Farm to Table stage photo)", async ({ page }) => {
+  test("ImageReveal: 1.1s expo-out clip wipe and scale (How to order step photo)", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en/about", { waitUntil: "networkidle" });
-    await scrollIntoMiddle(page, "[data-block]:nth-child(2) [data-reveal='clip']");
-    const sel = "[data-block]:nth-child(2) [data-reveal='clip'], [data-block]:nth-child(2) [data-reveal='clip'] > div";
+    await scrollIntoMiddle(page, "#how-to-order li:nth-child(2) [data-reveal='clip']");
+    const sel = "#how-to-order li:nth-child(2) [data-reveal='clip'], #how-to-order li:nth-child(2) [data-reveal='clip'] > div";
     await expect.poll(async () => (await timings(page, sel)).length).toBe(2);
     const t = await timings(page, sel);
     expect(t.map((x) => x.prop).sort()).toEqual(["clipPath", "transform"]);
@@ -65,8 +65,8 @@ test.describe("motion kit: timings unchanged", () => {
   test("SplitTextReveal in view: 0.9s expo-out letters, 35ms apart", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en/about", { waitUntil: "networkidle" });
-    await scrollIntoMiddle(page, "#result-heading");
-    const sel = "#result-heading [data-piece]";
+    await scrollIntoMiddle(page, "#how-to-order-heading");
+    const sel = "#how-to-order-heading [data-piece]";
     await expect.poll(async () => (await timings(page, sel)).length).toBeGreaterThan(0);
     const t = (await timings(page, sel)).filter((x) => x.prop === "opacity");
     expect(t[0].duration).toBe(900);
@@ -138,12 +138,13 @@ test.describe("motion kit: reduced motion", () => {
   test("reveals only fade (0.2s linear), nothing moves, everything ends visible", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en/about", { waitUntil: "networkidle" });
-    await scrollIntoMiddle(page, "[aria-labelledby='result-heading'] ul");
-    await expect.poll(async () => (await timings(page, "[aria-labelledby='result-heading'] ul > li")).length).toBeGreaterThan(0);
-    const t = await timings(page, "[aria-labelledby='result-heading'] ul > li");
+    // The values list (three Reveal items), About's staggered list since "Our aims" was retired.
+    await scrollIntoMiddle(page, "[aria-labelledby='values-heading'] ul");
+    await expect.poll(async () => (await timings(page, "[aria-labelledby='values-heading'] ul > li")).length).toBeGreaterThan(0);
+    const t = await timings(page, "[aria-labelledby='values-heading'] ul > li");
     expect(t.every((x) => x.prop === "opacity" && x.duration === 200 && x.easing === "linear")).toBe(true);
     await expect
-      .poll(() => page.locator("[aria-labelledby='result-heading'] ul > li").evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity + "|" + getComputedStyle(e).transform)))
+      .poll(() => page.locator("[aria-labelledby='values-heading'] ul > li").evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity + "|" + getComputedStyle(e).transform)))
       .toEqual(Array(3).fill("1|none"));
   });
 
@@ -151,7 +152,7 @@ test.describe("motion kit: reduced motion", () => {
 
 test.describe("motion kit: entrance animations never catch clicks", () => {
   // Split-text letters start their rise below their place and can hang over a link under the
-  // heading (Beef Cuts "Business pricing", Home "Follow the full journey"); they ignore pointer
+  // heading (Beef Cuts "Business pricing"); they ignore pointer
   // events so the click reaches the link. Hero letters (CSS, at first paint) included.
   test("every split-text letter ignores pointer events, on every page (en + km)", async ({ page }) => {
     for (const locale of ["en", "km"]) {

@@ -24,10 +24,8 @@ const NO_FILTERS: Filters = { part: ALL, method: ALL, tier: ALL };
 
 type CutsGridClientProps = {
   cuts: Cut[];
-  /** Wholesale prices per cut id, formatted on the server. */
+  /** Wholesale and retail prices per cut id, formatted on the server (every cut has one). */
   prices: Record<string, CutPriceView>;
-  /** True while the prices are samples: each price block carries a small "Sample" tag. */
-  showSampleTag: boolean;
   /** The smallest order per cut, in kg (from the data). */
   minimumOrderKg: number;
   /** The Telegram chat link for "Buy on Telegram" (site.ts); null hides the buttons. */
@@ -37,7 +35,7 @@ type CutsGridClientProps = {
   tiers: CutTier[];
 };
 
-export function CutsGridClient({ cuts, prices, showSampleTag, minimumOrderKg, telegramHref, parts, methods, tiers }: CutsGridClientProps) {
+export function CutsGridClient({ cuts, prices, minimumOrderKg, telegramHref, parts, methods, tiers }: CutsGridClientProps) {
   const t = useTranslations("beefCuts.grid");
   const tp = useTranslations("cutMap.parts");
   const tm = useTranslations("cutOptions.methods");
@@ -211,7 +209,7 @@ export function CutsGridClient({ cuts, prices, showSampleTag, minimumOrderKg, te
                 }}
                 cut={cut}
                 price={prices[cut.id]}
-                showSampleTag={showSampleTag}
+                minimumOrderKg={minimumOrderKg}
                 telegramHref={telegramHref}
                 imageLayoutId={reduced ? undefined : `cut-image-${cut.id}`}
                 onOpen={() => openCard(cut.id)}
@@ -231,14 +229,13 @@ export function CutsGridClient({ cuts, prices, showSampleTag, minimumOrderKg, te
             totalParts={parts.length}
             tierName={tt(openCut.tier)}
             price={prices[openCut.id]}
-            showSampleTag={showSampleTag}
             minimumOrderKg={minimumOrderKg}
             telegramHref={telegramHref}
             imageLayoutId={reduced || panelOpener ? undefined : `cut-image-${openCut.id}`}
             reduced={reduced}
             onClose={() => setOpenId(null)}
-            // Cuts that are not on the map (bones, trimmings) have no "Show on the cow".
-            // A cut from two parts (shin) shows its first part.
+            // A cut that is not on the map (mince) has no "Show on the cow".
+            // A cut from two parts shows its first part.
             onShowOnCow={
               openCut.parts.length > 0
                 ? () => {

@@ -128,7 +128,7 @@ export default async function Page() {
                           <li key={cut.id}>
                             <Link
                               href={cutMapHref(cut)}
-                              // Cuts that are not on the map (bones, trimmings) link to the grid instead.
+                              // A cut that is not on the map (mince) links to the grid instead.
                               aria-label={t(isOnMap(cut) ? "methods.cutLink" : "methods.cutLinkGrid", { cut: name.text })}
                               lang={name.lang}
                               className="body-sm inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-border px-4 font-medium transition-colors duration-150 [@media(hover:hover)]:hover:border-foreground [@media(hover:hover)]:hover:bg-foreground [@media(hover:hover)]:hover:text-background"

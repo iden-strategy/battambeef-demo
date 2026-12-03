@@ -20,12 +20,11 @@ test.describe("beef knowledge", () => {
     await expect(tabs.getByRole("tab", { name: "Soup" })).toHaveAttribute("aria-selected", "true");
     const panel = page.getByRole("tabpanel");
     await expect(panel).toContainText("simmering");
-    // Soup cuts: brisket, shin, heel muscle and soup bones, from cuts.ts.
+    // Soup cuts: brisket and heel muscle, from cuts.ts (shin and soup bones are no longer sold).
     const brisket = panel.getByRole("link", { name: "Brisket: see it on the cut map" });
     await expect(brisket).toHaveAttribute("href", "/en/business/cuts#brisket");
-    await expect(panel.getByRole("link", { name: "Shin (fore and hind): see it on the cut map" })).toHaveAttribute("href", "/en/business/cuts#fore-shank");
-    // Soup bones are not on the map: the link goes to the grid and says so.
-    await expect(panel.getByRole("link", { name: "Soup bones (leg, neck, hip): see it in all cuts" })).toHaveAttribute("href", "/en/business/cuts#all-cuts");
+    await expect(panel.getByRole("link", { name: "Heel muscle: see it on the cut map" })).toHaveAttribute("href", "/en/business/cuts#hind-shank");
+    await expect(panel.getByRole("link")).toHaveCount(2);
   });
 
   test("recipe dialog: opens from the card, shows ingredients and steps, Escape closes, focus returns", async ({ page }) => {

@@ -32,13 +32,31 @@ export type ContactDetail = {
 };
 
 export const CONTACT_DETAILS: ContactDetail[] = [
-  { key: "phone", value: null },
-  { key: "email", value: null },
+  // Owner-provided (Round C, 1d). The email is a personal inbox: replace with a role address
+  // when the domain exists.
+  { key: "phone", value: "+855 93 753 839" },
+  { key: "email", value: "socheata@idenstrategy.com" },
   // The one source of the Telegram account: the footer, the Order Inquiry page and the phone
   // bottom bar all link to it through telegramLink().
   { key: "telegram", value: "@Sao_Socheata_Official" },
   { key: "address", value: null },
 ];
+
+/** `tel:` link for the phone contact detail (digits only), or null while there is none. */
+export function phoneLink(): string | null {
+  const phone = CONTACT_DETAILS.find((c) => c.key === "phone")?.value;
+  const digits = phone?.replace(/[^\d+]/g, "");
+  return digits ? `tel:${digits}` : null;
+}
+
+/** `mailto:` link for the email contact detail, or null while there is none. */
+export function emailLink(): string | null {
+  const email = CONTACT_DETAILS.find((c) => c.key === "email")?.value?.trim();
+  return email ? `mailto:${email}` : null;
+}
+
+/** The sister company (owner-provided, Round C 1d). Name and address are Latin on Khmer pages too. */
+export const COMPANY = { name: "Kdompi Trading LLC", address: "30 Lyon St, Pawtucket, RI 02860, USA" };
 
 /** https://t.me/<handle> from the Telegram contact detail, or null while there is none. */
 export function telegramLink(): string | null {

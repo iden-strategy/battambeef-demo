@@ -9,11 +9,10 @@ import { Reveal } from "@/components/motion/reveal";
 import { SplitTextReveal } from "@/components/motion/split-text-reveal";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
-import { getCutById, getMinimumOrderKg, getTelegramLink } from "@/lib/data";
+import { getMinimumOrderKg, getTelegramLink } from "@/lib/data";
 import { PRICE_NAMESPACES } from "@/i18n/client-messages";
 import { ScopedMessages } from "@/i18n/scoped-messages";
 import { pageMetadata } from "@/lib/metadata";
-import { ImageReveal } from "@/components/motion/image-reveal";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
 import { TelegramButton } from "@/components/telegram-button";
 
@@ -28,10 +27,9 @@ export default async function Page() {
   const telegram = getTelegramLink();
   const lang = await getFallbackLang();
   const k = (key: string) => lang(`beefCuts.${key}`);
-  const soupBones = getCutById("soup-bones");
 
   return (
-    // Many animated elements here (cut map, 20 cards): animation features load with the page.
+    // Many animated elements here (cut map, 15 cards): animation features load with the page.
     <MotionPageProvider>
       {/* 1. Intro (dark). Above the fold: reveals with CSS, visible without JavaScript. */}
       <section
@@ -79,13 +77,14 @@ export default async function Page() {
       {/* 3. All cuts (dark). Below the fold from here on: each section is laid out only as it
           comes near the screen (.defer-render, globals.css). The heights are only estimates for the
           first render (contain-intrinsic-block-size: auto <estimate>); the browser remembers the real
-          height afterwards. Measured with 20 cuts, their quantity choice, price line and Buy button
-          (Round B), English and Khmer: 1 column ~12900–15100px (360–479px wide), 2 ~6800–7250 (xs),
-          ~7200–8250 (md), 3 ~5160–5590, 4 ~3870–4060 (1280–1399), ~3900–4090 (1400+). */}
+          height afterwards. Measured with the 15 cuts of the owner's final list, their wholesale and
+          retail price and Buy button (Round C, session 1c), English and Khmer: 1 column
+          ~9250–10950px (360–479px wide), 2 ~5100–5700 (xs), ~5600–6500 (md), 3 ~3650–4050,
+          4 ~3000–3200 (1280–1399), ~3100–3250 (1400+). */}
       <section
         id="all-cuts"
         data-surface="dark"
-        className={`${SECTION} defer-render border-t border-border [contain-intrinsic-block-size:auto_13600px] xs:[contain-intrinsic-block-size:auto_7000px] md:[contain-intrinsic-block-size:auto_7600px] lg:[contain-intrinsic-block-size:auto_5300px] xl:[contain-intrinsic-block-size:auto_3950px] min-[1400px]:[contain-intrinsic-block-size:auto_3980px]`}
+        className={`${SECTION} defer-render border-t border-border [contain-intrinsic-block-size:auto_10100px] xs:[contain-intrinsic-block-size:auto_5400px] md:[contain-intrinsic-block-size:auto_6050px] lg:[contain-intrinsic-block-size:auto_3850px] xl:[contain-intrinsic-block-size:auto_3100px] min-[1400px]:[contain-intrinsic-block-size:auto_3170px]`}
         aria-labelledby="all-cuts-heading"
       >
         <div className="container-page">
@@ -107,43 +106,7 @@ export default async function Page() {
 
       </ScopedMessages>
 
-      {/* 4. By-products teaser (kraft: this page's one kraft section) */}
-      <section data-surface="kraft" className={`${SECTION} defer-render [contain-intrinsic-block-size:auto_620px] xs:[contain-intrinsic-block-size:auto_710px] md:[contain-intrinsic-block-size:auto_495px] xl:[contain-intrinsic-block-size:auto_565px] min-[1400px]:[contain-intrinsic-block-size:auto_620px]`}>
-        <div className="container-page grid gap-8 md:grid-cols-[1.2fr_1fr] md:items-center md:gap-12 lg:gap-20">
-          <div>
-            <p className="label" lang={k("byProducts.label")}>
-              {t("byProducts.label")}
-            </p>
-            <SplitTextReveal
-              as="h2"
-              text={t("byProducts.title")}
-              lang={k("byProducts.title")}
-              className="title-lg mt-3 max-w-[20ch] text-balance"
-            />
-            <Reveal className="mt-5">
-              <p className="body-lg max-w-xl text-muted-foreground" lang={k("byProducts.line")}>
-                {t("byProducts.line")}
-              </p>
-              <Button asChild variant="link" className="mt-4 px-0">
-                <Link href="/contact" lang={k("byProducts.cta")}>
-                  {t("byProducts.cta")}
-                </Link>
-              </Button>
-            </Reveal>
-          </div>
-          {soupBones?.image && (
-            <ImageReveal
-              src={soupBones.image}
-              alt={t("detail.photoAlt.soup-bones")}
-              lang={k("detail.photoAlt.soup-bones")}
-              sizes="(min-width: 1440px) 560px, (min-width: 768px) 40vw, 92vw"
-              className="aspect-[4/3] rounded-2xl"
-            />
-          )}
-        </div>
-      </section>
-
-      {/* 5. Quote CTA (light: the page's breathing section) */}
+      {/* 4. Quote CTA (light: the page's breathing section) */}
       <section data-surface="light" className="section defer-render [contain-intrinsic-block-size:auto_445px] xs:[contain-intrinsic-block-size:auto_405px] md:[contain-intrinsic-block-size:auto_510px] lg:[contain-intrinsic-block-size:auto_545px] xl:[contain-intrinsic-block-size:auto_590px] min-[1400px]:[contain-intrinsic-block-size:auto_610px]">
         {/* The magnetic button moves up to 8px: well inside this section's padding (no clipping). */}
         <div className="container-page text-center">

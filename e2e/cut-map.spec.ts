@@ -2,7 +2,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { getCowMap, getCuts } from "@/lib/data";
 import { escapeRegExp, waitForMotionReady } from "./helpers";
 
-const PARTS = ["Neck", "Chuck", "Rib", "Loin", "Rump", "Round", "Brisket", "Plate", "Flank", "Fore shank", "Hind shank"];
+/** The parts with cuts, in map order. Fore shank has no cut since the owner's final list (Round C). */
+const PARTS = ["Neck", "Chuck", "Rib", "Loin", "Rump", "Round", "Brisket", "Plate", "Flank", "Hind shank"];
 /** The map's coordinate space (cow-map.ts): the overlay SVG's viewBox and the image's aspect ratio. */
 const MAP = getCowMap();
 const VIEW_W = MAP.image.width;
@@ -10,18 +11,27 @@ const badgeOf = (id: string) => MAP.parts.find((p) => p.id === id)!.badge;
 const selectedChip = (page: Page) => page.locator("#cut-map [aria-pressed='true']");
 const cards = (page: Page) => page.locator("#all-cuts ul.grid > li");
 
-/** Our own cut codes (owner's change list, Part 8), replacing the standard industry codes. */
+/**
+ * Our own cut codes (owner's change list, Part 8), replacing the standard industry codes: the 15
+ * cuts of the owner's final price list (Round C), 001-015 in list order.
+ */
 const CODES: [string, string][] = [
-  ["neck-chuck", "001"], ["blade", "002"], ["shoulder-clod", "003"], ["oyster-blade", "004"],
-  ["ribeye", "005"], ["short-rib", "006"], ["striploin", "007"], ["tenderloin", "008"],
-  ["rump", "009"], ["topside", "010"], ["silverside", "011"], ["knuckle", "012"],
-  ["eye-round", "013"], ["brisket", "014"], ["short-plate", "015"], ["thin-flank", "016"],
-  ["shin", "017"], ["heel-muscle", "018"], ["trimmings-mince", "019"], ["soup-bones", "020"],
+  ["neck-chuck", "001"], ["shoulder-clod", "002"], ["oyster-blade", "003"], ["ribeye", "004"],
+  ["striploin", "005"], ["tenderloin", "006"], ["rump", "007"], ["topside", "008"],
+  ["silverside", "009"], ["eye-round", "010"], ["brisket", "011"], ["short-plate", "012"],
+  ["thin-flank", "013"], ["heel-muscle", "014"], ["trimmings-mince", "015"],
 ];
 
 test.describe("cut codes", () => {
-  test("every cut has our own code, 001-020, exactly as in Part 8", () => {
+  test("every cut has our own code, 001-015, exactly as listed", () => {
     expect(getCuts().map((c) => [c.id, c.code])).toEqual(CODES);
+  });
+
+  test("exactly 15 cuts, codes 001-015 in order with no gaps and no repeats", () => {
+    const codes = getCuts().map((c) => c.code);
+    expect(codes).toHaveLength(15);
+    expect(codes).toEqual(Array.from({ length: 15 }, (_, i) => String(i + 1).padStart(3, "0")));
+    expect(new Set(getCuts().map((c) => c.id)).size).toBe(15);
   });
 
   test("every cut card shows its code; the cut-map panel rows and the dialog show it too", async ({ page }) => {
@@ -32,25 +42,25 @@ test.describe("cut codes", () => {
     await expect(page.locator("main")).not.toContainText(/No standard code/i);
     // Panel rows (Rib): each row's code.
     await page.locator("#cut-map [aria-pressed]", { hasText: /^\d+\s*Rib$/ }).click();
-    await expect(page.locator("#cut-map [data-panel-cut] [data-cut-code]")).toHaveText(["Code 005", "Code 006"]);
-    // Dialog: "005 · Part 3 of 11".
+    await expect(page.locator("#cut-map [data-panel-cut] [data-cut-code]")).toHaveText(["Code 004"]);
+    // Dialog: "004 · Part 3 of 10" (the 10 parts with cuts).
     const ribeye = page.locator("#all-cuts ul.grid > li button", { hasText: "Ribeye" });
     await ribeye.scrollIntoViewIfNeeded();
     await ribeye.click();
-    await expect(page.getByRole("dialog").getByText("005 · Part 3 of 11")).toBeVisible();
+    await expect(page.getByRole("dialog").getByText("004 · Part 3 of 10")).toBeVisible();
   });
 });
 
 test.describe("cut codes: screen readers", () => {
-  // The digits are visible; a visually hidden word before them makes screen readers say "Code 005".
+  // The digits are visible; a visually hidden word before them makes screen readers say "Code 004".
   const text = async (el: Locator) => ((await el.textContent()) ?? "").replace(/\s+/g, " ").trim();
   for (const [locale, word] of [["en", "Code"], ["km", "លេខកូដ"]] as const) {
-    test(`${locale}: cut cards and cut-map panel rows are announced as "${word} 005"`, async ({ page }) => {
+    test(`${locale}: cut cards and cut-map panel rows are announced as "${word} 004"`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/${locale}/business/cuts`);
       await waitForMotionReady(page);
-      const card = page.locator("#all-cuts ul.grid > li button [data-cut-code]").nth(4);
-      expect(await text(card)).toBe(`${word} 005`);
+      const card = page.locator("#all-cuts ul.grid > li button [data-cut-code]").nth(3); // Ribeye
+      expect(await text(card)).toBe(`${word} 004`);
       await expect(card.locator(".sr-only")).toHaveCount(1);
       await page.locator("#cut-map [aria-pressed]").nth(2).click();
       const rows = page.locator("#cut-map [data-panel-cut] [data-cut-code]");
@@ -103,7 +113,7 @@ test.describe("cut map", () => {
   }
 
   // Panel rows: a square thumbnail of the cut (decorative), left of the name and price.
-  // One test per part (11 parts in one test ran 10 s on a quiet machine, past the limit on a busy one).
+  // One test per part with cuts (all parts in one test ran 10 s on a quiet machine, past the limit on a busy one).
   const showPart = async (page: Page, id: string) => {
     await page.evaluate((part) => {
       history.replaceState(null, "", `#${part}`);
@@ -246,27 +256,24 @@ test.describe("cut map", () => {
     await expect(page).toHaveURL(/#round$/);
   });
 
-  test("all 20 cuts are in the grid and in their own cow part(s)", async ({ page }) => {
+  test("all 15 cuts are in the grid and in their own cow part", async ({ page }) => {
     await page.goto("/en/business/cuts");
     await waitForMotionReady(page);
-    await expect(cards(page)).toHaveCount(20);
-    // Shin is in both shanks; trimmings and soup bones are in no part (grid only).
-    const expected: Record<string, number> = { Neck: 1, Chuck: 3, Rib: 2, Loin: 2, Rump: 1, Round: 4, Brisket: 1, Plate: 1, Flank: 1, "Fore shank": 1, "Hind shank": 2 };
+    await expect(cards(page)).toHaveCount(15);
+    await expect(page.locator("#all-cuts [role=status]")).toHaveText("Showing 15 of 15 cuts");
+    // Mince is in no part (grid only). Fore shank has no cuts and no chip.
+    const expected: Record<string, number> = { Neck: 1, Chuck: 2, Rib: 1, Loin: 2, Rump: 1, Round: 3, Brisket: 1, Plate: 1, Flank: 1, "Hind shank": 1 };
     for (const [name, count] of Object.entries(expected)) {
       await page.locator("#cut-map [aria-pressed]", { hasText: name }).click();
       await expect(page.locator("#cut-map ul.divide-y > li")).toHaveCount(count);
       await page.getByRole("group", { name: "Cow part" }).getByRole("button", { name, exact: true }).click();
       await expect(cards(page)).toHaveCount(count);
     }
-    for (const name of ["Fore shank", "Hind shank"]) {
-      await page.locator("#cut-map [aria-pressed]", { hasText: name }).click();
-      await expect(page.locator("#cut-map ul.divide-y > li", { hasText: "Shin (fore and hind)" })).toHaveCount(1);
-    }
-    // The grid keeps the cow order, bones and trimmings last.
+    // The grid keeps the cow order, mince last.
     await page.getByRole("group", { name: "Cow part" }).getByRole("button", { name: "All", exact: true }).click();
     const names = await cards(page).locator("[data-cut-open] span[lang=en]").allTextContents();
     expect(names.at(0)).toBe("Neck / chuck");
-    expect(names.slice(-2)).toEqual(["Trimmings for mince", "Soup bones (leg, neck, hip)"]);
+    expect(names.at(-1)).toBe("Mince");
   });
 
   test("cut photos: 4:3 WebP in cards and dialog; card photos decorative, the dialog's described", async ({ page }) => {
@@ -289,37 +296,28 @@ test.describe("cut map", () => {
     await expect.poll(async () => ratio(await dialogImg.boundingBox())).toBeCloseTo(4 / 3, 1);
   });
 
-  test("cut detail for a two-part cut and for a cut that is not on the map", async ({ page }) => {
+  test("cut detail for a cut that is not on the map (Mince)", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business/cuts");
     await waitForMotionReady(page);
     const dialog = page.getByRole("dialog");
 
-    // Shin: both parts named; "Show on the cow" selects the first.
-    const shin = page.locator("#all-cuts ul.grid > li button", { hasText: "Shin" });
-    await shin.scrollIntoViewIfNeeded();
-    await shin.click();
-    await expect(dialog.getByText("017 · Parts 10 and 11 of 11")).toBeVisible();
-    await expect(dialog.getByText("From the Fore shank and Hind shank. Tier: Slow-cook.")).toBeVisible();
-    await expect(dialog.getByRole("link", { name: "Request a proposal" })).toHaveAttribute("href", "/en/contact?part=fore-shank&cut=shin");
-    await dialog.getByRole("button", { name: "Show on the cow" }).click();
-    await expect(selectedChip(page)).toContainText("Fore shank");
-
-    // Soup bones: no part line, no "Show on the cow", quote link carries only the cut.
-    const bones = page.locator("#all-cuts ul.grid > li button", { hasText: "Soup bones" });
-    await bones.scrollIntoViewIfNeeded();
+    // Mince: no part line, no "Show on the cow", quote link carries only the cut.
+    // The card named Mince (other cards list "Mince" as a cooking method).
+    const mince = page.locator("#all-cuts ul.grid > li button").filter({ has: page.locator("span[lang=en]", { hasText: /^Mince$/ }) });
+    await mince.scrollIntoViewIfNeeded();
     // The card's small top label: exactly one, leaving out the price block ("Wholesale" shares the
-    // style). Every cut has its own code now, bones too.
-    const topLabel = bones.locator(".label.text-label:not([data-cut-price] *)");
+    // style). Every cut has its own code, mince too.
+    const topLabel = mince.locator(".label.text-label:not([data-cut-price] *)");
     await expect(topLabel).toHaveCount(1);
-    await expect(topLabel).toHaveText("Code 020");
-    await bones.click();
-    await expect(dialog.getByRole("heading", { name: "Soup bones (leg, neck, hip)" })).toBeVisible();
+    await expect(topLabel).toHaveText("Code 015");
+    await mince.click();
+    await expect(dialog.getByRole("heading", { name: "Mince", exact: true })).toBeVisible();
     // Just the code: no part line.
-    await expect(dialog.locator("p.label").filter({ hasText: /^020$/ })).toHaveCount(1);
+    await expect(dialog.locator("p.label").filter({ hasText: /^015$/ })).toHaveCount(1);
     await expect(dialog.getByText(/^Part/)).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: "Show on the cow" })).toHaveCount(0);
-    await expect(dialog.getByRole("link", { name: "Request a proposal" })).toHaveAttribute("href", "/en/contact?cut=soup-bones");
+    await expect(dialog.getByRole("link", { name: "Request a proposal" })).toHaveAttribute("href", "/en/contact?cut=trimmings-mince");
   });
 
   test("filters combine", async ({ page }) => {
@@ -327,9 +325,9 @@ test.describe("cut map", () => {
     await waitForMotionReady(page);
     await page.getByRole("group", { name: "Tier" }).getByRole("button", { name: "Signature" }).click();
     await page.getByRole("group", { name: "Cooking method" }).getByRole("button", { name: "Roast" }).click();
-    await expect(page.locator("#all-cuts [role=status]")).toHaveText("Showing 2 of 20 cuts");
+    await expect(page.locator("#all-cuts [role=status]")).toHaveText("Showing 2 of 15 cuts");
     await page.getByRole("button", { name: "Clear filters" }).click();
-    await expect(cards(page)).toHaveCount(20);
+    await expect(cards(page)).toHaveCount(15);
   });
 
   test("cut detail: opens, traps focus, closes with Escape / close / backdrop, focus returns", async ({ page }) => {
@@ -365,9 +363,10 @@ test.describe("cut map", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en/business/cuts#all-cuts");
     await waitForMotionReady(page);
-    // The grid, by-products and quote sections are deferred; the intro and map are not.
+    // The grid and quote sections are deferred; the intro and map are not. (No by-products section.)
     const cv = await page.locator("main section").evaluateAll((els) => els.map((e) => getComputedStyle(e).contentVisibility));
-    expect(cv).toEqual(["visible", "visible", "auto", "auto", "auto"]);
+    expect(cv).toEqual(["visible", "visible", "auto", "auto"]);
+    await expect(page.locator("main [data-surface=kraft]")).toHaveCount(0);
     // #all-cuts link: lands at the grid, just under the header.
     const gridTop = () => page.evaluate(() => Math.round(document.getElementById("all-cuts")!.getBoundingClientRect().top));
     await expect.poll(gridTop).toBeLessThan(120);
@@ -412,23 +411,23 @@ test.describe("cut map", () => {
     await page.getByRole("button", { name: "View all Loin cuts" }).click();
     await expect(page.locator("#all-cuts-heading")).toBeFocused();
     await expect(page.locator("#all-cuts-heading")).toBeInViewport();
-    await expect(page.locator("#all-cuts [role=status]")).toHaveText("Showing 2 of 20 cuts");
+    await expect(page.locator("#all-cuts [role=status]")).toHaveText("Showing 2 of 15 cuts");
 
-    // The header still follows the surface under it over the deferred kraft section. Fresh page,
-    // so no smooth scroll or exit animation from the steps above is still moving things.
+    // The header still follows the surface under it over the deferred light (quote) section. Fresh
+    // page, so no smooth scroll or exit animation from the steps above is still moving things.
     await page.goto("/en/business/cuts");
     await waitForMotionReady(page);
-    // Put the kraft section under the header's middle line; sections above may still settle to
+    // Put the light section under the header's middle line; sections above may still settle to
     // their real size as they render, so each attempt re-aims before reading the header.
-    const themeOverKraft = async () => {
+    const themeOverLight = async () => {
       await page.evaluate(() => {
-        const kraft = document.querySelector("[data-surface=kraft]")!;
-        window.scrollTo({ top: kraft.getBoundingClientRect().top + scrollY + 150, behavior: "instant" });
+        const light = document.querySelector("#all-cuts + section[data-surface=light]")!;
+        window.scrollTo({ top: light.getBoundingClientRect().top + scrollY + 150, behavior: "instant" });
       });
       await page.waitForTimeout(150);
       return page.locator("header.site-header").getAttribute("data-theme");
     };
-    await expect.poll(themeOverKraft, { timeout: 8000 }).toBe("light");
+    await expect.poll(themeOverLight, { timeout: 8000 }).toBe("light");
   });
 
   test("cut detail: a failed load shows a note with Try again, never the error page", async ({ page }) => {
@@ -457,7 +456,7 @@ test.describe("cut map", () => {
     expect(failed).toBeGreaterThanOrEqual(2); // first try + the automatic retry
     await expect(errorNote.getByRole("button", { name: "Try again" })).toBeFocused();
     await expect(page.getByText("Something went wrong")).toHaveCount(0);
-    await expect(cards(page)).toHaveCount(20);
+    await expect(cards(page)).toHaveCount(15);
 
     // Escape closes the note; focus goes back to the card.
     await page.keyboard.press("Escape");
@@ -502,7 +501,7 @@ test.describe("cut map", () => {
     await waitForMotionReady(page);
     await expect(page.getByRole("link", { name: "Request a proposal for Loin cuts" })).toHaveAttribute("href", "/en/contact?part=loin");
     await page.getByRole("button", { name: "View all Loin cuts" }).click();
-    await expect(page.locator("#all-cuts [role=status]")).toHaveText("Showing 2 of 20 cuts");
+    await expect(page.locator("#all-cuts [role=status]")).toHaveText("Showing 2 of 15 cuts");
     // Focus moves to the grid heading (a script-only focus target), not back to the panel button.
     await expect(page.locator("#all-cuts-heading")).toBeFocused();
   });
@@ -528,7 +527,7 @@ test.describe("cut map", () => {
     });
   }
 
-  test("touch: tapping the small shank regions selects them; chips scroll inside their row", async ({ browser }) => {
+  test("touch: tapping the small hind shank region selects it, the empty fore shank does nothing; chips scroll inside their row", async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     await page.goto("/en/business/cuts");
@@ -554,8 +553,8 @@ test.describe("cut map", () => {
       return Math.hypot(px - (ax + t * (bx - ax)), py - (ay + t * (by - ay)));
     };
     const tapPointFor = (id: string) => {
-      const part = MAP.parts.find((p) => p.id === id)!;
-      const pts = part.polygon.split(" ").map((pair) => pair.split(",").map(Number) as [number, number]);
+      const region = [...MAP.parts, ...MAP.emptyRegions].find((p) => p.id === id)!;
+      const pts = region.polygon.split(" ").map((pair) => pair.split(",").map(Number) as [number, number]);
       let best = { x: 0, y: 0, margin: -Infinity };
       for (let x = 0; x <= VIEW_W; x += 5) {
         for (let y = 0; y <= MAP.image.height; y += 5) {
@@ -568,12 +567,18 @@ test.describe("cut map", () => {
       }
       return best;
     };
-    for (const [name, id] of [["Fore shank", "fore-shank"], ["Hind shank", "hind-shank"]] as const) {
-      const { x, y, margin } = tapPointFor(id);
-      expect(margin, `${name}: no tap point with a safe margin outside the tap circles and inside the polygon`).toBeGreaterThanOrEqual(10);
-      await page.touchscreen.tap(box.x + x * s, box.y + y * s);
-      await expect(selectedChip(page)).toContainText(name);
-    }
+    const hind = tapPointFor("hind-shank");
+    expect(hind.margin, "Hind shank: no tap point with a safe margin outside the tap circles and inside the polygon").toBeGreaterThanOrEqual(10);
+    await page.touchscreen.tap(box.x + hind.x * s, box.y + hind.y * s);
+    await expect(selectedChip(page)).toContainText("Hind shank");
+    await expect(page).toHaveURL(/#hind-shank$/);
+    // Fore shank has no cuts: a tap well inside it (clear of every badge) changes nothing.
+    const fore = tapPointFor("fore-shank");
+    expect(fore.margin, "Fore shank: a tap point clear of every badge").toBeGreaterThanOrEqual(10);
+    await page.touchscreen.tap(box.x + fore.x * s, box.y + fore.y * s);
+    await page.waitForTimeout(300);
+    await expect(selectedChip(page)).toContainText("Hind shank");
+    await expect(page).toHaveURL(/#hind-shank$/);
     const sizes = await page.locator("#cut-map [role=group]").evaluate((r) => ({ scroll: r.scrollWidth, client: r.clientWidth, page: document.documentElement.scrollWidth - innerWidth }));
     expect(sizes.scroll).toBeGreaterThan(sizes.client);
     expect(sizes.page).toBeLessThanOrEqual(0);
@@ -587,7 +592,7 @@ test.describe("cut map", () => {
     await waitForMotionReady(page);
     await page.locator("#cut-map svg").scrollIntoViewIfNeeded();
     const sizes = await page.locator("#cut-map circle[data-hit]").evaluateAll((els) => els.map((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height)));
-    expect(sizes).toHaveLength(11);
+    expect(sizes).toHaveLength(10); // one badge per part with cuts (no fore shank badge)
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(44);
     // Select the last part from the map: its chip scrolls into the row, centred and not cut off.
     const box = (await page.locator("#cut-map svg").boundingBox())!;
@@ -744,5 +749,73 @@ test.describe("cut map", () => {
     await expect(name).toBeVisible();
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(over).toBeLessThanOrEqual(0);
+  });
+});
+
+// A part without cuts (Round C, owner's final list: fore shank lost its only cut, Shin). Its region
+// stays drawn on the steer, but it is not clickable or focusable, has no badge and no chip; the
+// parts with cuts are numbered 1-10 with no gap and work as before.
+test.describe("cut map: a part without cuts (fore shank)", () => {
+  test("data: only parts with cuts are selectable, numbered 1..n; the others are drawn only", () => {
+    const counts = (id: string) => getCuts().filter((c) => c.parts.includes(id as never)).length;
+    expect(MAP.parts.map((p) => p.number)).toEqual(MAP.parts.map((_, i) => i + 1));
+    for (const p of MAP.parts) expect(counts(p.id), p.id).toBeGreaterThan(0);
+    expect(MAP.emptyRegions.map((r) => r.id)).toEqual(["fore-shank"]);
+    for (const r of MAP.emptyRegions) expect(counts(r.id), r.id).toBe(0);
+    expect(MAP.parts).toHaveLength(10);
+    // Every cut's parts are selectable ones.
+    for (const cut of getCuts()) for (const id of cut.parts) expect(MAP.parts.some((p) => p.id === id), `${cut.id} ${id}`).toBe(true);
+  });
+
+  for (const path of ["/en/business/cuts", "/en", "/km/business/cuts"]) {
+    test(`${path}: fore shank is drawn but has no badge, no chip, no pointer events and no focus stop`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      await waitForMotionReady(page);
+      const map = page.locator("#cut-map");
+      const region = map.locator('svg [data-region-empty="fore-shank"]');
+      await expect(region).toHaveCount(1);
+      await expect(region.locator("polygon")).toHaveCount(2); // drawn: the idle dashed outline
+      expect(await region.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+      await expect(region.locator("[data-cursor], circle, text")).toHaveCount(0);
+      // One badge and one chip per part with cuts; none for fore shank.
+      await expect(map.locator("circle[data-hit]")).toHaveCount(10);
+      await expect(map.locator("[aria-pressed]")).toHaveCount(10);
+      const foreName = path.startsWith("/km") ? "កំភួនជើងមុខ" : "Fore shank";
+      await expect(map.locator("[aria-pressed]", { hasText: foreName })).toHaveCount(0);
+      // Nothing inside the map picture can take focus (the chips are the keyboard interface).
+      await expect(map.locator("svg")).toHaveAttribute("aria-hidden", "true");
+      await expect(map.locator("svg [tabindex], svg a, svg button")).toHaveCount(0);
+      await selectedChip(page).focus();
+      await page.keyboard.press("End");
+      await expect(page.locator(":focus")).toContainText(path.startsWith("/km") ? "កំភួនជើងក្រោយ" : "Hind shank");
+      await expect(page.locator(":focus")).toContainText("10");
+    });
+  }
+
+  test("a click inside the fore shank changes nothing; #fore-shank falls back to Rib", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/en/business/cuts#loin");
+    await waitForMotionReady(page);
+    await page.locator("#cut-map svg").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const box = (await page.locator("#cut-map svg").boundingBox())!;
+    const s = box.width / VIEW_W;
+    // Inside the fore shank polygon, far from every badge.
+    await page.mouse.click(box.x + 565 * s, box.y + 740 * s);
+    await page.waitForTimeout(300);
+    await expect(selectedChip(page)).toContainText("Loin");
+    await expect(page).toHaveURL(/#loin$/);
+
+    await page.goto("/en/business/cuts#fore-shank");
+    await waitForMotionReady(page);
+    await expect(selectedChip(page)).toContainText("Rib");
+    await expect(page.locator("#cut-map h3")).toHaveText("Rib");
+  });
+
+  test("the grid's Cow part filter has no Fore shank chip", async ({ page }) => {
+    await page.goto("/en/business/cuts");
+    const group = page.getByRole("group", { name: "Cow part" });
+    await expect(group.getByRole("button")).toHaveCount(11); // All + the 10 parts with cuts
+    await expect(group.getByRole("button", { name: "Fore shank" })).toHaveCount(0);
   });
 });

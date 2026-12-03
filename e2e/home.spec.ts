@@ -444,7 +444,7 @@ test.describe("home header", () => {
     await expect.poll(() => headerTheme(page)).toBe("dark");
     await scrollTo("#business-heading");
     await expect.poll(() => headerTheme(page)).toBe("light");
-    await scrollTo("#farm-heading");
+    await scrollTo("#how-to-order-heading");
     await expect.poll(() => headerTheme(page)).toBe("dark");
     await scrollTo("#knowledge-heading");
     await expect.poll(() => headerTheme(page)).toBe("light");
@@ -463,7 +463,7 @@ test.describe("home sections", () => {
     const featuredImgs = page.getByRole("region", { name: "Featured cuts" }).locator("img");
     await expect(featuredImgs).toHaveCount(6);
     await expect(featuredImgs.first()).toHaveAttribute("alt", "");
-    await expect(page.getByRole("link", { name: "See Ribs with meat (short rib) on the cut map" })).toHaveAttribute("href", "/en/business/cuts#rib");
+    await expect(featured.getByRole("link", { name: "See Brisket on the cut map" })).toHaveAttribute("href", "/en/business/cuts#brisket");
     await expect(page.locator('[data-surface="light"]').filter({ has: page.locator("#business-heading") })).toBeAttached();
     await expect(page.locator('[data-surface="kraft"]').filter({ has: page.locator("#knowledge-heading") })).toBeAttached();
   });
@@ -481,10 +481,11 @@ test.describe("home sections", () => {
     await expect(page.locator(".hero-eyebrow")).toHaveText(km.home.hero.eyebrow);
   });
 
-  test("featured cards show our own codes: 005, 007, 008, 009, 010, 006", async ({ page }) => {
+  test("featured cards show our own codes: 004, 005, 006, 007, 008, 011", async ({ page }) => {
     await page.goto("/en");
     const codes = page.locator("section[aria-labelledby=featured-heading] article p.label");
-    await expect(codes).toHaveText(["Code 005", "Code 007", "Code 008", "Code 009", "Code 010", "Code 006"]);
+    // Ribeye, Striploin, Tenderloin, Rump, Topside, Brisket (Brisket replaced the removed short rib).
+    await expect(codes).toHaveText(["Code 004", "Code 005", "Code 006", "Code 007", "Code 008", "Code 011"]);
     await expect(page.locator("section[aria-labelledby=featured-heading]")).not.toContainText(/No standard code/i);
   });
 

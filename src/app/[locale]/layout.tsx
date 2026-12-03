@@ -51,7 +51,7 @@ export const viewport: Viewport = {
 // Runs before first paint. Only with `js-motion` does CSS hide in-view reveals until Motion
 // plays them, so the server HTML stays readable without JavaScript (see globals.css).
 // Failsafe: if the app has not started 6s later (blocked or failed bundle), `app-stalled` makes
-// CSS show the versions of the page that work without JavaScript (e.g. the stacked journey).
+// CSS show the content that waits for JavaScript (reveals, the 72-hour dial's ticks) anyway.
 // MotionProvider adds `app-ready` once React has hydrated. Keep 6s in step with globals.css.
 const MOTION_FLAG = `(function(){var d=document.documentElement;d.classList.add("js-motion");setTimeout(function(){if(!d.classList.contains("app-ready"))d.classList.add("app-stalled")},6000)})()`;
 

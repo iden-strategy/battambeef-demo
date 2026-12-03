@@ -1,13 +1,13 @@
 "use client";
 
 import * as m from "motion/react-m";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { forwardRef } from "react";
 import { BuyOnTelegram } from "@/components/cuts-grid/buy-on-telegram";
 import { preloadCutDetail } from "@/components/cuts-grid/cut-detail-lazy";
 import { CutCode } from "@/components/cuts-grid/cut-code";
 import { CutImage } from "@/components/cuts-grid/cut-image";
-import { TierPrice, WholesaleLabel } from "@/components/cuts-grid/wholesale-price";
+import { PriceBlock, WholesaleLabel } from "@/components/cuts-grid/wholesale-price";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { useFallbackLang } from "@/i18n/use-fallback-lang";
 import type { Cut } from "@/lib/data/cuts";
@@ -15,10 +15,10 @@ import type { CutPriceView } from "@/lib/prices";
 
 type CutCardProps = {
   cut: Cut;
-  /** Wholesale prices (Our Cuts only), formatted on the server. */
-  price?: CutPriceView;
-  /** Show the small "Sample" tag in the price block (the prices are still samples). */
-  showSampleTag?: boolean;
+  /** Wholesale and retail price (Our Cuts only), formatted on the server. */
+  price: CutPriceView;
+  /** The smallest order per cut, in kg (from the data). */
+  minimumOrderKg: number;
   /** The Telegram chat link for "Buy on Telegram"; null hides the button. */
   telegramHref?: string | null;
   /** Shared-element id for the image, or undefined when motion is reduced. */
@@ -29,17 +29,15 @@ type CutCardProps = {
 /**
  * One cut in the grid. The top of the card (photo, code, names, methods) is a button that opens
  * the detail dialog. Below it, outside that button (a button cannot hold other controls): the
- * quantity choice with its price, and "Buy on Telegram". The price area sits at the bottom of the
- * card, so the prices line up across a grid row.
+ * wholesale price with the retail price under it, and "Buy on Telegram". The price area sits at the bottom of the card, so the prices line
+ * up across a grid row.
  */
 export const CutCard = forwardRef<HTMLButtonElement, CutCardProps>(function CutCard(
-  { cut, price, showSampleTag, telegramHref, imageLayoutId, onOpen },
+  { cut, price, minimumOrderKg, telegramHref, imageLayoutId, onOpen },
   ref,
 ) {
   const tm = useTranslations("cutOptions.methods");
   const lang = useFallbackLang();
-  const locale = useLocale();
-  const pageName = locale === "km" && cut.nameKm ? cut.nameKm : cut.nameEn;
 
   return (
     <TiltCard className="flex h-full flex-col rounded-2xl bg-card">
@@ -87,17 +85,13 @@ export const CutCard = forwardRef<HTMLButtonElement, CutCardProps>(function CutC
           </span>
         </span>
       </button>
-      {price ? (
-        <div data-card-order="" className="flex flex-col gap-3 p-5 pt-5">
-          <div className="flex flex-col gap-2.5 border-t border-border pt-4">
-            <WholesaleLabel showSampleTag={showSampleTag} />
-            <TierPrice cutId={cut.id} cutName={pageName} price={price} />
-          </div>
-          {telegramHref && <BuyOnTelegram cut={cut} price={price} telegramHref={telegramHref} className="w-full" />}
+      <div data-card-order="" className="flex flex-col gap-3 p-5 pt-5">
+        <div className="flex flex-col gap-2 border-t border-border pt-4">
+          <WholesaleLabel minimumOrderKg={minimumOrderKg} />
+          <PriceBlock price={price} />
         </div>
-      ) : (
-        <div className="pb-5" />
-      )}
+        {telegramHref && <BuyOnTelegram cut={cut} minimumOrderKg={minimumOrderKg} telegramHref={telegramHref} className="w-full" />}
+      </div>
     </TiltCard>
   );
 });

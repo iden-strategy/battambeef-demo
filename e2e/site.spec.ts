@@ -588,3 +588,23 @@ test.describe("Telegram", () => {
     });
   }
 });
+
+test("header on a phone: after scrolling down and up it is nearly opaque, so content does not show through", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.goto("/en/business/cuts");
+  await waitForMotionReady(page);
+  await page.evaluate(() => window.scrollTo({ top: 1500, behavior: "instant" }));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.scrollTo({ top: 1380, behavior: "instant" }));
+  const header = page.locator("header.site-header");
+  await expect(header).not.toHaveAttribute("data-hidden", "true");
+  await expect(header).toHaveAttribute("data-scrolled", "true");
+  await expect(header).toHaveAttribute("data-theme", /^(dark|auto)$/);
+  await expect
+    .poll(async () => Number((await header.evaluate((el) => getComputedStyle(el).backgroundColor)).match(/[\d.]+(?=\)$)/)?.[0] ?? 1))
+    .toBeGreaterThanOrEqual(0.95);
+  // No backdrop blur on phones (the fill does the job).
+  expect(await header.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe("none");
+  await ctx.close();
+});

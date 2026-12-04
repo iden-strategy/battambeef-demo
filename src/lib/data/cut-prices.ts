@@ -49,18 +49,18 @@ export const CUT_PRICING: CutPricing = {
   prices: {
     "neck-chuck": usd(17, 14), // list: Neck / chuck
     "shoulder-clod": usd(17, 14), // list: Shoulder clod
-    "oyster-blade": usd(17, 14), // list: Oyster blade
-    ribeye: usd(24, 20), // list: Ribeye
-    striploin: usd(22, 18), // list: Striploin
-    tenderloin: usd(30, 25), // list: Tenderloin
-    rump: usd(17, 14), // list: Rump
+    "oyster-blade": usd(19.5, 16), // list: Oyster blade
+    ribeye: usd(26.5, 22), // list: Ribeye
+    striploin: usd(24, 20), // list: Striploin
+    tenderloin: usd(32.5, 27), // list: Tenderloin
+    rump: usd(19.5, 16), // list: Rump
     topside: usd(15, 12.5), // list: Topside
     silverside: usd(14.5, 12), // list: Silverside
     "eye-round": usd(14.5, 12), // list: Eye round
     brisket: usd(14.5, 12), // list: Brisket
     "short-plate": usd(14.5, 12), // list: Short plate
     "thin-flank": usd(14.5, 12), // list: Thin flank
-    "heel-muscle": usd(19, 16), // list: Heel muscle
+    "heel-muscle": usd(17, 14), // list: Heel muscle
     "trimmings-mince": usd(13, 11), // list: Mince
   },
 };

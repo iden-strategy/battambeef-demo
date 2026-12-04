@@ -404,14 +404,17 @@
   }
 }
 
-/* Scrolled over dark content: translucent charcoal with a hairline. */
+/* Scrolled over dark content: charcoal with a hairline. Phones have no backdrop blur, so the fill is
+   nearly opaque there (97%): at 86% a bright button under the logo showed through unblurred.
+   Desktop (below) keeps 86% with its blur. */
 .site-header:is([data-theme="dark"], [data-theme="auto"])[data-scrolled="true"] {
-  background-color: color-mix(in srgb, var(--charcoal) 86%, transparent);
+  background-color: color-mix(in srgb, var(--charcoal) 97%, transparent);
   border-bottom-color: color-mix(in srgb, var(--steel) 14%, transparent);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .site-header:is([data-theme="dark"], [data-theme="auto"])[data-scrolled="true"] {
+    background-color: color-mix(in srgb, var(--charcoal) 86%, transparent);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }

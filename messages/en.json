@@ -71,8 +71,6 @@
     "email": "Email",
     "telegram": "Telegram",
     "telegramChat": "Chat on Telegram",
-    "address": "Address",
-    "placeholder": "Placeholder: details coming soon",
     "socialSoon": "Coming soon",
     "preview": "Preview",
     "previewNote": "Investor preview. Content and images are placeholders.",
@@ -238,7 +236,6 @@
       "sampleHero": "Best Beef.",
       "sampleXl": "The best beef on plate.",
       "sampleTitle": "From the chiller to your plate",
-      "sampleLabel": "Part 3 of 11 · Code 005",
       "sampleBody": "Exceptional Cambodian beef, chilled for 72 hours. Every cut begins in Cambodia, is processed with a trusted partner, and is chilled for 72 hours after slaughter."
     },
     "buttons": {

@@ -71,8 +71,6 @@
     "email": "អ៊ីមែល",
     "telegram": "Telegram",
     "telegramChat": "ជជែកតាម Telegram",
-    "address": "អាសយដ្ឋាន",
-    "placeholder": "ព័ត៌មានបណ្ដោះអាសន្ន៖ ព័ត៌មានលម្អិតនឹងមកដល់ឆាប់ៗ",
     "socialSoon": "មកដល់ឆាប់ៗ",
     "preview": "កំណែសាកល្បង",
     "previewNote": "កំណែសាកល្បងសម្រាប់វិនិយោគិន។ មាតិកា និងរូបភាពជាគំរូបណ្ដោះអាសន្ន។",
@@ -238,7 +236,6 @@
       "sampleHero": "TODO-KM",
       "sampleXl": "TODO-KM",
       "sampleTitle": "TODO-KM",
-      "sampleLabel": "TODO-KM",
       "sampleBody": "TODO-KM"
     },
     "buttons": {

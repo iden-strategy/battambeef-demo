@@ -24,11 +24,11 @@ const PART_NAMES = { en: en.cutMap.parts, km: km.cutMap.parts } as Record<Locale
  * kg), keyed by our cut id, so a typo in cut-prices.ts fails a test.
  */
 const OWNER_LIST: Record<string, { retail: number; wholesale: number }> = {
-  ribeye: { retail: 24, wholesale: 20 },
-  striploin: { retail: 22, wholesale: 18 },
-  tenderloin: { retail: 30, wholesale: 25 },
-  rump: { retail: 17, wholesale: 14 },
-  "oyster-blade": { retail: 17, wholesale: 14 },
+  ribeye: { retail: 26.5, wholesale: 22 },
+  striploin: { retail: 24, wholesale: 20 },
+  tenderloin: { retail: 32.5, wholesale: 27 },
+  rump: { retail: 19.5, wholesale: 16 },
+  "oyster-blade": { retail: 19.5, wholesale: 16 },
   topside: { retail: 15, wholesale: 12.5 },
   silverside: { retail: 14.5, wholesale: 12 },
   "eye-round": { retail: 14.5, wholesale: 12 },
@@ -37,7 +37,7 @@ const OWNER_LIST: Record<string, { retail: number; wholesale: number }> = {
   brisket: { retail: 14.5, wholesale: 12 },
   "short-plate": { retail: 14.5, wholesale: 12 },
   "thin-flank": { retail: 14.5, wholesale: 12 },
-  "heel-muscle": { retail: 19, wholesale: 16 },
+  "heel-muscle": { retail: 17, wholesale: 14 },
   "trimmings-mince": { retail: 13, wholesale: 11 }, // "Mince" on the list
 };
 

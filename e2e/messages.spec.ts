@@ -25,7 +25,6 @@ const TODO_KM_KEYS = [
   "styleguide.type.sampleHero",
   "styleguide.type.sampleXl",
   "styleguide.type.sampleTitle",
-  "styleguide.type.sampleLabel",
   "styleguide.type.sampleBody",
   "styleguide.kit.splitEn",
 ];

@@ -5,6 +5,9 @@ import { Link } from "@/i18n/navigation";
 import { getContactDetails, getCopyrightYear, getKhmerTranslationStatus, getNavItems, getSocialLinks, getTelegramLink, getPhoneLink, getEmailLink, getCompany } from "@/lib/data";
 import { showKhmerDraftNotice } from "@/lib/khmer-status";
 
+const COMPANY_MARK = "@@company@@";
+const ADDRESS_MARK = "@@address@@";
+
 /** Dark like the page, but one step deeper with a hairline on top (.site-footer in globals.css). */
 export async function SiteFooter() {
   const t = await getTranslations("footer");
@@ -21,6 +24,9 @@ export async function SiteFooter() {
   const phoneHref = getPhoneLink();
   const emailHref = getEmailLink();
   const company = getCompany();
+  // The company line comes from one message ("A sister company of {company}, {address}"). The name
+  // becomes a link and the name and address are marked as English, so split it at the two marks.
+  const companyLine = t("company", { company: COMPANY_MARK, address: ADDRESS_MARK }).split(new RegExp(`(${COMPANY_MARK}|${ADDRESS_MARK})`));
   // "Chat on Telegram", opening in a new tab (Contact column and Follow list).
   const telegramLink = telegram && (
     <a href={telegram} rel="noopener noreferrer" target="_blank" className="hover:underline" lang={f("telegramChat")}>
@@ -92,9 +98,7 @@ export async function SiteFooter() {
                       </a>
                     </dd>
                   ) : (
-                    <dd className="body-sm text-muted-foreground" lang={c.value ? undefined : f("placeholder")}>
-                      {c.value ?? t("placeholder")}
-                    </dd>
+                    <dd className="body-sm text-muted-foreground">{c.value}</dd>
                   )}
                 </div>
               ))}
@@ -151,7 +155,23 @@ export async function SiteFooter() {
             {t("rights", { year: String(getCopyrightYear()) })}
           </p>
           <p data-company="" className="body-sm text-muted-foreground [overflow-wrap:anywhere] md:max-w-xl md:text-right" lang={f("company")}>
-            {t("company", { company: company.name, address: company.address })}
+            {companyLine.map((part, n) =>
+              part === COMPANY_MARK ? (
+                <a key={n} href={company.url} rel="noopener noreferrer" target="_blank" className="hover:underline">
+                  <span lang="en">{company.name}</span>
+                  <span className="sr-only" lang={lang("a11y.newTab")}>
+                    {" "}
+                    {tNewTab("newTab")}
+                  </span>
+                </a>
+              ) : part === ADDRESS_MARK ? (
+                <span key={n} lang="en">
+                  {company.address}
+                </span>
+              ) : (
+                part
+              ),
+            )}
           </p>
         </div>
       </div>

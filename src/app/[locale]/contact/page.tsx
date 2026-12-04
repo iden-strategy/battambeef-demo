@@ -10,6 +10,8 @@ import { ScopedMessages } from "@/i18n/scoped-messages";
 import {
   getContactCards,
   getContactDetails,
+  getEmailLink,
+  getPhoneLink,
   getCowMap,
   getCuts,
   getCutsByPart,
@@ -65,6 +67,7 @@ export default async function Page() {
                     {t(`cards.items.${id}.body`)}
                   </p>
                 </div>
+                {keys.length > 0 && (
                 <dl className="mt-auto grid gap-3 border-t border-border pt-4">
                   {keys.map((key) => {
                     const value = details.get(key) ?? null;
@@ -84,14 +87,25 @@ export default async function Page() {
                             </a>
                           </dd>
                         ) : (
-                          <dd className="body-sm text-muted-foreground" lang={value ? undefined : lang("footer.placeholder")}>
-                            {value ?? tf("placeholder")}
+                          <dd className="body-sm flex min-h-11 items-center">
+                            {key === "phone" && getPhoneLink() ? (
+                              <a href={getPhoneLink()!} dir="ltr" className="tabular font-medium text-link underline underline-offset-4">
+                                {value}
+                              </a>
+                            ) : key === "email" && getEmailLink() ? (
+                              <a href={getEmailLink()!} className="font-medium text-link underline underline-offset-4 [overflow-wrap:anywhere]">
+                                {value}
+                              </a>
+                            ) : (
+                              <span className="text-muted-foreground">{value}</span>
+                            )}
                           </dd>
                         )}
                       </div>
                     );
                   })}
                 </dl>
+                )}
               </RevealItem>
             ))}
           </Reveal>

@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { pageMetadata } from "@/lib/metadata";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
 import { Link } from "@/i18n/navigation";
-import { getBrandColors, getCuts } from "@/lib/data";
+import { getBrandColors, getCowMap, getCuts } from "@/lib/data";
 import { cn, contrastRatio } from "@/lib/utils";
 
 // Internal page: available only in local development (next dev), or wherever SHOW_STYLEGUIDE=1
@@ -123,6 +123,14 @@ export default async function StyleguidePage() {
   const demoImage = cuts.find((c) => c.id === "ribeye")?.image;
   if (!demoImage) throw new Error("styleguide: the ribeye photo is missing from cuts.ts");
   const image = { src: demoImage };
+  // The label specimen reads like the real one on a cut card: "004 · Part 3 of 10" (our code, the part
+  // number and the number of parts with cuts), all from the data.
+  const tMap = await getTranslations("cutMap");
+  const sampleCut = cuts.find((c) => c.id === "ribeye");
+  const cowMap = getCowMap();
+  const samplePart = cowMap.parts.find((p) => p.id === sampleCut?.parts[0]);
+  if (!sampleCut || !samplePart) throw new Error("styleguide: the ribeye cut or its cow part is missing");
+  const sampleLabel = `${sampleCut.code} · ${tMap("partOf", { n: samplePart.number, total: cowMap.parts.length })}`;
   const km = (id: string) => cuts.find((c) => c.id === id)?.nameKm ?? "";
   const kmList = cuts
     .slice(0, 9)
@@ -187,7 +195,7 @@ export default async function StyleguidePage() {
     { cls: "display-xl", en: t("type.sampleXl"), enLang: en("type.sampleXl"), km: km("tenderloin") },
     { cls: "title-lg", en: t("type.sampleTitle"), enLang: en("type.sampleTitle"), km: `${km("striploin")} ${km("rump")}` },
     { cls: "title-md", en: t("type.sampleTitle"), enLang: en("type.sampleTitle"), km: `${km("brisket")} ${km("topside")} ${km("thin-flank")}` },
-    { cls: "label", en: t("type.sampleLabel"), enLang: en("type.sampleLabel"), km: `2243 · ${km("ribeye")}` },
+    { cls: "label", en: sampleLabel, enLang: fallback("cutMap.partOf"), km: `${sampleCut.code} · ${km("ribeye")}` },
     { cls: "body-lg", en: t("type.sampleBody"), enLang: en("type.sampleBody"), km: kmList },
     { cls: "body", en: t("type.sampleBody"), enLang: en("type.sampleBody"), km: kmList },
     { cls: "body-sm", en: t("type.sampleBody"), enLang: en("type.sampleBody"), km: kmList },

@@ -26,7 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 export type ContactDetail = {
-  key: "phone" | "email" | "telegram" | "address";
+  key: "phone" | "email" | "telegram";
   /** null = not provided yet; render the placeholder label instead. */
   value: string | null;
 };
@@ -35,11 +35,10 @@ export const CONTACT_DETAILS: ContactDetail[] = [
   // Owner-provided (Round C, 1d). The email is a personal inbox: replace with a role address
   // when the domain exists.
   { key: "phone", value: "+855 93 753 839" },
-  { key: "email", value: "socheata@idenstrategy.com" },
+  { key: "email", value: "socheatasao@kdompi.com" },
   // The one source of the Telegram account: the footer, the Order Inquiry page and the phone
   // bottom bar all link to it through telegramLink().
   { key: "telegram", value: "@Sao_Socheata_Official" },
-  { key: "address", value: null },
 ];
 
 /** `tel:` link for the phone contact detail (digits only), or null while there is none. */
@@ -56,7 +55,7 @@ export function emailLink(): string | null {
 }
 
 /** The sister company (owner-provided, Round C 1d). Name and address are Latin on Khmer pages too. */
-export const COMPANY = { name: "Kdompi Trading LLC", address: "30 Lyon St, Pawtucket, RI 02860, USA" };
+export const COMPANY = { name: "Kdompi Trading LLC", url: "https://kdompi.com", address: "30 Lyon St, Pawtucket, RI 02860, USA" };
 
 /** https://t.me/<handle> from the Telegram contact detail, or null while there is none. */
 export function telegramLink(): string | null {
@@ -97,7 +96,7 @@ export type ContactIcon = "shopping-bag" | "handshake" | "map-pin";
 export const CONTACT_CARDS: { id: ContactCardId; icon: ContactIcon; details: ContactDetail["key"][] }[] = [
   { id: "orders", icon: "shopping-bag", details: ["phone", "telegram"] },
   { id: "partnerships", icon: "handshake", details: ["email", "phone"] },
-  { id: "location", icon: "map-pin", details: ["address"] },
+  { id: "location", icon: "map-pin", details: [] },
 ];
 
 /** Contact form enquiry types. A valid "Request a quote" link preselects "order". */

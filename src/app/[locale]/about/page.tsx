@@ -11,7 +11,7 @@ import { PlaceholderWord } from "@/components/placeholder-word";
 import { SectionHeading } from "@/components/section-heading";
 import { SplitTextReveal } from "@/components/motion/split-text-reveal";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
-import { getAboutImages, getAboutStoryChapters, getAboutValues, getChillHours, getChillPoints } from "@/lib/data";
+import { getAboutImages, getAboutStoryChapters, getAboutValues, getChillHours } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = () => pageMetadata("about");
@@ -107,7 +107,7 @@ export default async function Page() {
         </div>
       </section>
 
-      {/* 4. 72 hours (light, #chill): the dial counts to 72; why chilling matters. */}
+      {/* 4. 72 hours (light, #chill): the dial counts to 72. */}
       <section id="chill" data-surface="light" aria-labelledby="chill-heading" className="section flex min-h-[100svh] items-center">
         <div className="container-page grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
           <ChillDial hours={getChillHours()} unit={t("chill.unit")} unitLang={lang("about.chill.unit")} />
@@ -122,26 +122,6 @@ export default async function Page() {
               lang={lang("about.chill.title")}
               className="title-lg mt-3 max-w-[16ch] text-balance"
             />
-            <h3 className="label mt-10 text-muted-foreground md:mt-12" lang={lang("about.chill.pointsTitle")}>
-              {t("chill.pointsTitle")}
-            </h3>
-            <Reveal as="ol" stagger={0.1} className="mt-4 border-b border-border">
-              {getChillPoints().map((id, i) => (
-                <RevealItem as="li" key={id} className="grid grid-cols-[2.5rem_1fr] gap-x-3 border-t border-border py-5">
-                  <span aria-hidden className="label pt-1 text-label">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <div>
-                    <p className="title-md [--fs:clamp(1.25rem,1.1rem+0.5vw,1.5rem)]" lang={lang(`about.chill.points.${id}.title`)}>
-                      {t(`chill.points.${id}.title`)}
-                    </p>
-                    <p className="body mt-1.5 text-muted-foreground" lang={lang(`about.chill.points.${id}.body`)}>
-                      {t(`chill.points.${id}.body`)}
-                    </p>
-                  </div>
-                </RevealItem>
-              ))}
-            </Reveal>
           </div>
         </div>
       </section>

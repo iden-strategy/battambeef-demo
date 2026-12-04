@@ -3,10 +3,8 @@ import { BrandLogo } from "@/components/brand-logo";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
 import { Link } from "@/i18n/navigation";
 import { getContactDetails, getCopyrightYear, getKhmerTranslationStatus, getNavItems, getSocialLinks, getTelegramLink, getPhoneLink, getEmailLink, getCompany } from "@/lib/data";
+import { ADDRESS_MARK, COMPANY_MARK, splitCompanyLine } from "@/lib/company-line";
 import { showKhmerDraftNotice } from "@/lib/khmer-status";
-
-const COMPANY_MARK = "@@company@@";
-const ADDRESS_MARK = "@@address@@";
 
 /** Dark like the page, but one step deeper with a hairline on top (.site-footer in globals.css). */
 export async function SiteFooter() {
@@ -26,7 +24,7 @@ export async function SiteFooter() {
   const company = getCompany();
   // The company line comes from one message ("A sister company of {company}, {address}"). The name
   // becomes a link and the name and address are marked as English, so split it at the two marks.
-  const companyLine = t("company", { company: COMPANY_MARK, address: ADDRESS_MARK }).split(new RegExp(`(${COMPANY_MARK}|${ADDRESS_MARK})`));
+  const companyLine = splitCompanyLine(t("company", { company: COMPANY_MARK, address: ADDRESS_MARK }));
   // "Chat on Telegram", opening in a new tab (Contact column and Follow list).
   const telegramLink = telegram && (
     <a href={telegram} rel="noopener noreferrer" target="_blank" className="hover:underline" lang={f("telegramChat")}>

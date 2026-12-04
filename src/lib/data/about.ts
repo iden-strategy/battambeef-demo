@@ -30,6 +30,3 @@ export const ABOUT_IMAGES: { hero: { src: string; width: number; height: number 
 /** Verified: hours of chilling after slaughter (the About 72-hour dial, the For Business count). */
 export const CHILL_HOURS = 72;
 
-/** "Why chilling matters" under the 72-hour dial (about.chill.points.*): general beef knowledge, not claims about our process. */
-export type ChillPointId = "foodSafety" | "tenderness" | "ourBeef";
-export const CHILL_POINTS: ChillPointId[] = ["foodSafety", "tenderness", "ourBeef"];

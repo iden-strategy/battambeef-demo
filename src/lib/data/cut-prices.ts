@@ -44,6 +44,26 @@ const usd = (retail: number, wholesale: number): CutPrice => ({
   retail: { amount: retail, currency: "USD" },
 });
 
+/**
+ * Data-level guard, run when this module loads (so a bad entry fails the build): every amount is a
+ * finite number above 0, wholesale is below retail, and both use the same currency.
+ */
+export function assertValidCutPricing(pricing: CutPricing): void {
+  for (const [id, { wholesale, retail }] of Object.entries(pricing.prices)) {
+    for (const [kind, price] of [["wholesale", wholesale], ["retail", retail]] as const) {
+      if (!Number.isFinite(price.amount) || price.amount <= 0) {
+        throw new Error(`Cut "${id}" has an invalid ${kind} price (${price.amount}) in cut-prices.ts: it must be above 0`);
+      }
+    }
+    if (wholesale.currency !== retail.currency) {
+      throw new Error(`Cut "${id}" mixes currencies (${wholesale.currency} and ${retail.currency}) in cut-prices.ts`);
+    }
+    if (wholesale.amount >= retail.amount) {
+      throw new Error(`Cut "${id}": the wholesale price (${wholesale.amount}) must be lower than the retail price (${retail.amount}) in cut-prices.ts`);
+    }
+  }
+}
+
 export const CUT_PRICING: CutPricing = {
   minimumOrderKg: 10,
   prices: {
@@ -64,3 +84,5 @@ export const CUT_PRICING: CutPricing = {
     "trimmings-mince": usd(13, 11), // list: Mince
   },
 };
+
+assertValidCutPricing(CUT_PRICING);

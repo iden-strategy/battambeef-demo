@@ -1,6 +1,6 @@
 // Site structure and contact details.
-// Contact details are PLACEHOLDERS until the team provides real ones (CLAUDE.md section 12).
-// Provided so far: the Telegram account (owner's change list, H21 / O2).
+// Contact details are owner-provided (CLAUDE.md section 12, Round C): Telegram, phone, email and the
+// company line. The business address is still pending and is not shown anywhere.
 
 /** Main menu. Home is reached through the logo. "contact" is labelled "Order Inquiry". */
 export type NavKey = "about" | "forBusiness" | "contact";
@@ -27,7 +27,7 @@ export const NAV_ITEMS: NavItem[] = [
 
 export type ContactDetail = {
   key: "phone" | "email" | "telegram";
-  /** null = not provided yet; render the placeholder label instead. */
+  /** null = not provided yet; nothing is shown for it. */
   value: string | null;
 };
 
@@ -89,7 +89,7 @@ export const KHMER_TRANSLATION_STATUS: KhmerTranslationStatus = "draft";
 /** Link preview image (Open Graph): the Best Beef logo beside the hero's ribeye illustration. */
 export const OG_IMAGE = { src: "/images/og/og-best-beef.jpg", width: 1200, height: 630 };
 
-/** Contact page cards. Each lists which CONTACT_DETAILS it shows (placeholders until provided). */
+/** Contact page cards. Each lists which CONTACT_DETAILS it shows (all owner-provided; no address row until one exists). */
 export type ContactCardId = "orders" | "partnerships" | "location";
 export type ContactIcon = "shopping-bag" | "handshake" | "map-pin";
 

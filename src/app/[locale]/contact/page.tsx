@@ -27,9 +27,9 @@ import { pageMetadata } from "@/lib/metadata";
 export const generateMetadata = () => pageMetadata("contact");
 
 /**
- * Order Inquiry (menu label; the URL stays /contact): who to contact, the inquiry form and social placeholders. Surfaces: dark hero and
+ * Order Inquiry (menu label; the URL stays /contact): who to contact, the inquiry form and social links. Surfaces: dark hero and
  * cards, light form (easier to read and fill in), dark social band.
- * Contact details are placeholders until the team provides them (CLAUDE.md section 12).
+ * Contact details are owner-provided (CLAUDE.md section 12, Round C).
  */
 export default async function Page() {
   const t = await getTranslations("contact");
@@ -159,7 +159,7 @@ export default async function Page() {
         </div>
       </section>
 
-      {/* 4. Telegram and social (dark). Telegram is live; the other accounts are placeholders. */}
+      {/* 4. Telegram and social (dark). Telegram is live; the other accounts are marked "coming soon". */}
       <section data-surface="dark" aria-labelledby="social-heading" className="section-sm">
         <div className="container-page grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
           <SectionHeading id="social-heading" label={tx("social.label")} title={tx("social.title")} body={tx("social.body")} />

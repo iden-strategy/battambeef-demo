@@ -8,7 +8,7 @@ import { COOKING_METHODS, CUT_TIERS, CUTS, type Cut } from "@/lib/data/cuts";
 import { CUT_PRICING, QUANTITY_TIERS } from "@/lib/data/cut-prices";
 import { BUSINESS_POINTS, FEATURED_CUT_IDS, STATEMENT_PILLS } from "@/lib/data/home";
 import { HERO_PLATE_IMAGE, HERO_SLIDES, HERO_STEAK_IMAGE } from "@/lib/data/hero";
-import { ABOUT_IMAGES, CHILL_HOURS, CHILL_POINTS, STORY_CHAPTERS, VALUES } from "@/lib/data/about";
+import { ABOUT_IMAGES, CHILL_HOURS, STORY_CHAPTERS, VALUES } from "@/lib/data/about";
 import { ORDER_STEPS } from "@/lib/data/how-to-order";
 import { BUSINESS_TYPES, OFFERS, STEPS, WEEKLY_VOLUMES, WHY_POINTS } from "@/lib/data/business";
 import { FAQ, FEATURED_RECIPE_IDS, GUIDE_METHODS, QUICK_LINKS, RECIPES, STORAGE_CARDS, type Recipe } from "@/lib/data/knowledge";
@@ -81,7 +81,6 @@ export const getBrandColors = () => BRAND_COLORS;
 export const getBrandColor = (key: BrandColor["key"]) => BRAND_COLORS.find((c) => c.key === key)!.hex;
 
 export const getChillHours = () => CHILL_HOURS;
-export const getChillPoints = () => CHILL_POINTS;
 /** "How to order": the four steps, in order, with their 3:2 photos. */
 export const getOrderSteps = () => ORDER_STEPS;
 
@@ -125,6 +124,6 @@ export type { BrandColor } from "@/lib/data/brand";
 export type { OrderStep, OrderStepId } from "@/lib/data/how-to-order";
 export type { BusinessPointId } from "@/lib/data/home";
 export type { HeroSlide, HeroSteakCutId, HeroImageStatus } from "@/lib/data/hero";
-export type { AboutIcon, ValueId, StoryChapterId, ChillPointId } from "@/lib/data/about";
+export type { AboutIcon, ValueId, StoryChapterId } from "@/lib/data/about";
 export type { BusinessIcon, OfferId, StepId, WhyId, BusinessType, WeeklyVolume, WeeklyVolumeId } from "@/lib/data/business";
 export type { KnowledgeIcon, QuickLinkId, StorageId, Recipe, RecipeId, FaqId } from "@/lib/data/knowledge";

@@ -73,7 +73,7 @@
     "telegramChat": "Chat on Telegram",
     "socialSoon": "Coming soon",
     "preview": "Preview",
-    "previewNote": "Investor preview. Content and images are placeholders.",
+    "previewNote": "Preview site. Some details are still being confirmed.",
     "khmerDraft": "Khmer translation is a draft and is being reviewed.",
     "rights": "© {year} Best Beef",
     "company": "A sister company of {company}, {address}"
@@ -486,22 +486,7 @@
     "chill": {
       "label": "Chilled after slaughter",
       "title": "72 hours in the chiller.",
-      "unit": "hours chilled",
-      "pointsTitle": "Why chilling matters",
-      "points": {
-        "foodSafety": {
-          "title": "Food safety",
-          "body": "In general, chilling brings the carcass temperature down quickly, which matters for food safety."
-        },
-        "tenderness": {
-          "title": "Tenderness",
-          "body": "In general, as rigor mortis passes during chilling, natural enzymes begin to tenderise the meat."
-        },
-        "ourBeef": {
-          "title": "Our beef",
-          "body": "72 hours is the chilling time used for our beef."
-        }
-      }
+      "unit": "hours chilled"
     }
   },
   "forBusiness": {

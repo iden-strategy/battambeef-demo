@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 // Round C fixes, session 1: the Order Inquiry contact cards link the phone and the email, the
-// Location card shows only "Cambodia", and no page shows placeholder text any more.
+// Location card shows only "Cambodia", and no page shows the word "placeholder" (or its Khmer word) any more.
 
 const PATHS = ["", "/about", "/business", "/business/cuts", "/business/knowledge", "/contact"];
-const PLACEHOLDER = { en: "Placeholder: details coming soon", km: "ព័ត៌មានបណ្ដោះអាសន្ន៖ ព័ត៌មានលម្អិតនឹងមកដល់ឆាប់ៗ" };
+// The Khmer word the old footer note used ("temporary / placeholder").
+const KM_PLACEHOLDER_WORD = "បណ្ដោះអាសន្ន";
 
 for (const locale of ["en", "km"] as const) {
   test(`/${locale}/contact: phone and email are links with a 44px tap height`, async ({ page }) => {
@@ -38,8 +39,8 @@ for (const locale of ["en", "km"] as const) {
         body.querySelectorAll("script, style, template, noscript").forEach((el) => el.remove());
         return body.textContent ?? "";
       });
-      expect(text).not.toContain(PLACEHOLDER.en);
-      expect(text).not.toContain(PLACEHOLDER.km);
+      expect(text).not.toMatch(/placeholder/i);
+      expect(text).not.toContain(KM_PLACEHOLDER_WORD);
     });
   }
 }

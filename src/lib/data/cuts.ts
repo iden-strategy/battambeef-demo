@@ -8,18 +8,14 @@
 
 import type { CowPartId } from "@/lib/data/cow-map";
 
+// Cooking methods: the tags on each cut card and in its dialog ("Good for"), Home's featured cuts and
+// The Beef Guide (method tabs, recipes).
 export type CookingMethod =
   | "grill" | "pan-sear" | "roast" | "braise" | "stew" | "stir-fry"
   | "lok-lak" | "soup" | "mince" | "smoke" | "thin-slice";
 
-export const COOKING_METHODS: CookingMethod[] = [
-  "grill", "pan-sear", "roast", "braise", "stew", "stir-fry",
-  "lok-lak", "soup", "mince", "smoke", "thin-slice",
-];
-
+// Tier: the cut dialog's "Tier: …" line. (Neither is a filter: the cut map is Our Cuts' only filter.)
 export type CutTier = "premium" | "everyday" | "slow-cook";
-
-export const CUT_TIERS: CutTier[] = ["premium", "everyday", "slow-cook"];
 
 export type Cut = {
   id: string;

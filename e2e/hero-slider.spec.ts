@@ -147,20 +147,29 @@ test.describe("hero slider: loading", () => {
     for (const start of t.starts) expect(start).toBeGreaterThanOrEqual(t.load);
   });
 
-  test("the plate is in the page and loads at once, at the default priority (the first steak keeps the high one)", async ({ page }) => {
-    const html = await (await page.request.get("/en")).text();
-    const tags = html.match(/<img[^>]+plate\.webp[^>]*>/g) ?? [];
-    expect(tags).toHaveLength(1);
-    expect(tags[0]).toMatch(/loading="eager"/);
-    expect(tags[0]).toMatch(/alt=""/);
-    expect(tags[0]).toMatch(/width="1800"/);
-    expect(tags[0]).toMatch(/height="595"/);
-    expect(tags[0]).not.toMatch(/fetchpriority/i);
+  // Round D3: the hero is the steak alone (a CSS contact shadow, no plate image).
+  test("no plate: not in the page, never requested, not rendered, and the file is gone", async ({ page }) => {
+    // The hero plate's path, plain or URL-encoded (next/image). Not the Short plate cut photo
+    // (/images/cuts/short-plate.webp), which Home lists.
+    const HERO_PLATE = /hero(\/|%2F)plate/i;
+    for (const locale of ["en", "km"]) {
+      const html = await (await page.request.get(`/${locale}`)).text();
+      expect(html, locale).not.toMatch(HERO_PLATE);
+    }
 
-    await page.goto("/en");
-    const plate = page.locator(".hero-plate img");
-    await expect(plate).toHaveAttribute("loading", "eager");
-    await expect.poll(() => plate.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    // Every request of the page load, including the other two steaks mounted after it (ready()).
+    const requested: string[] = [];
+    page.on("request", (req) => requested.push(decodeURIComponent(req.url())));
+    await page.goto("/en", { waitUntil: "networkidle" });
+    await ready(page);
+    expect(requested.filter((url) => HERO_PLATE.test(url) || /\/plate\.webp/.test(url))).toEqual([]);
+    await expect(page.locator(".hero-plate, .hero-plate-img")).toHaveCount(0);
+    // The only images in the hero are the three steaks.
+    const srcs = await page.locator(".hero img").evaluateAll((imgs) => imgs.map((img) => (img as HTMLImageElement).currentSrc));
+    expect(srcs).toHaveLength(3);
+    for (const src of srcs) expect(decodeURIComponent(src)).toMatch(/\/images\/hero\/steak-(ribeye|striploin|rump)\.webp/);
+
+    expect((await page.request.get("/images/hero/plate.webp")).status()).toBe(404);
   });
 
   test("a slide whose image fails to load is skipped, and rotation goes on", async ({ page }) => {
@@ -433,7 +442,7 @@ test.describe("hero slider: dots and announcements", () => {
   });
 });
 
-test.describe("hero slider: the steak and the plate never catch clicks", () => {
+test.describe("hero slider: the steak and its shadow never catch clicks", () => {
   for (const size of [
     { width: 360, height: 740 },
     { width: 375, height: 667 },
@@ -451,7 +460,7 @@ test.describe("hero slider: the steak and the plate never catch clicks", () => {
       await waitForMotionReady(page);
       // Only the caption and the controls catch the pointer.
       const pe = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).pointerEvents);
-      for (const sel of [".hero-slide", ".hero-steak", ".hero-steak-settle", ".hero-steak-img", ".hero-plate", ".hero-plate-img"]) {
+      for (const sel of [".hero-slide", ".hero-steak", ".hero-steak-settle", ".hero-steak-img", ".hero-steak-frame", ".hero-steak-shadow"]) {
         expect(await pe(sel), sel).toBe("none");
       }
       for (const sel of [".hero-steak-caption", ".hero-slider-controls"]) expect(await pe(sel), sel).toBe("auto");
@@ -508,10 +517,10 @@ test.describe("hero slider: layout stability", () => {
           type: "layout-shift",
         });
       });
-      // Layout boxes (the pointer depth may shift the plate layer while the mouse moves).
+      // Layout boxes (the pointer depth may shift the steak and shadow layers while the mouse moves).
       const boxes = () =>
         page.evaluate(() =>
-          [".hero-slider", ".hero-slides", ".hero-plate", ".hero-slider-controls"].map((sel) => {
+          [".hero-slider", ".hero-slides", ".hero-steak-frame", ".hero-steak-shadow", ".hero-slider-controls"].map((sel) => {
             const el = document.querySelector<HTMLElement>(sel)!;
             return [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight];
           }),

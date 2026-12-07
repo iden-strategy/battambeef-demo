@@ -7,9 +7,8 @@ import { MagneticButton } from "@/components/motion/magnetic-button";
 import { MotionPageProvider } from "@/components/motion/motion-page-provider";
 import { Reveal } from "@/components/motion/reveal";
 import { SplitTextReveal } from "@/components/motion/split-text-reveal";
-import { Button } from "@/components/ui/button";
-import { Link } from "@/i18n/navigation";
 import { getMinimumOrderKg, getTelegramLink } from "@/lib/data";
+import { telegramTextHref } from "@/lib/telegram-link";
 import { PRICE_NAMESPACES } from "@/i18n/client-messages";
 import { ScopedMessages } from "@/i18n/scoped-messages";
 import { pageMetadata } from "@/lib/metadata";
@@ -22,7 +21,6 @@ const SECTION = "section-sm";
 
 export default async function Page() {
   const t = await getTranslations("beefCuts");
-  const tf = await getTranslations("footer");
   const tA11y = await getTranslations("a11y");
   const telegram = getTelegramLink();
   const lang = await getFallbackLang();
@@ -106,7 +104,7 @@ export default async function Page() {
 
       </ScopedMessages>
 
-      {/* 4. Quote CTA (light: the page's breathing section) */}
+      {/* 4. Closing box (light: the page's breathing section) */}
       <section data-surface="light" className="section defer-render [contain-intrinsic-block-size:auto_445px] xs:[contain-intrinsic-block-size:auto_405px] md:[contain-intrinsic-block-size:auto_510px] lg:[contain-intrinsic-block-size:auto_545px] xl:[contain-intrinsic-block-size:auto_590px] min-[1400px]:[contain-intrinsic-block-size:auto_610px]">
         {/* The magnetic button moves up to 8px: well inside this section's padding (no clipping). */}
         <div className="container-page text-center">
@@ -120,23 +118,19 @@ export default async function Page() {
             <p className="body-lg mx-auto max-w-xl text-muted-foreground" lang={k("quote.line")}>
               {t("quote.line")}
             </p>
-            {/* "Request a proposal" and, beside it, "Chat on Telegram" (owner's change list, C8). */}
-            <div data-quote-actions="" className="mt-8 flex flex-wrap justify-center gap-3">
-              <MagneticButton>
-                <Button asChild size="lg">
-                  <Link href="/contact" lang={k("quote.cta")}>
-                    {t("quote.cta")}
-                  </Link>
-                </Button>
-              </MagneticButton>
-              {telegram && (
-                <TelegramButton
-                  href={telegram}
-                  label={{ text: tf("telegramChat"), lang: lang("footer.telegramChat") }}
-                  newTab={{ text: tA11y("newTab"), lang: lang("a11y.newTab") }}
-                />
-              )}
-            </div>
+            {/* One action: Telegram, with a message typed in (Round D: ordering is Telegram-only). */}
+            {telegram && (
+              <div data-quote-actions="" className="mt-8 flex flex-wrap justify-center gap-3">
+                <MagneticButton>
+                  <TelegramButton
+                    href={telegramTextHref(telegram, t("quote.ctaMessage"))}
+                    label={{ text: t("quote.cta"), lang: k("quote.cta") }}
+                    newTab={{ text: tA11y("newTab"), lang: lang("a11y.newTab") }}
+                    variant="default"
+                  />
+                </MagneticButton>
+              </div>
+            )}
           </Reveal>
         </div>
       </section>

@@ -36,8 +36,8 @@ export const CONTACT_DETAILS: ContactDetail[] = [
   // when the domain exists.
   { key: "phone", value: "+855 93 753 839" },
   { key: "email", value: "socheatasao@kdompi.com" },
-  // The one source of the Telegram account: the footer, the Order Inquiry page and the phone
-  // bottom bar all link to it through telegramLink().
+  // The one source of the Telegram account: every Telegram link on the site (footer, order and
+  // buy buttons, both order forms, the phone bottom bar) goes through telegramLink().
   { key: "telegram", value: "@Sao_Socheata_Official" },
 ];
 
@@ -99,21 +99,22 @@ export const CONTACT_CARDS: { id: ContactCardId; icon: ContactIcon; details: Con
   { id: "location", icon: "map-pin", details: [] },
 ];
 
-/** Contact form enquiry types. A valid "Request a quote" link preselects "order". */
+/** Order Inquiry form inquiry types. */
 export const ENQUIRY_TYPES = ["order", "partnership", "general"] as const;
 export type EnquiryType = (typeof ENQUIRY_TYPES)[number];
 
 export type QuickActions = {
-  /** Telegram when a handle exists in CONTACT_DETAILS, otherwise the Contact page. */
+  /** Telegram when a handle exists in CONTACT_DETAILS, otherwise the Order Inquiry page. */
   contact: { kind: "telegram"; href: string } | { kind: "page"; href: string };
-  quote: string;
 };
 
-/** Quick actions (mobile bottom bar). The Telegram handle has one source: CONTACT_DETAILS. */
+/**
+ * Quick actions (mobile bottom bar): one button, "Order on Telegram" (Round D: ordering is
+ * Telegram-only). The Telegram handle has one source: CONTACT_DETAILS.
+ */
 export function buildQuickActions(): QuickActions {
   const telegram = telegramLink();
   return {
     contact: telegram ? { kind: "telegram", href: telegram } : { kind: "page", href: "/contact" },
-    quote: "/business#enquiry", // straight to the business inquiry form
   };
 }

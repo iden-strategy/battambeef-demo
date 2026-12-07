@@ -7,6 +7,7 @@
 
 import type { CowPartId } from "@/lib/data/cow-map";
 
+/** Home's compact map starts on this part. Our Cuts starts with no part (all cuts shown). */
 export const DEFAULT_PART: CowPartId = "rib";
 
 export function subscribeHash(onChange: () => void) {
@@ -24,5 +25,12 @@ export function partFromHash(hash: string, ids: readonly string[]): CowPartId | 
 
 export function selectCowPart(id: CowPartId) {
   window.history.replaceState(null, "", `#${id}`);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+/** No part selected: the hash is removed (Our Cuts shows every cut again). */
+export function clearCowPart() {
+  const { pathname, search } = window.location;
+  window.history.replaceState(null, "", `${pathname}${search}`);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }

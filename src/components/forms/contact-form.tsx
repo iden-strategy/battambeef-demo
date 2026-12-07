@@ -1,13 +1,10 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef } from "react";
-import { PreviewForm, RadioChips, SelectField, TextAreaField, TextField, type Option, type OptionGroup } from "@/components/forms/form-kit";
-import { useOrderExtras } from "@/components/forms/order-extras";
-import { LIMITS, validateContact } from "@/components/forms/validation";
+import { RadioChips, SelectField, TelegramForm, TextAreaField, TextField, optionLabel, textValue, useFormsT, type Option, type OptionGroup } from "@/components/forms/form-kit";
+import { MinimumOrderNote } from "@/components/forms/order-extras";
+import { LIMITS, validateContact, type Values } from "@/components/forms/validation";
 import { useFallbackLang } from "@/i18n/use-fallback-lang";
-import { parseQuoteParams, type QuoteAllowList } from "@/lib/quote-link";
+import type { FormMessage } from "@/lib/telegram-message";
 
 export type ContactFormProps = {
   enquiryTypes: Option[];
@@ -15,44 +12,52 @@ export type ContactFormProps = {
   interestGroups: OptionGroup[];
   /** Cuts that are not on the map (mince), as plain options after the groups (value cut:<id>). */
   interestOptions: Option[];
-  /** Part and cut IDs a "Request a quote" link may preselect. */
-  allow: QuoteAllowList;
   /** Quantity per cut (value: tier id from the data: 10 kg, 20 kg, above 20 kg). */
   quantities: Option[];
   /** The smallest order per cut, in kg (from the data), shown under the form. */
   minimumOrderKg: number;
-  /** The Telegram chat link (site.ts); null hides "Chat on Telegram". */
-  telegramHref: string | null;
+  /** The Telegram chat link (site.ts requireTelegramLink()). */
+  telegramHref: string;
 };
 
 /**
- * Contact form. A "Request a quote" link (/contact?part=…&cut=…) preselects "Order inquiry" and
- * the cut or part, but only for IDs in `allow`; any other query value is ignored and never shown.
- * The form itself is rendered once and never re-created. Only a small child reads the query
- * (useSearchParams needs a Suspense boundary so the page stays prerendered); it fills the two
- * selects only while they are still untouched, so nothing the visitor typed can be cleared.
+ * Order Inquiry form. Validates, then opens our Telegram chat with the details typed in (en or km
+ * by page language). The page has no preselection any more (Round D): every order button on the
+ * site opens Telegram directly, so nothing links here with ?part= or ?cut=; a query is ignored.
  */
-export function ContactForm({ enquiryTypes, interestGroups, interestOptions, allow, quantities, minimumOrderKg, telegramHref }: ContactFormProps) {
-  const t = useTranslations("forms");
+export function ContactForm({ enquiryTypes, interestGroups, interestOptions, quantities, minimumOrderKg, telegramHref }: ContactFormProps) {
+  const t = useFormsT();
   const lang = useFallbackLang();
+  const interests = [...interestGroups.flatMap((g) => g.options), ...interestOptions];
   const rules = {
     enquiryTypes: enquiryTypes.map((o) => o.value),
-    interests: [...interestGroups.flatMap((g) => g.options.map((o) => o.value)), ...interestOptions.map((o) => o.value)],
+    interests: interests.map((o) => o.value),
     quantities: quantities.map((o) => o.value),
   };
-  const extras = useOrderExtras(minimumOrderKg, telegramHref);
+  const label = (name: string) => t(`fields.${name}.label`);
+  const message = (values: Values): FormMessage => ({
+    intro: t("telegramMessage.contactIntro"),
+    rows: [
+      { label: label("name"), value: textValue(values, "name") },
+      { label: label("company"), value: textValue(values, "company") },
+      { label: label("phone"), value: textValue(values, "phone") },
+      { label: label("email"), value: textValue(values, "email") },
+      { label: label("enquiryType"), value: optionLabel(enquiryTypes, textValue(values, "enquiryType")) },
+      { label: label("interest"), value: optionLabel(interests, textValue(values, "interest")) },
+      { label: label("quantity"), value: optionLabel(quantities, textValue(values, "quantity")) },
+    ],
+    notes: { label: label("message"), value: textValue(values, "message") },
+  });
 
   return (
-    <PreviewForm
+    <TelegramForm
       id="contact-form"
       aria-labelledby="contact-form-heading"
       validate={(values) => validateContact(values, rules)}
-      note={extras.note}
-      secondaryAction={extras.action}
+      message={message}
+      telegramHref={telegramHref}
+      note={<MinimumOrderNote minimumOrderKg={minimumOrderKg} />}
     >
-      <Suspense fallback={null}>
-        <QuotePreset allow={allow} />
-      </Suspense>
       <div className="grid gap-6 md:grid-cols-2">
         <TextField name="name" autoComplete="name" maxLength={LIMITS.name} />
         <TextField name="company" optional autoComplete="organization" maxLength={LIMITS.organization} />
@@ -75,32 +80,6 @@ export function ContactForm({ enquiryTypes, interestGroups, interestOptions, all
       </div>
       <RadioChips name="quantity" options={quantities} emptyOption={{ label: t("noPreference"), lang: lang("forms.noPreference") }} />
       <TextAreaField name="message" maxLength={LIMITS.message} />
-    </PreviewForm>
-  );
-}
-
-function QuotePreset({ allow }: { allow: QuoteAllowList }) {
-  const t = useTranslations("forms");
-  const lang = useFallbackLang();
-  const preset = parseQuoteParams(useSearchParams(), allow);
-  const ref = useRef<HTMLParagraphElement>(null);
-  const interest = preset ? (preset.cut ? `cut:${preset.cut}` : `part:${preset.part}`) : "";
-
-  useEffect(() => {
-    const form = ref.current?.closest("form");
-    if (!preset || !form) return;
-    const fill = (name: string, value: string) => {
-      const el = form.elements.namedItem(name);
-      if (el instanceof HTMLSelectElement && el.value === "") el.value = value;
-    };
-    fill("enquiryType", "order");
-    fill("interest", interest);
-  }, [preset, interest]);
-
-  if (!preset) return null;
-  return (
-    <p ref={ref} className="body-sm rounded-xl bg-card px-4 py-3" lang={lang("forms.fromQuote")}>
-      {t("fromQuote")}
-    </p>
+    </TelegramForm>
   );
 }

@@ -73,7 +73,7 @@ test.describe("layout", () => {
     }
   });
 
-  test("bottom bar: translucent charcoal, Contact on Telegram opens the Telegram chat", async ({ page }) => {
+  test("bottom bar: translucent charcoal, one Order on Telegram button with the order message", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en/about");
     const bar = page.locator("#bottom-bar");
@@ -83,25 +83,42 @@ test.describe("layout", () => {
     expect(bg).not.toBe("rgb(41, 43, 45)");
     expect(alpha).toBeLessThan(1);
     expect(alpha).toBeGreaterThan(0.85);
-    // The Telegram account exists (site.ts), so the "Contact us" fallback is gone.
-    const contact = bar.getByRole("link", { name: /^Contact on Telegram/ });
-    await expect(contact).toHaveAttribute("href", TELEGRAM);
-    await expect(contact).toHaveAttribute("target", "_blank");
-    await expect(contact).toHaveAttribute("rel", /noopener/);
-    await expect(contact).toHaveAttribute("rel", /noreferrer/);
+    // Round D: one action only, Telegram (the account exists in site.ts, so no "Contact us" fallback),
+    // with the same order message as How to order's button.
+    const en = JSON.parse(readFileSync("messages/en.json", "utf8"));
+    await expect(bar.getByRole("link")).toHaveCount(1);
+    const order = bar.getByRole("link");
+    await expect(order).toHaveAccessibleName("Order on Telegram (opens in a new tab)");
+    await expect(order).toHaveAttribute("href", `${TELEGRAM}?text=${encodeURIComponent(en.howToOrder.ctaMessage)}`);
+    await expect(order).toHaveAttribute("target", "_blank");
+    await expect(order).toHaveAttribute("rel", "noopener noreferrer");
     await expect(bar.getByRole("link", { name: "Contact us" })).toHaveCount(0);
+    await expect(bar.getByText(/Request a proposal|Contact on Telegram/)).toHaveCount(0);
   });
 
-  test("bottom bar: Request a proposal goes straight to the business inquiry form", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/en/about");
-    await waitForMotionReady(page); // hydrated: the click is a client-side navigation, as for a visitor
-    const quote = page.locator("#bottom-bar").getByRole("link", { name: "Request a proposal" });
-    await expect(quote).toHaveAttribute("href", "/en/business#enquiry");
-    await quote.click();
-    await expect(page).toHaveURL(/\/en\/business#enquiry$/);
-    await expect(page.locator("#enquiry-heading")).toBeInViewport();
-  });
+  for (const locale of ["en", "km"] as const) {
+    test(`bottom bar (${locale}): one Telegram button, full width, at least 44px tall at 360 and 390`, async ({ page }) => {
+      const messages = JSON.parse(readFileSync(`messages/${locale}.json`, "utf8"));
+      for (const width of [360, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/${locale}/about`);
+        const bar = page.locator("#bottom-bar");
+        await expect(bar.locator("a, button")).toHaveCount(1);
+        const order = bar.locator("[data-bottom-telegram]");
+        await expect(order).toHaveAccessibleName(`${messages.bottomBar.order} ${messages.a11y.newTab}`);
+        await expect(order).toHaveAttribute("href", `${TELEGRAM}?text=${encodeURIComponent(messages.howToOrder.ctaMessage)}`);
+        const box = (await order.boundingBox())!;
+        expect(box.height, `${width}px`).toBeGreaterThanOrEqual(44);
+        // Full width: the whole content box of the bar's container (inside the page gutters).
+        const inner = await order.evaluate((el) => {
+          const c = el.parentElement!;
+          const s = getComputedStyle(c);
+          return c.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+        });
+        expect(Math.abs(box.width - inner), `${width}px`).toBeLessThanOrEqual(1);
+      }
+    });
+  }
 
   // One page load per test: 12 loads in one test ran past the 30 s limit on a busy machine.
   for (const width of [360, 390]) {

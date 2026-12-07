@@ -13,7 +13,6 @@ import {
   getEmailLink,
   getPhoneLink,
   getCowMap,
-  getCuts,
   getCutsByPart,
   getCutsWithoutPart,
   getEnquiryTypes,
@@ -21,6 +20,7 @@ import {
   getQuantityTiers,
   getSocialLinks,
   getQuickActions,
+  requireTelegramLink,
 } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -112,7 +112,7 @@ export default async function Page() {
         </div>
       </section>
 
-      {/* 3. Contact form (light). A valid "Request a quote" link preselects the cut or part. */}
+      {/* 3. Order Inquiry form (light). On submit it opens Telegram with the details typed in. */}
       <section id="message" data-surface="light" aria-labelledby="contact-form-heading" className="section">
         <div className="container-page grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
           <div className="lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:self-start">
@@ -142,10 +142,6 @@ export default async function Page() {
               ]}
               // Cuts that are not on the map (mince): plain options after the groups, in no group.
               interestOptions={getCutsWithoutPart().map((cut) => ({ value: `cut:${cut.id}`, label: cut.nameEn, lang: "en" }))}
-              allow={{
-                parts: parts.map((p) => p.id),
-                cuts: getCuts().map((c) => ({ id: c.id, parts: c.parts })),
-              }}
               // Quantity per cut: the tiers from the price data (10 kg, 20 kg, above 20 kg). No prices here.
               quantities={getQuantityTiers().map((tier) =>
                 tier.kind === "above"
@@ -153,7 +149,7 @@ export default async function Page() {
                   : { value: tier.id, label: tForm("quantity.exact", { kg: tier.kg }), lang: lang("forms.fields.quantity.exact") },
               )}
               minimumOrderKg={getMinimumOrderKg()}
-              telegramHref={telegram.kind === "telegram" ? telegram.href : null}
+              telegramHref={requireTelegramLink()}
             />
           </ScopedMessages>
         </div>

@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
-import { MessageCircle, FileText } from "lucide-react";
+import { MessageCircle, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useMotionMode } from "@/components/motion/use-motion-prefs";
@@ -11,19 +11,20 @@ import { Link } from "@/i18n/navigation";
 import { useFallbackLang } from "@/i18n/use-fallback-lang";
 import type { QuickActions } from "@/lib/data";
 
-type BottomBarProps = { contact: QuickActions["contact"]; quoteHref: string };
+/** `contact.href`: for Telegram, the chat link with the order message already typed in (built on the server). */
+type BottomBarProps = { contact: QuickActions["contact"] };
 
-// Labels may wrap to two lines on the narrowest phones instead of being cut off.
+// The label may wrap to two lines on the narrowest phones instead of being cut off.
 const ACTION = "h-12 w-full px-3 text-center text-[0.8125rem] whitespace-normal";
 // English wraps at 1.25; Khmer needs 1.4 so stacked vowels and subscripts are never clipped.
 const LABEL = "block leading-tight [&:lang(km)]:leading-[1.4]";
 
 /**
- * Sticky quick actions below 768px, on the dark base. Sits above the bottom safe area, hides
- * while the menu is open, and a matching spacer at the end of the page keeps it from covering
- * content.
+ * Sticky quick action below 768px, on the dark base: one button, "Order on Telegram" (Round D:
+ * ordering is Telegram-only). Sits above the bottom safe area, hides while the menu is open, and a
+ * matching spacer at the end of the page keeps it from covering content.
  */
-export function BottomBar({ contact, quoteHref }: BottomBarProps) {
+export function BottomBar({ contact }: BottomBarProps) {
   const t = useTranslations("bottomBar");
   const tNewTab = useTranslations("a11y");
   const lang = useFallbackLang();
@@ -47,15 +48,14 @@ export function BottomBar({ contact, quoteHref }: BottomBarProps) {
           <span id="bottom-bar-label" hidden lang={lang("bottomBar.label")}>
             {t("label")}
           </span>
-          <div className="container-page grid h-[var(--bottom-bar-h)] grid-cols-2 items-center gap-3">
-            <Button asChild variant="outline" size="sm" className={ACTION}>
-              {/* Telegram once a handle is in the site data; until then, the Contact page. */}
+          <div className="container-page flex h-[var(--bottom-bar-h)] items-center">
+            <Button asChild size="sm" className={ACTION}>
+              {/* Telegram once a handle is in the site data; until then, the Order Inquiry page. */}
               {contact.kind === "telegram" ? (
-                <a href={contact.href} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle aria-hidden className="hidden xs:block" />
-                  <span className={LABEL} lang={lang("bottomBar.telegram")}>
-                    {t("telegram")}
-                    {" "}
+                <a href={contact.href} target="_blank" rel="noopener noreferrer" data-bottom-telegram="">
+                  <Send aria-hidden />
+                  <span className={LABEL}>
+                    <span lang={lang("bottomBar.order")}>{t("order")}</span>{" "}
                     <span className="sr-only" lang={lang("a11y.newTab")}>
                       {tNewTab("newTab")}
                     </span>
@@ -63,20 +63,12 @@ export function BottomBar({ contact, quoteHref }: BottomBarProps) {
                 </a>
               ) : (
                 <Link href={contact.href}>
-                  <MessageCircle aria-hidden className="hidden xs:block" />
+                  <MessageCircle aria-hidden />
                   <span className={LABEL} lang={lang("bottomBar.contactUs")}>
                     {t("contactUs")}
                   </span>
                 </Link>
               )}
-            </Button>
-            <Button asChild size="sm" className={ACTION}>
-              <Link href={quoteHref}>
-                <FileText aria-hidden className="hidden xs:block" />
-                <span className={LABEL} lang={lang("bottomBar.quote")}>
-                  {t("quote")}
-                </span>
-              </Link>
             </Button>
           </div>
           <div className="h-[env(safe-area-inset-bottom)]" />

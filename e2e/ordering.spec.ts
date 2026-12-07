@@ -156,20 +156,31 @@ test.describe("Buy on Telegram", () => {
   });
 });
 
-test.describe("Chat on Telegram on Our Cuts", () => {
+// Round D: ordering is Telegram-only. Every former "Request a proposal" button now opens our chat
+// with a message typed in; the closing box on Our Cuts has one Telegram button (no second, empty chat).
+test.describe("Telegram buttons that replaced Request a proposal", () => {
+  const BUTTONS = [
+    { name: "Home business teaser", path: "", scope: "section[aria-labelledby='business-heading']", label: (m: typeof en) => m.home.business.cta, text: (m: typeof en) => m.home.business.ctaMessage },
+    { name: "For Business hero", path: "/business", scope: "#main-content section:has(h1)", label: (m: typeof en) => m.forBusiness.hero.telegram, text: (m: typeof en) => m.forBusiness.hero.telegramMessage },
+    { name: "Our Cuts closing box", path: "/business/cuts", scope: "[data-quote-actions]", label: (m: typeof en) => m.beefCuts.quote.cta, text: (m: typeof en) => m.beefCuts.quote.ctaMessage },
+  ];
   for (const locale of ["en", "km"] as const) {
-    test(`${locale}: the closing box has Chat on Telegram beside Request a proposal (C8)`, async ({ page }) => {
-      const messages = locale === "en" ? en : km;
-      await page.goto(`/${locale}/business/cuts`);
-      const actions = page.locator("[data-quote-actions]");
-      await actions.scrollIntoViewIfNeeded();
-      await expect(actions.getByRole("link", { name: messages.beefCuts.quote.cta })).toHaveAttribute("href", `/${locale}/contact`);
-      const chat = actions.locator("[data-telegram-chat]");
-      await expect(chat).toHaveAttribute("href", TELEGRAM);
-      await expect(chat).toHaveAttribute("target", "_blank");
-      await expect(chat).toHaveAttribute("rel", "noopener noreferrer");
-      await expect(chat).toHaveAccessibleName(`${messages.footer.telegramChat} ${messages.a11y.newTab}`);
-    });
+    for (const b of BUTTONS) {
+      test(`${locale}: ${b.name}: one Telegram link with its message, new tab, noopener noreferrer; no proposal link`, async ({ page }) => {
+        const messages = locale === "en" ? en : km;
+        await page.goto(`/${locale}${b.path}`);
+        const scope = page.locator(b.scope).first();
+        const links = scope.locator("a[href^='https://t.me/']");
+        await expect(links).toHaveCount(1);
+        const link = links.first();
+        await expect(link).toHaveAttribute("href", telegramTextHref(TELEGRAM, b.text(messages)));
+        await expect(link).toHaveAttribute("target", "_blank");
+        await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+        await expect(link).toHaveAccessibleName(`${b.label(messages)} ${messages.a11y.newTab}`);
+        await expect(scope.locator("a[href*='/contact'], a[href*='#enquiry']")).toHaveCount(0);
+        await expect(scope.getByText(/Request a proposal|ស្នើសុំសំណើ/)).toHaveCount(0);
+      });
+    }
   }
 });
 

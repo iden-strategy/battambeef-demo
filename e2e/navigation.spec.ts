@@ -4,8 +4,8 @@ import { escapeRegExp, FONT_SWAP_BUDGET, readLayoutShifts, waitForMotionReady, w
 
 // Site structure after the navigation restructure: the menu (About · For Business · Order
 // Inquiry, no Home), the logo as the way home, active states, the For Business sub-navigation,
-// the temporary redirects from the old URLs, About's #how-to-order section, and the quote-link
-// allow-list on the Order Inquiry page.
+// the temporary redirects from the old URLs, About's #how-to-order section, and old quote links on
+// the Order Inquiry page (ignored since Round D).
 
 const MENU = ["About", "For Business", "Order Inquiry"];
 
@@ -293,32 +293,25 @@ test.describe("About: How to order (replaced Farm to Table)", () => {
   });
 });
 
-test.describe("Order Inquiry: quote-link allow-list", () => {
-  const preset = (page: Page) => page.getByText("We have filled in the cut from your quote request.");
-
-  test("a quote from Our Cuts still preselects; unknown values are still rejected", async ({ page }) => {
+// Round D: every order button opens Telegram, so nothing links to /contact?part=…&cut=… any more and
+// the preselection is gone. Old shared links still open the page; the query preselects nothing and
+// never reaches the page.
+test.describe("Order Inquiry: old quote links", () => {
+  test("old quote links preselect nothing; nothing from the query reaches the page", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/en/contact?part=loin&cut=striploin");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Let us prepare your order.");
-    await expect(preset(page)).toBeVisible();
-    await expect(page.locator("#contact-form-enquiryType")).toHaveValue("order");
-    await expect(page.locator("#contact-form-interest")).toHaveValue("cut:striploin");
-
     for (const query of [
-      "part=business&cut=cuts", // route names are not IDs
+      "part=loin&cut=striploin",
+      "part=business&cut=cuts",
       "part=%2Fen%2Fbusiness%2Fcuts",
       "cut=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E",
-      "part=loin&cut=brisket", // a cut from another part: the cut is dropped, the part stays
+      "part=loin&cut=brisket",
     ]) {
       await page.goto(`/en/contact?${query}`);
-      await page.waitForTimeout(300);
-      if (query.startsWith("part=loin")) {
-        await expect(page.locator("#contact-form-interest"), query).toHaveValue("part:loin");
-      } else {
-        await expect(preset(page), query).toHaveCount(0);
-        await expect(page.locator("#contact-form-enquiryType"), query).toHaveValue("");
-        await expect(page.locator("#contact-form-interest"), query).toHaveValue("");
-      }
+      await expect(page.getByRole("heading", { level: 1 }), query).toContainText("Let us prepare your order.");
+      await waitForMotionReady(page); // hydrated: any client-side preselection would have run by now
+      await expect(page.getByText("We have filled in the cut"), query).toHaveCount(0);
+      await expect(page.locator("#contact-form-enquiryType"), query).toHaveValue("");
+      await expect(page.locator("#contact-form-interest"), query).toHaveValue("");
       expect(await page.content(), query).not.toContain("onerror=alert");
     }
   });

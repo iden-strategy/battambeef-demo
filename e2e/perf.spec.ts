@@ -8,8 +8,8 @@ import { expect, test } from "@playwright/test";
 test.describe.configure({ mode: "serial" });
 
 test.describe("home: LCP element", () => {
-  // The plate under the steak must never take over: its box is kept smaller than the steak's
-  // (home.spec.ts checks the areas at every size). 412×823 is Lighthouse's mobile screen.
+  // The steak is the only image on the first screen (no plate since Round D3; its contact shadow is
+  // a CSS gradient, never an LCP candidate). 412×823 is Lighthouse's mobile screen.
   for (const { width, height } of [
     { width: 390, height: 844 },
     { width: 412, height: 823 },

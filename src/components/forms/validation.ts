@@ -7,7 +7,9 @@ export const LIMITS = {
   organization: 120,
   email: 254,
   area: 120,
-  message: 2000,
+  // Free text goes into a Telegram link capped at 6,000 characters (telegram-message.ts); 1000
+  // keeps ordinary notes whole even in Khmer (about 9 characters per letter once encoded).
+  message: 1000,
 } as const;
 
 export const MESSAGE_MIN = 10;

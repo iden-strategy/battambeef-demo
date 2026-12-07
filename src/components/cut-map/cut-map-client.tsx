@@ -27,29 +27,36 @@ export type CutMapClientProps = {
   cutsByPart: Record<string, Cut[]>;
   /** The most cuts any one part has (counted on the server from the data). */
   maxCuts: number;
-  /** Wholesale price per cut id (full map only, formatted on the server; every cut has one). */
-  prices?: Record<string, CutPriceView>;
-  /** The smallest order per cut, in kg (full map only): the panel's "Wholesale · 10 kg+ per cut". */
-  minimumOrderKg?: number;
+  /** Wholesale and retail price per cut id (formatted on the server; every cut has one). */
+  prices: Record<string, CutPriceView>;
+  /** The smallest order per cut, in kg: the panel's "Wholesale · 10 kg+ per cut" and its Telegram message. */
+  minimumOrderKg: number;
+  /** The Telegram chat link (site.ts) for the panel's "Order on Telegram"; null hides the button. */
+  telegramHref: string | null;
   silhouette: string;
   image: { src: string; width: number; height: number };
   /** The photo is the page's LCP image: preload it and fetch it at high priority. */
   preload?: boolean;
-  /** Compact: panel shows the part name, its cut names and a link (no prices). Does not touch the URL hash. */
+  /**
+   * Compact (Home): starts on Rib, keeps the selection in local state (never touches the URL hash),
+   * rows are not clickable (no dialog on Home) and the panel links to Our Cuts.
+   * Full (Our Cuts): the selection is the URL hash (#loin), none by default; it also filters the cut list.
+   */
   compact?: boolean;
 };
 
-export function CutMapClient({ parts, emptyRegions, cutsByPart, maxCuts, prices, minimumOrderKg, silhouette, image, preload, compact = false }: CutMapClientProps) {
+export function CutMapClient({ parts, emptyRegions, cutsByPart, maxCuts, prices, minimumOrderKg, telegramHref, silhouette, image, preload, compact = false }: CutMapClientProps) {
   const t = useTranslations("cutMap");
   const locale = useLocale();
   const lang = useFallbackLang();
   const rootRef = useRef<HTMLDivElement>(null);
   const ids = useMemo(() => parts.map((p) => p.id), [parts]);
 
-  // Full map: the selection lives in the URL hash. Compact map: plain local state.
+  // Full map: the selection lives in the URL hash; no hash (or an unknown one) = no part selected.
+  // Compact map: plain local state, starting on Rib.
   const hash = useSyncExternalStore(subscribeHash, getHash, getServerHash);
   const [local, setLocal] = useState<CowPartId>(DEFAULT_PART);
-  const selectedId = compact ? local : (partFromHash(hash, ids) ?? DEFAULT_PART);
+  const selectedId = compact ? local : partFromHash(hash, ids);
   const select = useCallback((id: CowPartId) => (compact ? setLocal(id) : selectCowPart(id)), [compact]);
 
   // Opening a shared link (#loin): bring the map into view once.
@@ -72,7 +79,7 @@ export function CutMapClient({ parts, emptyRegions, cutsByPart, maxCuts, prices,
       ),
     [parts, lang, locale],
   );
-  const part = parts.find((p) => p.id === selectedId) ?? parts[0];
+  const part = parts.find((p) => p.id === selectedId) ?? null;
   const chips = parts.map((p) => ({
     id: p.id,
     prefix: p.number,
@@ -103,10 +110,11 @@ export function CutMapClient({ parts, emptyRegions, cutsByPart, maxCuts, prices,
           <CutPanel
             part={part}
             total={parts.length}
-            cuts={cutsByPart[part.id] ?? []}
+            cuts={part ? (cutsByPart[part.id] ?? []) : []}
             maxCuts={maxCuts}
             prices={prices}
             minimumOrderKg={minimumOrderKg}
+            telegramHref={telegramHref}
             compact={compact}
           />
         </div>

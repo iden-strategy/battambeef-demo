@@ -14,7 +14,8 @@ export type ChipItem<T extends string> = {
 
 type ChipRowProps<T extends string> = {
   items: ChipItem<T>[];
-  value: T;
+  /** The selected chip; null = none selected (Tab then enters at the first chip). */
+  value: T | null;
   onChange: (id: T) => void;
   label: string;
 };
@@ -22,7 +23,7 @@ type ChipRowProps<T extends string> = {
 /**
  * A row of toggle chips with a roving tabindex: Tab enters at the selected chip, arrow keys
  * (and Home/End) move focus, Enter or Space selects. 44px tall; scrolls sideways inside its own
- * box on small screens, never the page.  From 768px up the chips wrap instead. Used for the cut map parts and the grid filters.
+ * box on small screens, never the page.  From 768px up the chips wrap instead. Used for the cut map parts.
  */
 export function ChipRow<T extends string>({ items, value, onChange, label }: ChipRowProps<T>) {
   const rowRef = useRef<HTMLDivElement>(null);

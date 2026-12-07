@@ -6,21 +6,28 @@ import { effectiveLang, escapeRegExp, waitForMotionReady } from "./helpers";
 // Home page: the hero ("Best Beef.") and the sections below it. The steak slider's behaviour has
 // its own file (hero-slider.spec.ts).
 
-/** minSteak: the smallest steak box width at that size (a big steak: about 350px on phones, 720px at 1440 on tall screens). */
+/**
+ * minSteak: the smallest steak box width at that size. Round D3 (no plate) made the steak much
+ * bigger: the screen width less 1rem on phones, 64vw on landscape screens. Every value is above
+ * the size before (with the plate: 288, 224, 329, 612, 496, 496, 534, 652, 720, 800).
+ */
 const SIZES = [
-  { width: 360, height: 740, minSteak: 240 },
-  { width: 375, height: 667, minSteak: 200 },
-  { width: 390, height: 844, minSteak: 320 },
-  { width: 768, height: 1024, minSteak: 600 },
-  { width: 1024, height: 768, minSteak: 490 },
-  { width: 1366, height: 768, minSteak: 490 },
-  { width: 1280, height: 800, minSteak: 520 },
-  { width: 1440, height: 900, minSteak: 640 },
-  { width: 1440, height: 1000, minSteak: 715 },
-  { width: 1920, height: 1080, minSteak: 780 },
+  { width: 360, height: 740, minSteak: 335 },
+  { width: 375, height: 667, minSteak: 330 },
+  { width: 390, height: 844, minSteak: 365 },
+  { width: 768, height: 1024, minSteak: 730 },
+  { width: 1024, height: 768, minSteak: 640 },
+  { width: 1366, height: 768, minSteak: 840 },
+  { width: 1280, height: 800, minSteak: 800 },
+  { width: 1440, height: 900, minSteak: 900 },
+  { width: 1440, height: 1000, minSteak: 900 },
+  { width: 1920, height: 1080, minSteak: 980 },
 ];
 // At every size here the caption, the dots and the action pill are on the first screen (phones:
-// fully above the sticky bottom bar). Screens under 820px tall get a smaller steak (the height cap).
+// fully above the sticky bottom bar); on short screens the height cap makes the steak smaller.
+
+/** The steak images are 2000px wide: never shown wider than 1000px, so 2x screens never upscale. */
+const MAX_STEAK = 1000;
 
 const headerTheme = (page: Page) => page.locator("header.site-header").getAttribute("data-theme");
 
@@ -30,25 +37,23 @@ type Box = { left: number; top: number; right: number; bottom: number };
 const FLOAT_PX = 4;
 /** A pixel counts as visible from this alpha (about 10%). */
 const VISIBLE_ALPHA = 25;
-/** Clearance around the full stop that no visible steak or plate pixel may enter. */
+/** Clearance around the full stop that no visible steak pixel may enter. */
 const STOP_MARGIN = 4;
-/** The smallest visible gap between each steak and the plate. */
-const MIN_PLATE_GAP = 8;
 
-/** Every hero image (three steaks and the plate) is in the page and decoded. */
+/** Every hero image (the three steaks) is in the page and decoded. */
 async function heroImagesLoaded(page: Page) {
   await page.waitForFunction(() => {
-    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>(".hero-slide img, .hero-plate img"));
-    return imgs.length === 4 && imgs.every((img) => img.complete && img.naturalWidth > 0);
+    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>(".hero-slide img"));
+    return imgs.length === 3 && imgs.every((img) => img.complete && img.naturalWidth > 0);
   });
 }
 
 /**
  * Where the hero's parts sit on screen (the active slide's steak and caption), plus what the eye
  * sees: each image's visible pixels (alpha read through a canvas; the images are same-origin), so
- * the gap, the widths and the full stop are checked on the actual steak and plate, not on their
- * transparent margins. The steak box is the depth layer's box: the desktop float moves only the
- * image inside it, so the full stop is checked at both ends of the float.
+ * cropping, the shadow and the full stop are checked on the actual steak, not on its transparent
+ * margin. The steak box is the depth layer's box: the desktop float moves only the image inside
+ * it, so the full stop is checked at both ends of the float.
  */
 async function heroGeometry(page: Page) {
   return page.evaluate(({ floatPx, visibleAlpha, stopMargin }) => {
@@ -97,11 +102,20 @@ async function heroGeometry(page: Page) {
     const steakImg = document.querySelector<HTMLImageElement>('.hero-slide[data-active="true"] img')!;
     const steakBox = steakImg.getBoundingClientRect();
     const steak = box('.hero-slide[data-active="true"] .hero-steak')!;
-    const plateImg = document.querySelector<HTMLImageElement>(".hero-plate img")!;
-    const plate = box(".hero-plate")!;
-    const plateImgBox = plateImg.getBoundingClientRect();
-    const plateAlpha = alphaOf(plateImg);
-    const pv = visibleBounds(plateAlpha);
+    // The contact shadow's ellipse (the ::before of .hero-steak-shadow), from its used position.
+    const shadowEl = document.querySelector(".hero-steak-shadow")!;
+    const shadowBox = shadowEl.getBoundingClientRect();
+    const sb = getComputedStyle(shadowEl, "::before");
+    const shadowTop = shadowBox.top + parseFloat(sb.top);
+    const shadowLeft = shadowBox.left + parseFloat(sb.left);
+    const shadow = {
+      left: shadowLeft,
+      top: shadowTop,
+      right: shadowLeft + parseFloat(sb.width),
+      bottom: shadowTop + parseFloat(sb.height),
+      image: sb.backgroundImage,
+      filter: sb.filter,
+    };
     const stop = box(".hero-title .split-accent")!;
     const stopZone = { left: stop.left - stopMargin, right: stop.right + stopMargin, top: stop.top - stopMargin, bottom: stop.bottom + stopMargin };
     const steakH = steak.bottom - steak.top;
@@ -118,20 +132,20 @@ async function heroGeometry(page: Page) {
       // The image file must fill its box undistorted (a wrong-sized replacement would not).
       steakAspectError:
         Math.abs(steakImg.naturalWidth / steakImg.naturalHeight - steakBox.width / steakBox.height) / (steakBox.width / steakBox.height),
-      plate,
-      plateAspectError:
-        Math.abs(plateImg.naturalWidth / plateImg.naturalHeight - plateImgBox.width / plateImgBox.height) / (plateImgBox.width / plateImgBox.height),
-      plateVisibleTop: plate.top + pv.y0 * (plate.bottom - plate.top),
-      plateVisibleWidth: (pv.x1 - pv.x0) * (plate.right - plate.left),
-      plateStopAlpha: alphaUnder(plateAlpha, plate, stopZone, 0),
-      // Every slide's steak, in the shared steak box.
+      shadow,
+      header: box("header.site-header")!,
+      // Every slide's steak, in the shared steak box: its visible pixels on screen.
       steaks: Array.from(document.querySelectorAll<HTMLImageElement>(".hero-slide img")).map((img) => {
         const a = alphaOf(img);
         const v = visibleBounds(a);
         return {
           id: img.closest<HTMLElement>(".hero-slide")!.dataset.slide!,
-          visibleBottom: steak.top + v.y1 * steakH,
-          visibleWidth: (v.x1 - v.x0) * steakW,
+          visible: {
+            left: steak.left + v.x0 * steakW,
+            right: steak.left + v.x1 * steakW,
+            top: steak.top + v.y0 * steakH,
+            bottom: steak.top + v.y1 * steakH,
+          },
           stopAlpha: Math.max(alphaUnder(a, steak, stopZone, 0), alphaUnder(a, steak, stopZone, -floatPx)),
         };
       }),
@@ -158,7 +172,6 @@ const steakFloat = (page: Page) =>
     }),
   );
 
-const area = (b: Box) => (b.right - b.left) * (b.bottom - b.top);
 const centreX = (b: Box) => (b.left + b.right) / 2;
 
 const intersects = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -167,7 +180,7 @@ test.describe("home hero", () => {
   for (const locale of ["en", "km"]) {
     for (const size of SIZES) {
       if (locale === "km" && ![360, 375, 390, 1440].includes(size.width)) continue;
-      test(`${locale} ${size.width}×${size.height}: big steak above its plate, full stop clear, nothing overlaps, no sideways scroll, everything in view`, async ({ page }) => {
+      test(`${locale} ${size.width}×${size.height}: big steak on its shadow, not cropped, title and full stop clear, nothing overlaps, no sideways scroll, everything in view`, async ({ page }) => {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto(`/${locale}`, { waitUntil: "networkidle" });
         await waitForMotionReady(page);
@@ -179,18 +192,30 @@ test.describe("home hero", () => {
         expect(g.titleLeft).toBeGreaterThanOrEqual(0);
         expect(g.titleRight).toBeLessThanOrEqual(g.viewport);
         expect(g.note).toBeNull();
-        // "Best Beef." stays inside the screen: two lines on portrait screens, one on landscape ones.
+        // "Best Beef." is fully on screen, below the header: two lines on portrait screens, one on
+        // landscape ones.
         expect(g.title.left).toBeGreaterThanOrEqual(0);
         expect(g.title.right).toBeLessThanOrEqual(g.viewport);
+        expect(g.title.top, "title below the header").toBeGreaterThanOrEqual(g.header.bottom);
+        expect(g.title.bottom).toBeLessThanOrEqual(size.height);
         expect(g.titleLines).toBe(size.width >= size.height ? 1 : 2);
-        // The steak is big again (its box width; the plate is wider still).
-        expect(g.steak.right - g.steak.left, "steak width").toBeGreaterThanOrEqual(size.minSteak);
-        for (const [name, b] of Object.entries({ steak: g.steak, plate: g.plate, caption: g.caption, controls: g.controls, pill: g.pill })) {
+        // The steak is as big as the layout allows (its box width), never wider than the images
+        // cover at 2x.
+        const steakWidth = g.steak.right - g.steak.left;
+        expect(steakWidth, "steak width").toBeGreaterThanOrEqual(size.minSteak);
+        expect(steakWidth, "steak width").toBeLessThanOrEqual(MAX_STEAK + 0.5);
+        for (const [name, b] of Object.entries({ steak: g.steak, caption: g.caption, controls: g.controls, pill: g.pill })) {
           expect(b.left, name).toBeGreaterThanOrEqual(0);
           expect(b.right, name).toBeLessThanOrEqual(g.viewport);
         }
         expect(g.steakAspectError).toBeLessThan(0.01);
-        expect(g.plateAspectError).toBeLessThan(0.01);
+        // Not cropped: every steak's visible pixels are on screen, below the header.
+        for (const s of g.steaks) {
+          expect(s.visible.left, `${s.id} visible left`).toBeGreaterThanOrEqual(0);
+          expect(s.visible.right, `${s.id} visible right`).toBeLessThanOrEqual(g.viewport);
+          expect(s.visible.top, `${s.id} visible top`).toBeGreaterThanOrEqual(g.header.bottom);
+          expect(s.visible.bottom, `${s.id} visible bottom`).toBeLessThanOrEqual(size.height);
+        }
         // Landscape: the steak overlaps the title on purpose (depth). Portrait: the full stop sits
         // over the steak's tallest part, so the steak starts right under the title (a hair apart).
         // Everything else stacks without overlap.
@@ -200,29 +225,26 @@ test.describe("home hero", () => {
           expect(g.steak.top - g.title.bottom).toBeLessThanOrEqual(8);
         }
 
-        // The plate: centred under the steak box, starting below it, wider than the steak, and
-        // a clear gap between every steak's visible bottom and the plate's visible rim.
-        expect(Math.abs(centreX(g.plate) - centreX(g.steak))).toBeLessThanOrEqual(1);
-        expect(g.plate.top).toBeGreaterThanOrEqual(g.steak.bottom - 1);
+        // The contact shadow: a gradient (no filter), centred under the steak, narrower than it,
+        // straddling every steak's visible bottom edge (so the steak rests on it), and ending
+        // above the caption.
+        expect(g.shadow.image).toMatch(/radial-gradient/);
+        expect(g.shadow.filter).toBe("none");
+        expect(Math.abs(centreX(g.shadow) - centreX(g.steak))).toBeLessThanOrEqual(1);
+        expect(g.shadow.right - g.shadow.left).toBeLessThan(steakWidth);
         for (const s of g.steaks) {
-          expect(g.plateVisibleTop - s.visibleBottom, `${s.id}: visible gap to the plate`).toBeGreaterThanOrEqual(MIN_PLATE_GAP);
-          const ratio = g.plateVisibleWidth / s.visibleWidth;
-          expect(ratio, `${s.id}: plate width / steak width`).toBeGreaterThanOrEqual(1.05);
-          expect(ratio, `${s.id}: plate width / steak width`).toBeLessThanOrEqual(1.2);
+          expect(g.shadow.top, `${s.id}: shadow starts above the steak's bottom`).toBeLessThan(s.visible.bottom);
+          expect(g.shadow.bottom, `${s.id}: shadow reaches below the steak's bottom`).toBeGreaterThan(s.visible.bottom);
           // The red full stop is never covered, at rest or at the top of the float.
           expect(s.stopAlpha, `${s.id} covers the full stop`).toBeLessThanOrEqual(VISIBLE_ALPHA);
         }
-        expect(g.plateStopAlpha, "the plate covers the full stop").toBeLessThanOrEqual(VISIBLE_ALPHA);
-        // The steak box stays larger than the plate's, so the plate never becomes the LCP element
-        // (Chrome picks it by box area).
-        expect(area(g.steak)).toBeGreaterThan(area(g.plate));
+        expect(g.shadow.bottom, "shadow above the caption").toBeLessThanOrEqual(g.caption.top);
 
-        const parts = [g.plate, g.caption, g.controls, g.pill];
+        const parts = [g.caption, g.controls, g.pill];
         for (let i = 0; i < parts.length; i++) {
           for (let j = i + 1; j < parts.length; j++) expect(intersects(parts[i], parts[j]), `parts ${i} and ${j}`).toBe(false);
         }
         expect(g.caption.top).toBeGreaterThanOrEqual(g.steak.bottom - 1);
-        expect(g.caption.top).toBeGreaterThanOrEqual(g.plate.bottom - 1);
         // Everything down to the action pill is on the first screen (phones: fully above the
         // sticky bottom bar): the caption, the dots and both buttons.
         if (size.width < 768) expect(g.bottomBar).not.toBeNull();
@@ -262,7 +284,7 @@ test.describe("home hero", () => {
     await expect(first).toHaveAttribute("loading", "eager");
   });
 
-  test("title: real white text with a signature red full stop, behind the plate and the steak", async ({ page }) => {
+  test("title: real white text with a signature red full stop, behind the steak and its shadow", async ({ page }) => {
     await page.goto("/en");
     const h1 = page.getByRole("heading", { level: 1 });
     await expect(h1).toHaveAccessibleName("Best Beef.");
@@ -270,17 +292,17 @@ test.describe("home hero", () => {
       const accent = document.querySelector(".hero-title .split-accent")!;
       const titleBlock = document.querySelector(".hero-title-block")!;
       const slider = document.querySelector(".hero-slider")!;
-      const plate = document.querySelector(".hero-plate")!;
+      const shadow = document.querySelector(".hero-steak-shadow")!;
       const firstSlide = document.querySelector(".hero-slide")!;
       return {
-        // One plate for all slides: in the slides' shared cell, before the slides, no z-index, so
-        // it paints above the title and below every steak.
-        plates: document.querySelectorAll(".hero-plate").length,
-        plateInSlides: plate.parentElement === firstSlide.parentElement,
-        plateBeforeSlides: !!(plate.compareDocumentPosition(firstSlide) & Node.DOCUMENT_POSITION_FOLLOWING),
-        plateZ: getComputedStyle(plate).zIndex,
-        plateHidden: plate.getAttribute("aria-hidden"),
-        plateAlt: plate.querySelector("img")!.getAttribute("alt"),
+        // One shadow for all slides: in the slides' shared cell, before the slides, no z-index,
+        // so it paints above the title and below every steak (whose settle layer is positioned).
+        shadows: document.querySelectorAll(".hero-steak-shadow").length,
+        shadowInSlides: shadow.parentElement === firstSlide.parentElement,
+        shadowBeforeSlides: !!(shadow.compareDocumentPosition(firstSlide) & Node.DOCUMENT_POSITION_FOLLOWING),
+        shadowZ: getComputedStyle(shadow).zIndex,
+        shadowHidden: shadow.getAttribute("aria-hidden"),
+        settlePosition: getComputedStyle(document.querySelector(".hero-steak-settle")!).position,
         accent: accent.textContent,
         color: getComputedStyle(accent).color,
         titleColor: getComputedStyle(document.querySelector(".hero-title")!).color,
@@ -298,31 +320,36 @@ test.describe("home hero", () => {
     expect(info.sameParent).toBe(true);
     expect(info.sliderAfterTitle).toBe(true);
     expect(info.zIndexes).toEqual(["auto", "auto"]);
-    expect(info.plates).toBe(1);
-    expect(info.plateInSlides).toBe(true);
-    expect(info.plateBeforeSlides).toBe(true);
-    expect(info.plateZ).toBe("auto");
-    // Decorative: hidden from screen readers, empty alt.
-    expect(info.plateHidden).toBe("true");
-    expect(info.plateAlt).toBe("");
+    expect(info.shadows).toBe(1);
+    expect(info.shadowInSlides).toBe(true);
+    expect(info.shadowBeforeSlides).toBe(true);
+    expect(info.shadowZ).toBe("auto");
+    expect(info.settlePosition).toBe("relative");
+    // Decorative: hidden from screen readers.
+    expect(info.shadowHidden).toBe("true");
   });
 
-  test("the plate is the same for every slide: it never changes or moves while the slider switches", async ({ page }) => {
+  test("the contact shadow is the same for every slide: it never changes or moves while the slider switches", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en", { waitUntil: "networkidle" });
     await waitForMotionReady(page);
     await heroImagesLoaded(page);
-    const plate = page.locator(".hero-plate");
+    const shadow = page.locator(".hero-steak-shadow");
     // The layout box (the pointer depth may shift the layer while the mouse moves to the dots).
     const layout = () =>
-      plate.evaluate((el: HTMLElement) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, opacity: getComputedStyle(el).opacity }));
-    const src = await plate.locator("img").getAttribute("src");
+      shadow.evaluate((el: HTMLElement) => ({
+        x: el.offsetLeft,
+        y: el.offsetTop,
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+        opacity: getComputedStyle(el).opacity,
+        image: getComputedStyle(el, "::before").backgroundImage,
+      }));
     const before = await layout();
     expect(before.opacity).toBe("1");
     for (const name of ["Show Striploin Steak", "Show Rump Steak", "Show Ribeye Steak"]) {
       await page.getByRole("button", { name }).click();
       expect(await layout()).toEqual(before);
-      expect(await plate.locator("img").getAttribute("src")).toBe(src);
     }
   });
 
@@ -373,7 +400,7 @@ test.describe("home hero", () => {
     await ctx.close();
   });
 
-  test("desktop: after settling, the steak floats slowly above the still plate (CSS, endless)", async ({ page }) => {
+  test("desktop: after settling, the steak floats slowly above its still shadow (CSS, endless)", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en", { waitUntil: "networkidle" });
     const floats = await steakFloat(page);
@@ -384,8 +411,8 @@ test.describe("home hero", () => {
       // Very slow: at least 3 s each way.
       expect(f.float!.duration).toBeGreaterThanOrEqual(3000);
     }
-    // The plate itself never moves on its own.
-    expect(await page.locator(".hero-plate, .hero-plate img").evaluateAll((els) => els.flatMap((el) => el.getAnimations()).length)).toBe(0);
+    // The shadow itself never moves on its own.
+    expect(await page.locator(".hero-steak-shadow").evaluateAll((els) => els.flatMap((el) => el.getAnimations()).length)).toBe(0);
   });
 
   test("reduced motion: no float", async ({ browser }) => {
@@ -525,22 +552,34 @@ test.describe("home sections", () => {
   });
 
   for (const locale of ["en", "km"] as const) {
-    test(`${locale}: the compact cut map lists each part's cut names and codes, no prices, and links to Our Cuts`, async ({ page }) => {
+    test(`${locale}: the compact cut map starts on Rib; each part lists its cuts with photo, code and both prices, Order on Telegram, and links to Our Cuts`, async ({ page }) => {
       const messages = JSON.parse(readFileSync(`messages/${locale}.json`, "utf8"));
       await page.goto(`/${locale}`);
       const map = page.locator("#cut-map");
       await expect(map.getByText(messages.home.cutMap.body, { exact: true })).toHaveCount(1);
       await expect(map.getByRole("link", { name: messages.home.cutMap.link })).toHaveAttribute("href", `/${locale}/business/cuts`);
+      // Home has no cut list to filter: Rib is preselected (no prompt).
+      await expect(map.locator("h3")).toHaveText(messages.cutMap.parts.rib);
+      await expect(map.locator("[data-panel-prompt]")).toHaveCount(0);
+      await waitForMotionReady(page);
       for (const part of ["rib", "round", "hind-shank"] as const) {
         await map.locator("[aria-pressed]", { hasText: new RegExp(`^\\d+\\s*${escapeRegExp(messages.cutMap.parts[part])}$`) }).click();
         await expect(map.locator("h3")).toHaveText(messages.cutMap.parts[part]);
         const cuts = getCutsByPart(part);
         const rows = map.locator("[data-panel-cut]");
         await expect(rows).toHaveCount(cuts.length);
-        // Names in the page's language, each with our own code; no price, no quantity, no "Wholesale" label.
+        // Names in the page's language, each with our own code, its photo and both prices (the
+        // exact amounts are checked in cut-prices.spec.ts); the "Wholesale" label once for the list.
         expect(await rows.locator("[data-cut-name]").allTextContents(), part).toEqual(cuts.map((c) => (locale === "km" && c.nameKm ? c.nameKm : c.nameEn)));
-        expect(await rows.allTextContents(), part).toEqual(cuts.map((c) => (locale === "km" && c.nameKm ? c.nameKm : c.nameEn) + `${messages.beefCuts.detail.code} ${c.code}`));
-        await expect(map.locator("[data-cut-price], [data-price-label], [data-sample-tag]")).toHaveCount(0);
+        expect(await rows.locator("[data-cut-code]").allTextContents(), part).toEqual(cuts.map((c) => `${messages.beefCuts.detail.code} ${c.code}`));
+        await expect(rows.locator("img")).toHaveCount(cuts.length);
+        await expect(rows.locator("[data-price-wholesale]")).toHaveCount(cuts.length);
+        await expect(rows.locator("[data-price-retail]")).toHaveCount(cuts.length);
+        await expect(map.locator("[data-price-label]")).toHaveCount(1);
+        await expect(map.locator("[data-sample-tag], [data-buy-telegram]")).toHaveCount(0);
+        // Rows are not controls on Home (no dialog here).
+        await expect(rows.getByRole("button")).toHaveCount(0);
+        await expect(map.locator("[data-panel-telegram]")).toHaveAttribute("data-panel-telegram", part);
         await expect(map.getByRole("link", { name: messages.cutMap.exploreAll })).toHaveAttribute("href", `/${locale}/business/cuts#${part}`);
       }
     });

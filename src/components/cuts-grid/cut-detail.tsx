@@ -9,12 +9,10 @@ import { BuyOnTelegram } from "@/components/cuts-grid/buy-on-telegram";
 import { PriceBlock, WholesaleLabel } from "@/components/cuts-grid/wholesale-price";
 import { EASE_OUT_EXPO } from "@/components/motion/tokens";
 import { Button } from "@/components/ui/button";
-import { Link } from "@/i18n/navigation";
 import { useFallbackLang } from "@/i18n/use-fallback-lang";
 import type { CowPartGeometry } from "@/lib/data/cow-map";
 import type { Cut } from "@/lib/data/cuts";
 import type { CutPriceView } from "@/lib/prices";
-import { cutQuoteHref } from "@/lib/quote-link";
 
 type Text = { text: string; lang?: string };
 
@@ -213,11 +211,6 @@ export function CutDetail({
 
                 <div className="mt-auto flex flex-wrap gap-3 pt-2">
                   {telegramHref && <BuyOnTelegram cut={cut} minimumOrderKg={minimumOrderKg} telegramHref={telegramHref} variant="default" />}
-                  <Button asChild variant={telegramHref ? "outline" : "default"}>
-                    <Link href={cutQuoteHref(cut)} lang={lang("beefCuts.detail.requestQuote")}>
-                      {t("requestQuote")}
-                    </Link>
-                  </Button>
                   {onShowOnCow && (
                     <Button variant="outline" onClick={onShowOnCow} lang={lang("beefCuts.detail.showOnCow")}>
                       {t("showOnCow")}

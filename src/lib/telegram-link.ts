@@ -3,9 +3,12 @@
  * Telegram's own documentation (core.telegram.org/api/links, "Public username links"):
  * t.me/<username>?text=<draft_text>. Pure function: the e2e suite tests it directly.
  *
- * `chatHref` is the link from site.ts (telegramLink(), the one Telegram source). `text` is built
- * only from our data (cut name, code, quantity) and translations, never from anything a visitor
- * typed. encodeURIComponent writes spaces as %20 (not "+"), which every client reads as a space.
+ * `chatHref` is the link from site.ts (telegramLink(), the one Telegram source). For the buy and
+ * order buttons, `text` is built only from our data (cut name, code, quantity) and translations,
+ * never from anything a visitor typed. The one exception is the order forms (telegram-message.ts):
+ * there the visitor's own details, cleaned and length-capped, go into the link, and only when they
+ * press the submit button. encodeURIComponent writes spaces as %20 (not "+"), which every client
+ * reads as a space.
  */
 export function telegramTextHref(chatHref: string, text: string): string {
   // Telegram treats a draft that starts with "@" as an inline bot query; ours never do, but keep

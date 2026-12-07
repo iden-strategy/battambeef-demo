@@ -3,10 +3,9 @@
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChipRow } from "@/components/chip-row";
-import { FILTER_PART_EVENT, OPEN_CUT_EVENT } from "@/components/cut-map/cut-events";
-import { selectCowPart } from "@/components/cut-map/cut-selection";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { OPEN_CUT_EVENT } from "@/components/cut-map/cut-events";
+import { clearCowPart, getHash, getServerHash, partFromHash, selectCowPart, subscribeHash } from "@/components/cut-map/cut-selection";
 import { CutCard } from "@/components/cuts-grid/cut-card";
 import { CutDetail } from "@/components/cuts-grid/cut-detail-lazy";
 import { MotionMaxProvider } from "@/components/motion/motion-max-provider";
@@ -15,12 +14,8 @@ import { useMotionPrefs } from "@/components/motion/use-motion-prefs";
 import { Button } from "@/components/ui/button";
 import { useFallbackLang } from "@/i18n/use-fallback-lang";
 import type { CowPartGeometry, CowPartId } from "@/lib/data/cow-map";
-import type { CookingMethod, Cut, CutTier } from "@/lib/data/cuts";
+import type { Cut } from "@/lib/data/cuts";
 import type { CutPriceView } from "@/lib/prices";
-
-const ALL = "all";
-type Filters = { part: CowPartId | typeof ALL; method: CookingMethod | typeof ALL; tier: CutTier | typeof ALL };
-const NO_FILTERS: Filters = { part: ALL, method: ALL, tier: ALL };
 
 type CutsGridClientProps = {
   cuts: Cut[];
@@ -30,21 +25,26 @@ type CutsGridClientProps = {
   minimumOrderKg: number;
   /** The Telegram chat link for "Buy on Telegram" (site.ts); null hides the buttons. */
   telegramHref: string | null;
+  /** The parts with cuts (the cut map's selectable parts). */
   parts: CowPartGeometry[];
-  methods: CookingMethod[];
-  tiers: CutTier[];
 };
 
-export function CutsGridClient({ cuts, prices, minimumOrderKg, telegramHref, parts, methods, tiers }: CutsGridClientProps) {
+/**
+ * Every cut, as cards. The cut map is the only filter: the part selected on the map (the URL hash,
+ * cut-selection.ts) narrows the cards to that part's cuts; no part shows all of them.
+ */
+export function CutsGridClient({ cuts, prices, minimumOrderKg, telegramHref, parts }: CutsGridClientProps) {
   const t = useTranslations("beefCuts.grid");
   const tp = useTranslations("cutMap.parts");
-  const tm = useTranslations("cutOptions.methods");
   const tt = useTranslations("cutOptions.tiers");
   const lang = useFallbackLang();
   const locale = useLocale();
   const { reduced } = useMotionPrefs();
 
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  // The same store as the cut map: the server and the first paint show every cut.
+  const partIds = useMemo(() => parts.map((p) => p.id), [parts]);
+  const hash = useSyncExternalStore(subscribeHash, getHash, getServerHash);
+  const part: CowPartId | null = partFromHash(hash, partIds);
   const [openId, setOpenId] = useState<string | null>(null);
   const cardRefs = useRef(new Map<string, HTMLButtonElement>());
   const showOnCowRef = useRef<CowPartId | null>(null);
@@ -59,18 +59,6 @@ export function CutsGridClient({ cuts, prices, minimumOrderKg, telegramHref, par
     [reduced],
   );
 
-  // "See all [part] cuts" in the map panel: filter to that part and bring the grid into view.
-  useEffect(() => {
-    const onFilterPart = (e: Event) => {
-      setFilters({ ...NO_FILTERS, part: (e as CustomEvent<CowPartId>).detail });
-      scrollTo("all-cuts");
-      // Keyboard and screen reader users land on the grid heading, not back at the panel button.
-      document.getElementById("all-cuts-heading")?.focus({ preventScroll: true });
-    };
-    window.addEventListener(FILTER_PART_EVENT, onFilterPart);
-    return () => window.removeEventListener(FILTER_PART_EVENT, onFilterPart);
-  }, [scrollTo]);
-
   // A cut row in the map panel: open that cut's detail dialog.
   useEffect(() => {
     const onOpenCut = (e: Event) => {
@@ -83,16 +71,7 @@ export function CutsGridClient({ cuts, prices, minimumOrderKg, telegramHref, par
     return () => window.removeEventListener(OPEN_CUT_EVENT, onOpenCut);
   }, [cuts]);
 
-  const visible = useMemo(
-    () =>
-      cuts.filter(
-        (c) =>
-          (filters.part === ALL || c.parts.includes(filters.part)) &&
-          (filters.method === ALL || c.methods.includes(filters.method)) &&
-          (filters.tier === ALL || c.tier === filters.tier),
-      ),
-    [cuts, filters],
-  );
+  const visible = useMemo(() => (part ? cuts.filter((c) => c.parts.includes(part)) : cuts), [cuts, part]);
 
   const partsOf = (cut: Cut) => cut.parts.map((id) => parts.find((p) => p.id === id)!);
   // "Fore shank and Hind shank": joined in the language the sentence around it is shown in.
@@ -100,21 +79,13 @@ export function CutsGridClient({ cuts, prices, minimumOrderKg, telegramHref, par
   const partNames = (cut: Cut) =>
     new Intl.ListFormat(listLocale, { type: "conjunction" }).format(cut.parts.map((id) => tp(id)));
   const openCut = cuts.find((c) => c.id === openId) ?? null;
-  const filtered = filters.part !== ALL || filters.method !== ALL || filters.tier !== ALL;
 
-  const allItem = { id: ALL, label: t("all"), lang: lang("beefCuts.grid.all") };
-  const partItems = [
-    allItem,
-    ...parts.map((p) => ({ id: p.id as string, label: tp(p.id), lang: lang(`cutMap.parts.${p.id}`) })),
-  ];
-  const methodItems = [
-    allItem,
-    ...methods.map((method) => ({ id: method as string, label: tm(method), lang: lang(`cutOptions.methods.${method}`) })),
-  ];
-  const tierItems = [
-    allItem,
-    ...tiers.map((x) => ({ id: x as string, label: tt(x), lang: lang(`cutOptions.tiers.${x}`) })),
-  ];
+  // "Show all cuts": clear the map's selection. The button goes away with the filter, so focus moves
+  // to the grid heading (a script-only focus target) instead of being lost.
+  const showAll = () => {
+    clearCowPart();
+    document.getElementById("all-cuts-heading")?.focus({ preventScroll: true });
+  };
 
   // After the dialog has gone: focus goes back to the card (or the panel row that opened it), or
   // to the map chip for "Show on the cow".
@@ -147,49 +118,24 @@ export function CutsGridClient({ cuts, prices, minimumOrderKg, telegramHref, par
     // Layout animations (card reflow, card → detail photo morph) need Motion's domMax features;
     // the provider loads them as the grid comes near the viewport (cards only animate on filter or open).
     <MotionMaxProvider>
-      <div role="group" aria-label={t("filtersLabel")} className="flex flex-col gap-4">
-        <FilterGroup label={t("byPart")} lang={lang("beefCuts.grid.byPart")}>
-          <ChipRow
-            items={partItems}
-            value={filters.part}
-            onChange={(id) => setFilters((f) => ({ ...f, part: id as Filters["part"] }))}
-            label={t("byPart")}
-          />
-        </FilterGroup>
-        <FilterGroup label={t("byMethod")} lang={lang("beefCuts.grid.byMethod")}>
-          <ChipRow
-            items={methodItems}
-            value={filters.method}
-            onChange={(id) => setFilters((f) => ({ ...f, method: id as Filters["method"] }))}
-            label={t("byMethod")}
-          />
-        </FilterGroup>
-        <FilterGroup label={t("byTier")} lang={lang("beefCuts.grid.byTier")}>
-          <ChipRow
-            items={tierItems}
-            value={filters.tier}
-            onChange={(id) => setFilters((f) => ({ ...f, tier: id as Filters["tier"] }))}
-            label={t("byTier")}
-          />
-        </FilterGroup>
-      </div>
-
-      <div className="mt-6 flex min-h-11 flex-wrap items-center justify-between gap-3">
-        <p role="status" className="body-sm tabular text-muted-foreground" lang={lang("beefCuts.grid.count")}>
-          {t("count", { shown: visible.length, total: cuts.length })}
+      {/* The count is a polite live region: a change of the map's selection is announced. With a
+          part selected it names the part too, so two parts with the same number of cuts still read differently. */}
+      <div className="mt-6 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p role="status" data-cut-count="" className="body-sm tabular text-muted-foreground">
+          <span lang={lang("beefCuts.grid.count")}>{t("count", { shown: visible.length, total: cuts.length })}</span>
+          {part && (
+            <>
+              {" · "}
+              <span lang={lang(`cutMap.parts.${part}`)}>{tp(part)}</span>
+            </>
+          )}
         </p>
-        {filtered && (
-          <Button variant="link" size="sm" onClick={() => setFilters(NO_FILTERS)} lang={lang("beefCuts.grid.clear")}>
-            {t("clear")}
+        {part && (
+          <Button type="button" variant="link" size="sm" className="min-h-11 px-0" onClick={showAll} data-show-all="" lang={lang("beefCuts.grid.showAll")}>
+            {t("showAll")}
           </Button>
         )}
       </div>
-
-      {visible.length === 0 && (
-        <p className="body mt-8 text-muted-foreground" lang={lang("beefCuts.grid.empty")}>
-          {t("empty")}
-        </p>
-      )}
 
       <ul className="relative mt-2 grid grid-cols-1 gap-4 xs:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         <AnimatePresence mode="popLayout" initial={false}>
@@ -258,15 +204,4 @@ export function CutsGridClient({ cuts, prices, minimumOrderKg, telegramHref, par
 function tryFocus(el: HTMLElement, preventScroll: boolean) {
   el.focus({ preventScroll });
   return document.activeElement === el;
-}
-
-function FilterGroup({ label, lang, children }: { label: string; lang?: "en"; children: React.ReactNode }) {
-  return (
-    <div>
-      <p className="label mb-1 text-label" lang={lang}>
-        {label}
-      </p>
-      {children}
-    </div>
-  );
 }

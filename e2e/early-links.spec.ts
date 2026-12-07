@@ -2,11 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Links must work before the page has hydrated: with JavaScript off (plain links), and with
 // JavaScript on but a slow network/CPU, when the visitor clicks before "motion-ready".
+// (Round D: the larger-volumes link on Our Cuts now opens Telegram in a new tab, not a page on this
+// site; its href, target and rel are checked in cut-prices.spec.ts.)
 
-const LINKS = [
-  { from: "/en/business/cuts", name: "Larger volumes? Request a proposal", url: /\/en\/business#enquiry$/, shows: "#enquiry" },
-  { from: "/en/business/cuts", name: "About", url: /\/en\/about$/, shows: "main h1" },
-] as const;
+const LINKS = [{ from: "/en/business/cuts", name: "About", url: /\/en\/about$/, shows: "main h1" }] as const;
 
 test.describe("links without JavaScript", () => {
   for (const link of LINKS) {

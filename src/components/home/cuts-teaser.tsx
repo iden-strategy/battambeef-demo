@@ -7,7 +7,9 @@ import { TiltCard } from "@/components/motion/tilt-card";
 import { PlaceholderWord } from "@/components/placeholder-word";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { PANEL_PRICE_NAMESPACES } from "@/i18n/client-messages";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
+import { ScopedMessages } from "@/i18n/scoped-messages";
 import { cutMapHref } from "@/lib/cut-links";
 import { getFeaturedCuts, type Cut } from "@/lib/data";
 
@@ -42,7 +44,10 @@ export async function CutMapTeaser() {
             </Link>
           </Button>
         </div>
-        <CutMap compact />
+        {/* The panel shows prices (and Order on Telegram): its strings reach the browser here only, not the whole page. */}
+        <ScopedMessages namespaces={[...PANEL_PRICE_NAMESPACES]}>
+          <CutMap compact />
+        </ScopedMessages>
       </div>
     </section>
   );

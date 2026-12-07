@@ -795,18 +795,14 @@ html.app-stalled:not(.motion-ready) :is(
     text-decoration: none;
   }
 
-  /* The cut-map panel row's compact price line. */
-  .price-line {
-    --fs: 0.9375rem;
-    color: var(--foreground);
-    font-size: var(--fs);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.35;
+  /* The cut-map panel rows: the same two lines, the main figure a step smaller (still more than
+     1.5 × the retail line). */
+  .price-main--row {
+    --fs: 1.5rem;
   }
 
   /* Khmer follows the type scale's rules: Khmer font, 8% larger, no negative tracking, open leading. */
-  :is(.price-main, .price-retail, .price-line):lang(km) {
+  :is(.price-main, .price-retail):lang(km) {
     font-family: var(--font-khmer);
     font-size: calc(var(--fs) * 1.08);
     letter-spacing: normal;
@@ -816,15 +812,30 @@ html.app-stalled:not(.motion-ready) :is(
   /* The cut map panel's list. Every row has the same fixed height, so a list of n cuts is exactly
      n rows tall; min-height reserves the tallest part's list (--cut-rows, counted on the server),
      and switching parts never moves the content below the panel. The 1px terms are the dividers.
-     Priced rows (Our Cuts): thumbnail, name, code and one "From $x / kg" line; the tallest content
-     is 86.5px (Khmer name on two lines at 360px), so 6.5rem (104px) holds every row. */
+     Rows (Home and Our Cuts): thumbnail, name and code, then the wholesale price (big) and the
+     retail price (small). From 480px the tallest content is about 125px (Khmer name on two lines,
+     Khmer price lines), so 8.5rem (136px) holds every row. Below 480px the text column is narrow
+     enough (157px at 360) for the retail line to wrap too: up to 148px (Khmer), so 9.5rem (152px). */
   .cut-list {
-    --cut-row-h: 6.5rem;
+    --cut-row-h: 8.5rem;
     min-height: calc(var(--cut-rows, 1) * (var(--cut-row-h) + 1px) + 1px);
   }
 
-  .cut-list[data-names-only] {
-    --cut-row-h: 4.5rem;
+  @media (width < 30rem) {
+    .cut-list {
+      --cut-row-h: 9.5rem;
+    }
+  }
+
+  /* Lucide "send" (ISC licence), drawn as a mask: inside the cut map the steer overlay stays the only
+     SVG element (the map's tests and pointer handling address it as "#cut-map svg"). */
+  .icon-send {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z'/%3E%3Cpath d='m21.854 2.147-10.94 10.939'/%3E%3C/svg%3E") center / contain no-repeat;
   }
 
   .cut-row {
@@ -916,27 +927,27 @@ html.js-motion .dial-lit > line {
 /* ------------------------------------------------------------------ */
 
 /* A dark stage at least one screen tall. Everything sits in one centred column in normal flow
-   (eyebrow, title, the scene: steak above its plate, then the caption and controls, then the
-   action pill), so nothing can overlap except the steak, which a negative margin pulls up over the
-   lower half of the title's last line. On short screens the hero simply grows.
+   (eyebrow, title, the scene: the steak on its soft contact shadow, then the caption and controls,
+   then the action pill), so nothing can overlap except the steak, which a negative margin pulls up
+   over the lower edge of the title's last line on landscape screens. On short screens the hero
+   simply grows.
 
    --hero-title-size: the title's font size, capped by both the width and the height. Sized for
    the two-word headline ("Best Beef."): two lines on portrait screens (BEST / BEEF.), one on
    landscape ones (line length: .hero-title below).
-   --hero-steak-w: the steak box's width (keep in step with STEAK_SIZES and PLATE_SIZES in
-   hero.tsx). Big: about 350px on a 390px phone, half the width on landscape screens (720px at
-   1440). It is capped by the height the rest of the hero leaves (--hero-steak-cap), so at every
-   size the caption, the dots and the action pill are on the first screen (phones: above the sticky
-   bottom bar). On screens 820px tall or more the cap is not the limit (the width is), so those sizes
-   stay; on shorter screens the cap shrinks the steak (and plate) just enough. --hero-steak-min is
-   only a sanity floor for very short screens. --hero-rest differs for short portrait screens
-   (below), measured at 360×740 and 375×667.
-   --hero-scene-w: the scene's width, which is the plate's: 1.07 × the steak box (about 112% of the
-   visible steak, whose image has a transparent margin). Not more: the first steak must stay the
-   page's LCP element, and Chrome picks the LCP by box area, so the steak box (0.412 × s²) is kept
-   larger than the plate box (0.379 × s²).
-   The scene is 0.787 × the steak width tall (steak box 0.412, gap 0.021, plate box 0.354).
-   --hero-steak-ratio / --hero-plate-ratio: the images' sizes (src/lib/data/hero.ts). */
+   --hero-steak-w: the steak box's width (keep in step with STEAK_SIZES in hero.tsx). As big as the
+   layout allows: the screen width less 1rem on portrait screens (the visible steak, inside the
+   image's transparent margin, then lines up with the page gutter), 64vw on landscape ones, and
+   never more than 62.5rem: the images are 2000px wide, so a 2x screen never gets an upscaled
+   steak. It is capped by the height the rest of the hero leaves (--hero-steak-cap), so at every
+   size the caption, the dots and the action pill are on the first screen (phones: above the
+   sticky bottom bar); the cap shrinks the steak just enough. --hero-steak-min is only a sanity
+   floor for very short screens. --hero-rest differs for short portrait screens (below), measured
+   at 360×740 and 375×667.
+   The scene is 0.4315 × the steak width tall: the steak box (0.4115) and a 2% margin under it that
+   holds the lower half of the contact shadow. The first steak is the page's LCP element (the only
+   image on the first screen).
+   --hero-steak-ratio: the images' size (src/lib/data/hero.ts). */
 .hero {
   position: relative;
   overflow: clip;
@@ -951,17 +962,15 @@ html.js-motion .dial-lit > line {
      caption, controls, pill), plus the phone action bar below it and 8px to spare (measured). The
      scene gets what is left of the screen height. */
   --hero-rest: 26.75rem;
-  --hero-steak-cap: calc((100svh - var(--hero-rest) - var(--hero-title-size) * 1.83) / 0.787);
+  --hero-steak-cap: calc((100svh - var(--hero-rest) - var(--hero-title-size) * 1.83) / 0.4315);
   --hero-steak-min: 10rem;
-  /* The plate (1.07 × the steak) stays at least 0.5rem inside the screen. */
-  --hero-steak-w: min(calc((100vw - 1rem) / 1.07), calc(100vw - 2.5rem), 44rem, max(var(--hero-steak-cap), var(--hero-steak-min)));
-  --hero-scene-w: calc(var(--hero-steak-w) * 1.07);
+  /* The steak box stays at least 0.5rem inside the screen on each side. */
+  --hero-steak-w: min(calc(100vw - 1rem), 62.5rem, max(var(--hero-steak-cap), var(--hero-steak-min)));
   --hero-steak-ratio: 2000 / 823;
-  --hero-plate-ratio: 1800 / 595;
   /* Portrait: the full stop ends "BEEF." right above the steak's tallest part, so there the steak
      box starts just below the title, a hair apart (see the full stop note below). */
   --hero-overlap: calc(var(--hero-title-size) * 0.03);
-  /* How far the steak floats up above the plate (desktop only, see hero-float). */
+  /* How far the steak floats up above its shadow (desktop only, see hero-float). */
   --hero-float: 4px;
 
   position: relative;
@@ -989,12 +998,12 @@ html.js-motion .dial-lit > line {
 }
 
 /* Very short phones (about 667px): the gaps have reached their minimums, so the rest is larger.
-   The title is also a little smaller here (8.5svh instead of 11svh): that gives the scene the
-   height it needs, so the steak is about 190px or more instead of sitting on its floor
-   (375×667, English and Khmer). */
+   The title is also a little smaller here (10svh instead of 11svh): that gives the scene the
+   height it needs, so the steak is still the full width at 375×667 (English; Khmer, whose caption
+   wraps to two lines, about 330px). */
 @media (max-height: 43.75rem) and (max-aspect-ratio: 99/100) {
   .hero-stage {
-    --hero-title-size: min(22vw, 8.5svh);
+    --hero-title-size: min(22vw, 10svh);
     --hero-overlap: 7px;
     --hero-rest: 24.2rem;
   }
@@ -1014,8 +1023,9 @@ html.js-motion .dial-lit > line {
 /* The red full stop must never be covered (checked in e2e/home.spec.ts, also at the top of the
    desktop float). It ends the title's last line; the overlaps are measured so every steak's
    visible top edge stays at least 4px clear of it: on landscape screens the stop sits over the
-   steak's lower right end, so the steak can come up over the line's lower third; on portrait
-   screens it sits over the steak's tallest part, so the steak starts just below the title. A Khmer headline (only if the
+   steak's right part (about 80-88% across the 64vw steak, measured at 1024-1920px wide), so the
+   steak comes up over the line's lowest sixth only (0.14 × the title size); on portrait screens
+   the steak starts just below the title. A Khmer headline (only if the
    title ever becomes Khmer text: today it is the Latin brand name on every page) overlaps much
    less: its tall ។ sits low in the open line-height. */
 @media (aspect-ratio < 1) {
@@ -1024,16 +1034,16 @@ html.js-motion .dial-lit > line {
   }
 }
 
-/* Landscape screens: the title on one line, the steak half the screen wide (at most 50rem),
-   capped by the height. The title takes 0.58 × its size (one line of 0.9, less the overlap). */
+/* Landscape screens: the title on one line, the steak 64vw wide (at most 62.5rem), capped by the
+   height. The title takes 0.76 × its size (one line of 0.9, less the overlap). */
 @media (min-aspect-ratio: 1/1) {
   .hero-stage {
     --hero-title-size: min(9vw, 12svh);
-    --hero-overlap: calc(var(--hero-title-size) * -0.32);
+    --hero-overlap: calc(var(--hero-title-size) * -0.14);
     --hero-rest: 20.25rem;
-    --hero-steak-cap: calc((100svh - var(--hero-rest) - var(--hero-title-size) * 0.58) / 0.787);
+    --hero-steak-cap: calc((100svh - var(--hero-rest) - var(--hero-title-size) * 0.76) / 0.4315);
     --hero-steak-min: 16rem;
-    --hero-steak-w: min(50vw, 50rem, max(var(--hero-steak-cap), var(--hero-steak-min)));
+    --hero-steak-w: min(64vw, 62.5rem, max(var(--hero-steak-cap), var(--hero-steak-min)));
   }
 }
 
@@ -1107,24 +1117,24 @@ html.js-motion .dial-lit > line {
 
 /* ---- Steak slider (components/home/hero-slider.tsx) ---- */
 
-/* No z-index here: the spotlight (z-index -1) must stay behind the title, and the plate and then
+/* No z-index here: the spotlight (z-index -1) must stay behind the title, and the shadow and then
    the slides paint above the title simply because they come later.
-   Only the caption and the controls catch the pointer: the slider box, the slides, the steak, the
-   plate and their wrappers never do (pointer-events is inherited). Steak hover is a position check
-   in hero-slider.tsx. */
+   Only the caption and the controls catch the pointer: the slider box, the slides, the steak, its
+   shadow and their wrappers never do (pointer-events is inherited). Steak hover is a position
+   check in hero-slider.tsx. */
 .hero-slider {
   pointer-events: none;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* The plate may reach into the side gutters (it stays 0.5rem inside the screen): no max-width,
+  /* The steak may reach into the side gutters (it stays 0.5rem inside the screen): no max-width,
      and the centred column lets it overflow its padding evenly on both sides. */
-  width: var(--hero-scene-w);
+  width: var(--hero-steak-w);
   margin-top: var(--hero-overlap);
 }
 
-/* All slides share one grid cell with the spotlight frame and the plate: the box never changes
+/* All slides share one grid cell with the spotlight frame and the shadow: the box never changes
    size when the slide changes. Every size below is a percentage of the slider's width (margins
    resolve against the width too), so the boxes are exact before any image has loaded. */
 .hero-slides {
@@ -1141,8 +1151,7 @@ html.js-motion .dial-lit > line {
 .hero-steak-frame {
   position: relative;
   align-self: start;
-  justify-self: center;
-  width: calc(100% / 1.07);
+  width: 100%;
   aspect-ratio: var(--hero-steak-ratio);
   pointer-events: none;
 }
@@ -1162,38 +1171,29 @@ html.js-motion .dial-lit > line {
   );
 }
 
-/* The plate: as wide as the scene, just under the steak box (a 2% gap; with the images'
-   transparent margins the visible gap is about 5% of the width). The steak floats above it and
-   never touches it. */
-.hero-plate {
+/* The soft contact shadow under the steak: the same box as the steak (the same for every slide),
+   with an ellipse centred on the steaks' visible bottom edge (93% of the image height in all three
+   images). Two gradients: a wide soft spread and a darker core where the steak touches the
+   "floor". Gradients only, no filter (phones too). It stays still while the steak floats up on
+   desktop, so the steak reads as lifted. It comes before the slides and the steak's settle layer
+   is positioned, so the steak always paints above it. */
+.hero-steak-shadow {
   position: relative;
   align-self: start;
   width: 100%;
-  aspect-ratio: var(--hero-plate-ratio);
-  margin-top: calc(100% / 1.07 * 823 / 2000 + 2%);
+  aspect-ratio: var(--hero-steak-ratio);
   pointer-events: none;
 }
 
-/* The scene's one shadow, on the "floor" under the plate (the steak has none of its own). It sits
-   before the image (both positioned, no z-index), so it paints under the plate. */
-.hero-plate::before {
+.hero-steak-shadow::before {
   content: "";
   position: absolute;
-  inset-inline: 6%;
-  bottom: -5%;
-  height: 20%;
-  background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.2) 60%, transparent);
-}
-
-.hero-plate-img {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-drag: none;
+  inset-inline: 10%;
+  top: 85%;
+  height: 16%;
+  background:
+    radial-gradient(closest-side, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.28) 45%, transparent),
+    radial-gradient(50% 30% at 50% 50%, rgb(0 0 0 / 0.35), transparent);
 }
 
 .hero-slide {
@@ -1224,22 +1224,24 @@ html.js-motion .dial-lit > line {
   pointer-events: none;
 }
 
-/* The steak box: 1/1.07 of the scene, centred; its bottom margin holds the gap and the plate, so
-   the caption starts below the plate. */
+/* The steak box: the slider's full width; its 2% bottom margin holds the lower half of the contact
+   shadow, so the caption starts below it. */
 .hero-steak {
-  width: calc(100% / 1.07);
+  width: 100%;
   aspect-ratio: var(--hero-steak-ratio);
-  margin-bottom: calc(2% + 100% * 595 / 1800);
+  margin-bottom: 2%;
 }
 
+/* Positioned, so the steak paints above the shadow also when it has no animation (reduced motion). */
 .hero-steak-settle {
+  position: relative;
   width: 100%;
   height: 100%;
   animation: hero-settle 2.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Desktop only: after settling, the steak floats very slowly a few pixels up above the plate and
-   back (transform only, on the compositor). Upwards only, so the gap to the plate never shrinks.
+/* Desktop only: after settling, the steak floats very slowly a few pixels up above its shadow and
+   back (transform only, on the compositor). Upwards only, so it never sinks into the shadow.
    No float on touch screens or with reduced motion. */
 @keyframes hero-float {
   to {

@@ -6,10 +6,12 @@ import { ParallaxImage } from "@/components/motion/parallax-image";
 import { Reveal, RevealItem } from "@/components/motion/reveal";
 import { SplitTextReveal } from "@/components/motion/split-text-reveal";
 import { PlaceholderWord } from "@/components/placeholder-word";
+import { TelegramButton } from "@/components/telegram-button";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
-import { getBusinessPoints, getCutById, getFeaturedRecipes } from "@/lib/data";
+import { getBusinessPoints, getCutById, getFeaturedRecipes, getTelegramLink } from "@/lib/data";
+import { telegramTextHref } from "@/lib/telegram-link";
 
 function TextLink({ href, children, lang }: { href: string; children: string; lang?: string }) {
   return (
@@ -25,8 +27,10 @@ function TextLink({ href, children, lang }: { href: string; children: string; la
 /** Section 7: For Business teaser (light: the page's one breathing section). */
 export async function BusinessTeaser() {
   const t = await getTranslations("home.business");
+  const tA11y = await getTranslations("a11y");
   const lang = await getFallbackLang();
   const k = (key: string) => lang(`home.business.${key}`);
+  const telegram = getTelegramLink();
 
   return (
     <section data-surface="light" aria-labelledby="business-heading" className="section">
@@ -46,13 +50,16 @@ export async function BusinessTeaser() {
             {t("body")}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-10">
-            <MagneticButton>
-              <Button asChild size="lg">
-                <Link href="/contact" lang={k("cta")}>
-                  {t("cta")}
-                </Link>
-              </Button>
-            </MagneticButton>
+            {telegram && (
+              <MagneticButton>
+                <TelegramButton
+                  href={telegramTextHref(telegram, t("ctaMessage"))}
+                  label={{ text: t("cta"), lang: k("cta") }}
+                  newTab={{ text: tA11y("newTab"), lang: lang("a11y.newTab") }}
+                  variant="default"
+                />
+              </MagneticButton>
+            )}
             <TextLink href="/business/cuts" lang={k("link")}>
               {t("link")}
             </TextLink>

@@ -14,11 +14,17 @@ export const RETIRED: [string, RegExp][] = [
   ["illustration note (km)", /រូបភាពទាំងនេះជារូបភាពឧទាហរណ៍/],
   ["Battambang", /Battambang/i],
   ["Battambang (km)", /បាត់ដំបង/],
-  // Claims beyond CLAUDE.md section 12, and the one quote-button wording ("Request a proposal").
+  // Claims beyond CLAUDE.md section 12, and the old quote and proposal buttons (Round D: ordering
+  // is Telegram-only, so no proposal button is left anywhere).
   ["sequence claim", /before it is cut/i],
   ["whose chiller", /partner[’']s chiller/i],
   ["slowest step", /slowest step/i],
   ["old quote button", /Request a quote/],
+  ["proposal button", /Request a proposal/i],
+  ["proposal button (km)", /ស្នើសុំសំណើ/],
+  // Round D: the forms open Telegram; the demo "Preview only: not sent" label is retired.
+  ["preview-only label", /Preview only/i],
+  ["preview-only label (km)", /កំណែសាកល្បងប៉ុណ្ណោះ/],
   ["old featured label", /Signature cuts/],
   ["home kitchens", /home kitchens/i],
   // One tagline: "The best beef on plate" (owner). The older "on your plate" form is retired.

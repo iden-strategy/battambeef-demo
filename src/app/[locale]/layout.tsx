@@ -15,6 +15,7 @@ import { getFallbackLang } from "@/i18n/get-fallback-lang";
 import { routing } from "@/i18n/routing";
 import { getBrandColor, getNavItems, getQuickActions } from "@/lib/data";
 import { fontVariables } from "@/lib/fonts";
+import { telegramTextHref } from "@/lib/telegram-link";
 import "../globals.css";
 
 export function generateStaticParams() {
@@ -60,8 +61,11 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   if (!hasLocale(routing.locales, locale)) notFound();
 
   const t = await getTranslations("a11y");
+  const tOrder = await getTranslations("howToOrder");
   const lang = await getFallbackLang();
   const quick = getQuickActions();
+  // The bottom bar's "Order on Telegram" carries the same message as How to order's button.
+  const barContact = quick.contact.kind === "telegram" ? { ...quick.contact, href: telegramTextHref(quick.contact.href, tOrder("ctaMessage")) } : quick.contact;
   // Only the message sections client components use are sent to the browser.
   const clientMessages = pickClientMessages(await getMessages());
 
@@ -94,7 +98,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
             </main>
             <SiteFooter />
             <BottomBarSpacer />
-            <BottomBar contact={quick.contact} quoteHref={quick.quote} />
+            <BottomBar contact={barContact} />
             <CursorFollower />
             <NavProgress />
             <LocaleScrollRestore />

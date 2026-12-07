@@ -4,10 +4,10 @@
 import type { CowEmptyRegion, CowPartGeometry, CowPartId } from "@/lib/data/cow-map";
 import type { CutPrice } from "@/lib/data/cut-prices";
 import { COW_PARTS, COW_SILHOUETTE, CUT_MAP_IMAGE } from "@/lib/data/cow-map";
-import { COOKING_METHODS, CUT_TIERS, CUTS, type Cut } from "@/lib/data/cuts";
+import { CUTS, type Cut } from "@/lib/data/cuts";
 import { CUT_PRICING, QUANTITY_TIERS } from "@/lib/data/cut-prices";
 import { BUSINESS_POINTS, FEATURED_CUT_IDS, STATEMENT_PILLS } from "@/lib/data/home";
-import { HERO_PLATE_IMAGE, HERO_SLIDES, HERO_STEAK_IMAGE } from "@/lib/data/hero";
+import { HERO_SLIDES, HERO_STEAK_IMAGE } from "@/lib/data/hero";
 import { ABOUT_IMAGES, CHILL_HOURS, STORY_CHAPTERS, VALUES } from "@/lib/data/about";
 import { ORDER_STEPS } from "@/lib/data/how-to-order";
 import { BUSINESS_TYPES, OFFERS, STEPS, WEEKLY_VOLUMES, WHY_POINTS } from "@/lib/data/business";
@@ -39,6 +39,12 @@ export const getSocialLinks = () => SOCIAL_LINKS;
 export const getQuickActions = () => buildQuickActions();
 /** The Telegram chat link (https://t.me/…), or null while no account is set. */
 export const getTelegramLink = () => telegramLink();
+/** The Telegram chat link for the order forms, which open Telegram on submit: a missing account fails the build. */
+export const requireTelegramLink = (): string => {
+  const link = telegramLink();
+  if (!link) throw new Error("The order forms open Telegram: set the Telegram account in CONTACT_DETAILS (site.ts).");
+  return link;
+};
 /** `tel:` and `mailto:` links for the footer's Contact block (null while not provided). */
 export const getPhoneLink = () => phoneLink();
 export const getEmailLink = () => emailLink();
@@ -55,12 +61,10 @@ export const getCutsByPart = (part: CowPartId) => CUTS.filter((c) => c.parts.inc
 /** Cuts that are not one place on the cow (mince): in the grid, not on the map. */
 export const getCutsWithoutPart = () => CUTS.filter((c) => c.parts.length === 0);
 export const getCutsByMethod = (method: Cut["methods"][number]) => CUTS.filter((c) => c.methods.includes(method));
-export const getCookingMethods = () => COOKING_METHODS;
-export const getCutTiers = () => CUT_TIERS;
 const hasCuts = (part: CowPartId) => CUTS.some((c) => c.parts.includes(part));
 /**
  * The cut map. `parts`: the parts with at least one cut, numbered 1..n in map order: the only ones
- * with a badge, a chip, a hash (#rib), a filter chip and a form option. `emptyRegions`: parts
+ * with a badge, a chip, a hash (#rib, which also filters Our Cuts) and a form option. `emptyRegions`: parts
  * without cuts (today: fore shank), drawn on the steer but not selectable.
  */
 export const getCowMap = () => ({
@@ -69,7 +73,7 @@ export const getCowMap = () => ({
   parts: COW_PARTS.filter((p) => hasCuts(p.id)).map((p, i): CowPartGeometry => ({ ...p, number: i + 1 })),
   emptyRegions: COW_PARTS.filter((p) => !hasCuts(p.id)).map((p): CowEmptyRegion => ({ id: p.id, polygon: p.polygon })),
 });
-/** A cut's wholesale and retail price per kg (Our Cuts only: cut cards, cut-map panel, cut dialog). */
+/** A cut's wholesale and retail price per kg (Our Cuts: cut cards, cut dialog; the cut-map panel on Home and Our Cuts). */
 export const getCutPrice = (id: string): CutPrice | undefined => CUT_PRICING.prices[id];
 /** The Order Inquiry form's quantity options (10 kg, 20 kg, above 20 kg), smallest first. Not prices. */
 export const getQuantityTiers = () => QUANTITY_TIERS;
@@ -93,8 +97,6 @@ export const getHeroSlides = () =>
   });
 /** The one pixel size every hero steak image has. */
 export const getHeroSteakImageSize = () => HERO_STEAK_IMAGE;
-/** The plate under the hero steak (the same for every slide). */
-export const getHeroPlateImage = () => HERO_PLATE_IMAGE;
 export const getStatementPills = () => STATEMENT_PILLS;
 export const getFeaturedCuts = () => FEATURED_CUT_IDS.map((id) => CUTS.find((c) => c.id === id)).filter((c): c is Cut => !!c);
 export const getBusinessPoints = () => BUSINESS_POINTS.map((p) => p.id);

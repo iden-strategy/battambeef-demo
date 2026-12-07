@@ -19,7 +19,8 @@ type CutMapSvgProps = {
   /** Translated part names by id, and the language of each. */
   names: Record<string, string>;
   langs: Record<string, TextLang>;
-  selectedId: CowPartId;
+  /** null = no part selected (Our Cuts before a choice): every region idle. */
+  selectedId: CowPartId | null;
   onSelect: (id: CowPartId) => void;
   image: { src: string; width: number; height: number };
   silhouette: string;

@@ -99,6 +99,27 @@ export async function nextFrames(page: Page, n = 2) {
   );
 }
 
+export type WindowOpenCall = { url: string; target: string; features: string };
+
+/**
+ * The order forms open Telegram with window.open. Tests never reach Telegram: an init script swaps
+ * window.open for a recorder (nothing opens, no request is made), and any request to t.me is aborted
+ * as a second guard. Read the calls with readWindowOpens.
+ */
+export async function recordWindowOpen(page: Page) {
+  await page.route(/^https:\/\/t\.me\//, (route) => route.abort());
+  await page.addInitScript(() => {
+    const w = window as unknown as { __opens: { url: string; target: string; features: string }[] };
+    w.__opens = [];
+    window.open = (url?: string | URL, target?: string, features?: string) => {
+      w.__opens.push({ url: String(url ?? ""), target: target ?? "", features: features ?? "" });
+      return null;
+    };
+  });
+}
+
+export const readWindowOpens = (page: Page) => page.evaluate(() => (window as unknown as { __opens: WindowOpenCall[] }).__opens);
+
 /**
  * The page has finished starting up: hydrated (motion-ready), every web font loaded and two frames
  * painted since. Layout measurements taken after this are final, however slow the machine is.

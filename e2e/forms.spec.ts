@@ -1,110 +1,16 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { isCambodianPhone, isEmail, validateBusiness, validateContact } from "@/components/forms/validation";
-import { getCowMap, getCuts, getMinimumOrderKg, getQuantityTiers, getTelegramLink, getWeeklyVolumes } from "@/lib/data";
-import { parseQuoteParams, type QuoteAllowList } from "@/lib/quote-link";
-import { effectiveLang } from "./helpers";
+import { getCuts, getMinimumOrderKg, getQuantityTiers, getTelegramLink, getWeeklyVolumes } from "@/lib/data";
+import { telegramTextHref } from "@/lib/telegram-link";
+import { effectiveLang, readWindowOpens, recordWindowOpen, waitForMotionReady } from "./helpers";
 
-// Rules (no browser): the quote-link parser and the form validators.
+const TELEGRAM = getTelegramLink()!;
+const en = JSON.parse(readFileSync("messages/en.json", "utf8"));
+/** The submit button's visible words (its accessible name adds "(opens in a new tab)"). */
+const SUBMIT = "Open in Telegram";
 
-const allow: QuoteAllowList = {
-  parts: getCowMap().parts.map((p) => p.id),
-  cuts: getCuts().map((c) => ({ id: c.id, parts: c.parts })),
-};
-const parse = (query: string) => parseQuoteParams(new URLSearchParams(query), allow);
-
-test.describe("quote link parameters", () => {
-  test("known part and cut are accepted", () => {
-    expect(parse("part=loin")).toEqual({ part: "loin", cut: null });
-    expect(parse("part=loin&cut=striploin")).toEqual({ part: "loin", cut: "striploin" });
-    // A cut on its own brings its part.
-    expect(parse("cut=ribeye")).toEqual({ part: "rib", cut: "ribeye" });
-  });
-
-  test("unknown, malicious and oversized values are ignored", () => {
-    const bad = [
-      "",
-      "part=",
-      "part=Loin",
-      "part=loin%20",
-      "part=%3Cscript%3Ealert(1)%3C%2Fscript%3E",
-      "part=<script>alert(1)</script>",
-      'part="><img src=x onerror=alert(1)>',
-      "part=javascript:alert(1)",
-      "part=__proto__",
-      "part=constructor",
-      "part=toString",
-      "cut=__proto__",
-      "cut=../../etc/passwd",
-      `part=${"a".repeat(10_000)}`,
-      `cut=${"ribeye".repeat(2_000)}`,
-      "part[]=loin",
-      "PART=loin",
-    ];
-    for (const query of bad) expect(parse(query), query).toBeNull();
-  });
-
-  test("a valid ID next to junk keeps only the valid ID", () => {
-    expect(parse("part=<script>&cut=ribeye")).toEqual({ part: "rib", cut: "ribeye" });
-    expect(parse("part=loin&cut=<img onerror=x>")).toEqual({ part: "loin", cut: null });
-    expect(parse(`part=loin&cut=${"x".repeat(5000)}`)).toEqual({ part: "loin", cut: null });
-  });
-
-  test("a cut from another part is dropped; the part stays", () => {
-    expect(parse("part=loin&cut=brisket")).toEqual({ part: "loin", cut: null });
-    expect(parse("part=rib&cut=heel-muscle")).toEqual({ part: "rib", cut: null });
-  });
-
-  test("a cut from two parts is accepted with either part; on its own it brings the first", () => {
-    // No cut of the final list has two parts; the parser still supports it (checked with a made-up list).
-    const twoParts: QuoteAllowList = { parts: ["fore-shank", "hind-shank", "rib"], cuts: [{ id: "both", parts: ["fore-shank", "hind-shank"] }] };
-    const p = (query: string) => parseQuoteParams(new URLSearchParams(query), twoParts);
-    expect(p("part=fore-shank&cut=both")).toEqual({ part: "fore-shank", cut: "both" });
-    expect(p("part=hind-shank&cut=both")).toEqual({ part: "hind-shank", cut: "both" });
-    expect(p("cut=both")).toEqual({ part: "fore-shank", cut: "both" });
-    expect(p("part=rib&cut=both")).toEqual({ part: "rib", cut: null });
-  });
-
-  test("a cut that is not on the map comes without a part", () => {
-    expect(parse("cut=trimmings-mince")).toEqual({ part: null, cut: "trimmings-mince" });
-    // A part next to it does not belong to it: the part stays, the cut is dropped.
-    expect(parse("part=neck&cut=trimmings-mince")).toEqual({ part: "neck", cut: null });
-  });
-
-  test("old cut IDs from earlier versions of the site are ignored; old part IDs still work", () => {
-    for (const old of ["neck", "chuck", "plate", "flank", "hind-shank"]) {
-      expect(parse(`cut=${old}`), old).toBeNull();
-      expect(parse(`part=${old}&cut=${old}`), old).toEqual({ part: old, cut: null });
-    }
-  });
-
-  test("the 5 cuts no longer sold and the part without cuts (fore shank) are ignored", () => {
-    for (const id of ["blade", "short-rib", "knuckle", "shin", "soup-bones"]) {
-      expect(parse(`cut=${id}`), id).toBeNull();
-      expect(parse(`part=rib&cut=${id}`), id).toEqual({ part: "rib", cut: null });
-    }
-    expect(allow.parts).not.toContain("fore-shank");
-    expect(parse("part=fore-shank")).toBeNull();
-    expect(parse("part=fore-shank&cut=heel-muscle")).toEqual({ part: "hind-shank", cut: "heel-muscle" });
-  });
-
-  test("repeated parameters: only the first counts", () => {
-    expect(parse("part=loin&part=rib")).toEqual({ part: "loin", cut: null });
-    expect(parse("part=<b>&part=rib")).toBeNull();
-  });
-
-  test("the result only ever holds IDs from the data", () => {
-    const parts = new Set(allow.parts);
-    const cuts = new Set(allow.cuts.map((c) => c.id));
-    for (const query of ["part=rib", "cut=tenderloin", "part=round&cut=topside", "part=x&cut=y", "cut=trimmings-mince", "cut=heel-muscle", "cut=soup-bones", "part=fore-shank"]) {
-      const r = parse(query);
-      if (r) {
-        if (r.part !== null) expect(parts.has(r.part)).toBe(true);
-        if (r.cut) expect(cuts.has(r.cut)).toBe(true);
-      }
-    }
-  });
-});
+// Rules (no browser): the form validators.
 
 test.describe("form rules", () => {
   test("Cambodian phone formats", () => {
@@ -145,6 +51,9 @@ test.describe("form rules", () => {
     expect(validateContact({ ...good, interest: "cut:unknown" }, contactRules)).toEqual({ interest: "fields.interest.errorInvalid" });
     expect(validateContact({ ...good, name: "x".repeat(101) }, contactRules)).toEqual({ name: "errors.tooLong" });
     expect(validateContact({ ...good, name: "   " }, contactRules)).toEqual({ name: "fields.name.errorRequired" });
+    // The message goes into a Telegram link: 1000 characters at most (the field's maxlength too).
+    expect(validateContact({ ...good, message: "x".repeat(1000) }, contactRules)).toEqual({});
+    expect(validateContact({ ...good, message: "x".repeat(1001) }, contactRules)).toEqual({ message: "errors.tooLong" });
   });
 
   test("contact form: quantity per cut is optional and must be one of the data's tiers", () => {
@@ -199,8 +108,8 @@ test.describe("form rules", () => {
   });
 });
 
-// Browser checks: the forms validate, announce errors, show "Preview only: not sent", and never
-// send or store what was typed.
+// Browser checks: the forms validate, announce errors, open Telegram (window.open, recorded and
+// never really opened: helpers.ts) and never send what was typed to our server or store it.
 
 const SECRET = "Zz-unique-7731";
 
@@ -238,8 +147,8 @@ test.describe("business inquiry form", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business#enquiry");
     const form = page.locator("#business-form");
-    await expect(form.getByRole("button", { name: "Send inquiry" })).toBeEnabled();
-    await form.getByRole("button", { name: "Send inquiry" }).click();
+    await expect(form.getByRole("button", { name: SUBMIT })).toBeEnabled();
+    await form.getByRole("button", { name: SUBMIT }).click();
 
     const summary = form.locator("div[tabindex=\"-1\"]");
     await expect(summary).toBeFocused();
@@ -260,8 +169,9 @@ test.describe("business inquiry form", () => {
     await expect(summary).toContainText("There are 3 problems with this form.");
   });
 
-  test("valid submit: loading, then 'Preview only: not sent'; nothing sent or stored", async ({ page }) => {
+  test("valid submit: opens Telegram with the details; nothing sent to our server or stored", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await recordWindowOpen(page);
     const leaks = await watchLeaks(page);
     await page.goto("/en/business");
     const form = page.locator("#business-form");
@@ -280,30 +190,46 @@ test.describe("business inquiry form", () => {
     await form.getByText("Brisket", { exact: true }).click();
     await form.getByLabel("Delivery area").fill(`Battambang ${SECRET}`);
     await form.getByLabel("Message").fill(`Hello ${SECRET}`);
-    await form.getByRole("button", { name: "Send inquiry" }).click();
+    await form.getByRole("button", { name: SUBMIT }).click();
 
-    await expect(form.getByRole("button", { name: "Sending…" })).toBeVisible();
-    await expect(form.getByRole("button", { name: "Preview only: not sent" })).toBeVisible();
-    await expect(form.getByRole("status")).toContainText("Preview only: not sent");
+    // One new tab, to our Telegram chat, with the details typed in (the exact text: telegram-form.spec.ts).
+    await expect(form.getByRole("status")).toContainText("Telegram opened in a new tab.");
+    const opens = await readWindowOpens(page);
+    expect(opens).toHaveLength(1);
+    expect(opens[0].url.startsWith(`${TELEGRAM}?text=`)).toBe(true);
+    expect(decodeURIComponent(new URL(opens[0].url).searchParams.get("text")!)).toContain(`Kitchen ${SECRET}`);
+    expect(opens[0].target).toBe("_blank");
+    expect(opens[0].features).toBe("noopener,noreferrer");
     await expect(form.locator("div[tabindex=\"-1\"]")).toHaveCount(0);
+    // The fallback link (for a blocked popup) carries the same link.
+    const again = form.locator("[data-telegram-send]");
+    await expect(again).toHaveAttribute("href", opens[0].url);
+    await expect(again).toHaveAttribute("target", "_blank");
+    await expect(again).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(again).toHaveAccessibleName("Didn't open? Open Telegram (opens in a new tab)");
 
+    // Nothing reached our server (or any server): window.open was only recorded.
     const after = leaks.requests.slice(before);
     expect(after.filter((r) => r.method !== "GET"), "no POST/PUT").toEqual([]);
     expect(after.filter((r) => r.url.includes(SECRET) || r.body?.includes(SECRET))).toEqual([]);
     expect((await leaks.writes()).filter((w) => w.includes(SECRET) || w.includes("Sophea"))).toEqual([]);
     expect(page.url()).not.toContain(SECRET);
 
-    // Editing again returns the button to "Send inquiry".
+    // Editing again clears the status and its link (the link with the details lives only that long).
     await form.getByLabel("Message").fill("Changed");
-    await expect(form.getByRole("button", { name: "Send inquiry" })).toBeVisible();
+    await expect(form.locator("[data-telegram-send]")).toHaveCount(0);
+    await expect(form.getByRole("status")).toHaveText("");
   });
 
-  test("hero 'Request a proposal' jumps to the form; autocomplete hints are set", async ({ page }) => {
+  test("hero 'Message us on Telegram' opens the chat with a message; autocomplete hints are set", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business");
-    await page.locator("#main-content").getByRole("link", { name: "Request a proposal" }).click();
-    await expect(page).toHaveURL(/#enquiry$/);
-    await expect(page.locator("#enquiry-heading")).toBeInViewport();
+    const hero = page.locator("#main-content").getByRole("link", { name: "Message us on Telegram" }).first();
+    await expect(hero).toHaveAttribute("href", telegramTextHref(TELEGRAM, en.forBusiness.hero.telegramMessage));
+    await expect(hero).toHaveAttribute("target", "_blank");
+    await expect(hero).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(hero).toHaveAccessibleName("Message us on Telegram (opens in a new tab)");
+    await expect(page.locator("#main-content").getByRole("link", { name: /Request a proposal/ })).toHaveCount(0);
     const ac = (id: string) => page.locator(`#business-form-${id}`).getAttribute("autocomplete");
     expect(await ac("businessName")).toBe("organization");
     expect(await ac("contactName")).toBe("name");
@@ -320,13 +246,13 @@ test.describe("without JavaScript the forms send nothing and never put data in t
     {
       path: "/en/business",
       id: "business-form",
-      submit: "Send inquiry",
+      submit: SUBMIT,
       fields: { businessName: "Leak Test Grill", contactName: "Leak Tester", phone: "012345678", email: "leak@example.com", message: "leak-message-text" },
     },
     {
       path: "/en/contact",
       id: "contact-form",
-      submit: "Send inquiry",
+      submit: SUBMIT,
       fields: { name: "Leak Tester", phone: "012345678", email: "leak@example.com", message: "leak-message-text" },
     },
   ];
@@ -374,7 +300,7 @@ test.describe("without JavaScript the forms send nothing and never put data in t
   test("with JavaScript on: a forced native submission is refused by the CSP; nothing is sent", async ({ page }) => {
     await page.goto("/en/contact");
     const form = page.locator("#contact-form");
-    const button = form.getByRole("button", { name: "Send inquiry" });
+    const button = form.getByRole("button", { name: SUBMIT });
     await expect(button).toBeEnabled(); // hydrated
     const start = page.url();
     expect(start).toMatch(/\/en\/contact$/);
@@ -415,22 +341,21 @@ test.describe("contact form", () => {
   const enquiry = (page: Page) => page.locator("#contact-form-enquiryType");
   const interest = (page: Page) => page.locator("#contact-form-interest");
 
-  test("a quote link with a known cut preselects 'Order inquiry' and the cut", async ({ page }) => {
-    await page.goto("/en/contact?part=loin&cut=striploin");
-    await expect(enquiry(page)).toHaveValue("order");
-    await expect(interest(page)).toHaveValue("cut:striploin");
-    await expect(enquiry(page).locator("option:checked")).toHaveText("Order inquiry");
-    await expect(page.getByText("We have filled in the cut from your quote request.")).toBeVisible();
-
-    await page.goto("/en/contact?part=rib");
-    await expect(interest(page)).toHaveValue("part:rib");
-    await expect(interest(page).locator("option:checked")).toHaveText("Any Rib cut");
+  // Round D: nothing on the site links here with ?part=/&cut= any more (every order button opens
+  // Telegram), so the preselection is gone. An old shared link still opens the page; its query is
+  // ignored and never reaches the page.
+  test("an old quote link (?part=…&cut=…) opens the form with nothing preselected", async ({ page }) => {
+    for (const query of ["part=loin&cut=striploin", "part=rib", "cut=trimmings-mince"]) {
+      await page.goto(`/en/contact?${query}`);
+      await expect(page.locator("#contact-form").getByRole("button", { name: SUBMIT }), query).toBeEnabled(); // hydrated
+      await expect(enquiry(page), query).toHaveValue("");
+      await expect(interest(page), query).toHaveValue("");
+      await expect(page.getByText("We have filled in the cut"), query).toHaveCount(0);
+    }
   });
 
-  test("quote link for a cut that is not on the map; the options are exactly the 15 cuts", async ({ page }) => {
-    await page.goto("/en/contact?cut=trimmings-mince");
-    await expect(interest(page)).toHaveValue("cut:trimmings-mince");
-    await expect(interest(page).locator("option:checked")).toHaveText("Mince");
+  test("the cut options are exactly the 15 cuts; mince after the cow-part groups", async ({ page }) => {
+    await page.goto("/en/contact");
     // Mince is a plain option after the cow-part groups (no "Bones and trimmings" group any more).
     const mince = interest(page).locator("option[value='cut:trimmings-mince']");
     await expect(mince).toHaveCount(1);
@@ -441,20 +366,31 @@ test.describe("contact form", () => {
     // One option per cut (each cut is in one part or none), no removed cut.
     const cutValues = await interest(page).locator("option[value^='cut:']").evaluateAll((els) => els.map((e) => e.getAttribute("value")));
     expect(cutValues.sort()).toEqual(getCuts().map((c) => `cut:${c.id}`).sort());
-    // A link to a removed cut or to the part without cuts preselects nothing.
-    for (const query of ["cut=soup-bones", "cut=shin", "part=fore-shank"]) {
-      await page.goto(`/en/contact?${query}`);
-      await expect(interest(page), query).toHaveValue("");
-    }
+    await expect(interest(page).locator("option[value='cut:soup-bones'], option[value='cut:shin'], option[value='part:fore-shank']")).toHaveCount(0);
   });
 
-  test("arriving from the cut map's quote button (client navigation) preselects the part", async ({ page }) => {
+  // Round D: the cut dialog's "Request a proposal" (which led here with ?part=loin&cut=striploin) is
+  // gone. The dialog's order action is Buy on Telegram, and /contact preselects nothing.
+  test("from the cut dialog: no proposal link; Buy on Telegram is the order action; /contact preselects nothing", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business/cuts#loin");
-    await page.getByRole("link", { name: "Request a proposal for Loin cuts" }).click();
-    await expect(page).toHaveURL(/\/en\/contact\?part=loin$/);
-    await expect(interest(page)).toHaveValue("part:loin");
-    await expect(enquiry(page)).toHaveValue("order");
+    await waitForMotionReady(page);
+    await page.locator('#cut-map [data-panel-cut="striploin"] button').click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.locator("[data-buy-telegram='striploin']")).toBeVisible();
+    await expect(dialog.getByRole("link", { name: /Request a proposal|proposal/i })).toHaveCount(0);
+    await expect(dialog.locator("a[href*='/contact']")).toHaveCount(0);
+    const cut = getCuts().find((c) => c.id === "striploin")!;
+    const message = en.beefCuts.grid.price.orderMessage.replace("{cut}", cut.nameEn).replace("{code}", cut.code).replace("{kg}", String(getMinimumOrderKg()));
+    const buy = dialog.locator("[data-buy-telegram='striploin']");
+    await expect(buy).toHaveAttribute("href", telegramTextHref(TELEGRAM, message));
+    await expect(buy).toHaveAttribute("target", "_blank");
+    await expect(buy).toHaveAttribute("rel", "noopener noreferrer");
+
+    await page.goto("/en/contact?part=loin&cut=striploin");
+    await expect(page.locator("#contact-form").getByRole("button", { name: SUBMIT })).toBeEnabled();
+    await expect(interest(page)).toHaveValue("");
+    await expect(enquiry(page)).toHaveValue("");
   });
 
   const malicious = [
@@ -476,7 +412,7 @@ test.describe("contact form", () => {
       });
       await page.goto(`/en/contact?${query}`);
       await expect(page.locator("#contact-form")).toBeVisible();
-      await expect(page.locator("#contact-form").getByRole("button", { name: "Send inquiry" })).toBeEnabled();
+      await expect(page.locator("#contact-form").getByRole("button", { name: SUBMIT })).toBeEnabled();
       await expect(enquiry(page)).toHaveValue("");
       await expect(interest(page)).toHaveValue("");
       await expect(page.getByText("We have filled in the cut")).toHaveCount(0);
@@ -503,15 +439,19 @@ test.describe("contact form", () => {
     expect(res.status()).toBe(431);
   });
 
-  test("validation, preview state and no sending; autocomplete hints", async ({ page }) => {
+  test("validation, then Telegram opens; nothing sent to our server; autocomplete hints", async ({ page }) => {
+    await recordWindowOpen(page);
     const leaks = await watchLeaks(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en/contact");
     const form = page.locator("#contact-form");
-    await form.getByRole("button", { name: "Send inquiry" }).click();
+    await form.getByRole("button", { name: SUBMIT }).click();
     await expect(form.locator("div[tabindex=\"-1\"]")).toBeFocused();
     await expect(form.locator("div[tabindex=\"-1\"]")).toContainText("There are 4 problems with this form.");
     await expect(form.getByLabel("Message")).toHaveAccessibleDescription("Write a short message (at least 10 characters).");
+    // Validation blocks: empty required fields open nothing.
+    expect(await readWindowOpens(page)).toEqual([]);
+    await expect(form.locator("[data-telegram-send]")).toHaveCount(0);
 
     const before = leaks.requests.length;
     await form.getByLabel("Your name").fill(`Dara ${SECRET}`);
@@ -537,8 +477,13 @@ test.describe("contact form", () => {
     await expect(quantity.getByRole("radio", { name: "Above 20 kg" })).toBeChecked();
     await form.getByLabel("Message").fill(`Hello there ${SECRET}`);
     await expect(form.locator("div[tabindex=\"-1\"]")).toHaveCount(0);
-    await form.getByRole("button", { name: "Send inquiry" }).click();
-    await expect(form.getByRole("button", { name: "Preview only: not sent" })).toBeVisible();
+    await form.getByRole("button", { name: SUBMIT }).click();
+    await expect(form.getByRole("status")).toContainText("Telegram opened in a new tab.");
+    const opens = await readWindowOpens(page);
+    expect(opens).toHaveLength(1);
+    expect(opens[0].url.startsWith(`${TELEGRAM}?text=`)).toBe(true);
+    await expect(form.locator("[data-telegram-send]")).toHaveAttribute("href", opens[0].url);
+    await expect(page.getByText(/Preview only/)).toHaveCount(0);
     const after = leaks.requests.slice(before);
     expect(after.filter((r) => r.method !== "GET")).toEqual([]);
     expect(after.filter((r) => r.url.includes(SECRET) || r.body?.includes(SECRET))).toEqual([]);
@@ -563,7 +508,7 @@ test.describe("contact form", () => {
       el.value = "500kg";
       el.checked = true;
     });
-    await form.getByRole("button", { name: "Send inquiry" }).click();
+    await form.getByRole("button", { name: SUBMIT }).click();
     const summary = form.locator("div[tabindex=\"-1\"]");
     await expect(summary).toContainText("There is 1 problem with this form.");
     await summary.getByRole("link", { name: "Choose a quantity from the list." }).click();
@@ -581,35 +526,42 @@ test.describe("contact form", () => {
   });
 });
 
-// Owner's change list B4, B5, O3, G11: under both order forms the minimum order (from the data),
-// and "Chat on Telegram" beside "Send inquiry". The forms themselves still send nothing.
-test.describe("order forms: minimum order and Chat on Telegram", () => {
+// Owner's change list B4, B5, O3: under both order forms the minimum order (from the data). Round D:
+// the submit button itself opens Telegram ("Open in Telegram"), with an honest note above it and the
+// privacy note under it; the separate "Chat on Telegram" button beside it is gone.
+test.describe("order forms: minimum order, Telegram notes and the submit button", () => {
   const forms = [
     { path: "/business", form: "#business-form" },
     { path: "/contact", form: "#contact-form" },
   ];
   for (const locale of ["en", "km"] as const) {
     for (const { path, form: selector } of forms) {
-      test(`${locale}${path}: minimum order note and Chat on Telegram beside the submit button`, async ({ page }) => {
+      test(`${locale}${path}: minimum order and Telegram note above the submit button, privacy note under it`, async ({ page }) => {
         const messages = JSON.parse(readFileSync(`messages/${locale}.json`, "utf8"));
         await page.goto(`/${locale}${path}`);
         const form = page.locator(selector);
         const note = form.locator("[data-minimum-order]");
         await expect(note).toHaveText(messages.forms.minimumOrder.replace("{kg}", String(getMinimumOrderKg())));
         await expect(note).toBeVisible();
-        const chat = form.locator("[data-telegram-chat]");
-        await expect(chat).toHaveCount(1);
-        await expect(chat).toHaveAttribute("href", getTelegramLink()!);
-        await expect(chat).toHaveAttribute("target", "_blank");
-        await expect(chat).toHaveAttribute("rel", "noopener noreferrer");
-        await expect(chat).toHaveAccessibleName(`${messages.forms.chatTelegram} ${messages.a11y.newTab}`);
-        // A link, not a second submit button, and on the same row as "Send inquiry".
-        expect(await chat.evaluate((el) => el.tagName)).toBe("A");
+        const telegramNote = form.locator("[data-telegram-note]");
+        await expect(telegramNote).toHaveText(messages.forms.telegramNote);
+        const privacy = form.locator("[data-form-privacy]");
+        await expect(privacy).toHaveText(messages.forms.privacy);
+        expect(await effectiveLang(privacy)).toBe(locale);
+        // One Telegram action per form: the submit button. No separate chat link, no preview label.
+        await expect(form.locator("[data-telegram-chat]")).toHaveCount(0);
+        await expect(form.getByRole("link")).toHaveCount(0); // (the fallback link appears only after a submit)
         const submit = form.locator("button[type=submit]");
-        expect(await chat.evaluate((el, sub) => el.parentElement === sub!.parentElement, await submit.elementHandle())).toBe(true);
-        // The note sits under the fields, above the buttons.
-        const [noteBox, submitBox] = [await note.boundingBox(), await submit.boundingBox()];
-        expect(noteBox!.y + noteBox!.height).toBeLessThanOrEqual(submitBox!.y);
+        await expect(submit).toHaveCount(1);
+        await expect(submit).toHaveAccessibleName(`${messages.forms.submit} ${messages.a11y.newTab}`);
+        const box = (await submit.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        // The notes sit under the fields, above the button; the privacy note under it.
+        const [noteBox, telegramBox, privacyBox] = [await note.boundingBox(), await telegramNote.boundingBox(), await privacy.boundingBox()];
+        expect(noteBox!.y + noteBox!.height).toBeLessThanOrEqual(box.y);
+        expect(telegramBox!.y + telegramBox!.height).toBeLessThanOrEqual(box.y);
+        expect(privacyBox!.y).toBeGreaterThanOrEqual(box.y + box.height);
+        await expect(form.getByText(/Preview only/)).toHaveCount(0);
       });
     }
   }

@@ -9,6 +9,7 @@ import { Reveal, RevealItem } from "@/components/motion/reveal";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { PageHero } from "@/components/page-hero";
 import { SectionHeading } from "@/components/section-heading";
+import { TelegramButton } from "@/components/telegram-button";
 import { Button } from "@/components/ui/button";
 import { getFallbackLang } from "@/i18n/get-fallback-lang";
 import { Link } from "@/i18n/navigation";
@@ -20,11 +21,12 @@ import {
   getChillHours,
   getCuts,
   getMinimumOrderKg,
-  getTelegramLink,
   getWeeklyVolumes,
   getWhyPoints,
+  requireTelegramLink,
 } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
+import { telegramTextHref } from "@/lib/telegram-link";
 
 export const generateMetadata = () => pageMetadata("forBusiness");
 
@@ -38,14 +40,16 @@ const SMALL_TITLE = "title-md [--fs:clamp(1.25rem,1.1rem+0.5vw,1.5rem)]";
 export default async function Page() {
   const t = await getTranslations("forBusiness");
   const tf = await getTranslations("forms.fields");
+  const tA11y = await getTranslations("a11y");
   const locale = await getLocale();
   const lang = await getFallbackLang();
   const tx = (key: Parameters<typeof t>[0]) => ({ text: t(key), lang: lang(`forBusiness.${key}`) });
   const steps = getBusinessSteps();
+  const telegram = requireTelegramLink();
 
   return (
     <>
-      {/* 1. Hero (dark). "Request a quote" jumps to the enquiry form on this page. */}
+      {/* 1. Hero (dark). "Message us on Telegram" opens the chat with a message typed in. */}
       <PageHero
         before={<BusinessSubnav active="overview" />}
         label={tx("hero.label")}
@@ -54,11 +58,12 @@ export default async function Page() {
         actions={
           <>
             <MagneticButton>
-              <Button asChild size="lg">
-                <a href="#enquiry" lang={lang("forBusiness.hero.quote")}>
-                  {t("hero.quote")}
-                </a>
-              </Button>
+              <TelegramButton
+                href={telegramTextHref(telegram, t("hero.telegramMessage"))}
+                label={tx("hero.telegram")}
+                newTab={{ text: tA11y("newTab"), lang: lang("a11y.newTab") }}
+                variant="default"
+              />
             </MagneticButton>
             <Button asChild size="lg" variant="outline">
               <Link href="/business/cuts" lang={lang("forBusiness.hero.cuts")}>
@@ -198,7 +203,7 @@ export default async function Page() {
                 locale === "km" && c.nameKm ? { value: c.id, label: c.nameKm, lang: "km" } : { value: c.id, label: c.nameEn, lang: locale === "km" ? "en" : undefined },
               )}
               minimumOrderKg={getMinimumOrderKg()}
-              telegramHref={getTelegramLink()}
+              telegramHref={telegram}
             />
           </ScopedMessages>
         </div>

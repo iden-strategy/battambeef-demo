@@ -21,32 +21,37 @@ export const CLIENT_NAMESPACES = [
   "errors",
   "cutMap",
   "cutOptions",
-  // The cut grid, key by key. The price strings (PRICE_NAMESPACES) are sent on Our Cuts only, and the
-  // price terms and the business pricing link (beefCuts.grid.price.priceTerms / businessLink) are
-  // server-rendered.
+  // The cut grid, key by key. The price strings (PANEL_PRICE_NAMESPACES, PRICE_NAMESPACES) are sent
+  // only where prices are shown, and the price terms and the larger-volumes Telegram link
+  // (beefCuts.grid.price.priceTerms / businessLink / businessMessage) are server-rendered.
   "beefCuts.grid.label",
   "beefCuts.grid.title",
-  "beefCuts.grid.filtersLabel",
-  "beefCuts.grid.byPart",
-  "beefCuts.grid.byMethod",
-  "beefCuts.grid.byTier",
-  "beefCuts.grid.all",
   "beefCuts.grid.count",
-  "beefCuts.grid.empty",
-  "beefCuts.grid.clear",
+  "beefCuts.grid.showAll",
   "beefCuts.detail",
 ] as const;
 
 /**
- * The price blocks' strings (cards, cut-map panel, dialog: wholesale and retail price, "Price on
- * request", minimum order, Buy on Telegram): ScopedMessages on /business/cuts only.
+ * The cut-map panel's price strings (the wholesale and retail price per kg, the label over them, and
+ * "Order on Telegram" with its message): ScopedMessages around the cut map on Home and Our Cuts.
  */
-export const PRICE_NAMESPACES = [
+export const PANEL_PRICE_NAMESPACES = [
   "beefCuts.grid.price.label",
   "beefCuts.grid.price.perKg",
   "beefCuts.grid.price.retail",
   "beefCuts.grid.price.srWholesale",
   "beefCuts.grid.price.srRetail",
+  "beefCuts.grid.price.panelOrder",
+  "beefCuts.grid.price.panelOrderFor",
+  "beefCuts.grid.price.panelOrderMessage",
+] as const;
+
+/**
+ * Every price string Our Cuts needs (the panel's, plus the cards' and the dialog's: minimum order,
+ * Buy on Telegram and its message): ScopedMessages on /business/cuts only.
+ */
+export const PRICE_NAMESPACES = [
+  ...PANEL_PRICE_NAMESPACES,
   "beefCuts.grid.price.minimumOrder",
   "beefCuts.grid.price.buy",
   "beefCuts.grid.price.buyFor",

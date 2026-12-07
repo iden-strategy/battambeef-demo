@@ -57,8 +57,7 @@
   },
   "bottomBar": {
     "label": "Quick actions",
-    "telegram": "Contact on Telegram",
-    "quote": "Request a proposal",
+    "order": "Order on Telegram",
     "contactUs": "Contact us"
   },
   "footer": {
@@ -158,7 +157,8 @@
           "body": "Deliveries on a schedule set around your kitchen. Details being confirmed."
         }
       },
-      "cta": "Request a proposal",
+      "cta": "Message us on Telegram",
+      "ctaMessage": "Hello Best Beef, I'd like to talk about supplying my business.",
       "link": "View wholesale pricing"
     },
     "knowledge": {
@@ -284,6 +284,7 @@
   },
   "cutMap": {
     "chipsLabel": "Choose a part of the cow",
+    "selectPrompt": "Select a part to see its cuts.",
     "partOf": "Part {n} of {total}",
     "partsOf": "Parts {list} of {total}",
     "cutsHeading": "Available cuts",
@@ -300,8 +301,6 @@
       "fore-shank": "Fore shank",
       "hind-shank": "Hind shank"
     },
-    "requestQuote": "Request a proposal for {part} cuts",
-    "seeAll": "View all {part} cuts",
     "exploreAll": "Explore all cuts",
     "topCuts": "Top cuts"
   },
@@ -329,20 +328,14 @@
     "intro": {
       "label": "The cuts",
       "title": "Know your cut. Choose with confidence.",
-      "body": "Each part of the animal has its own character. Select a part to see its cuts and wholesale prices, then refine by cooking method or tier."
+      "body": "Each part of the animal has its own character. Select a part to see its cuts and wholesale prices."
     },
     "mapHeading": "Beef cut map",
     "grid": {
       "label": "All cuts",
       "title": "The full collection",
-      "filtersLabel": "Filter the cuts",
-      "byPart": "Cow part",
-      "byMethod": "Cooking method",
-      "byTier": "Tier",
-      "all": "All",
       "count": "Showing {shown} of {total} cuts",
-      "empty": "No cuts match these filters.",
-      "clear": "Clear filters",
+      "showAll": "Show all cuts",
       "price": {
         "label": "Wholesale · {kg} kg+ per cut",
         "perKg": "{perKg} / kg",
@@ -350,12 +343,16 @@
         "srWholesale": "Wholesale price {perKg} per kg",
         "srRetail": "Retail price: {perKg} per kg",
         "priceTerms": "Prices in USD per kg. Prices may change.",
-        "businessLink": "Larger volumes? Request a proposal",
+        "businessLink": "Larger volumes? Message us on Telegram",
+        "businessMessage": "Hello Best Beef, I'd like to order larger volumes.",
         "minimumOrder": "Minimum order: {kg} kg per cut",
         "buy": "Buy on Telegram",
         "buyFor": "{cut}, {quantity}",
         "quantity": "{kg} kg or more",
-        "orderMessage": "Hello Best Beef, I'd like to order {cut}, code {code}, {kg} kg or more."
+        "orderMessage": "Hello Best Beef, I'd like to order {cut}, code {code}, {kg} kg or more.",
+        "panelOrder": "Order on Telegram",
+        "panelOrderFor": "for {part} cuts",
+        "panelOrderMessage": "Hello Best Beef, I'd like to order {part} cuts: {cuts}. {kg} kg or more per cut."
       }
     },
     "detail": {
@@ -367,7 +364,6 @@
       "part": "Cow part",
       "tier": "Tier",
       "methods": "Good for",
-      "requestQuote": "Request a proposal",
       "showOnCow": "Show on the cow",
       "loading": "Loading cut details…",
       "loadError": "The cut details could not be loaded. Check your connection and try again.",
@@ -393,7 +389,8 @@
     "quote": {
       "title": "Looking for something specific?",
       "line": "Tell us what you are creating, and we will find the cut.",
-      "cta": "Request a proposal"
+      "cta": "Message us on Telegram",
+      "ctaMessage": "Hello Best Beef, I'm looking for a specific cut."
     }
   },
   "howToOrder": {
@@ -494,7 +491,8 @@
       "label": "For business",
       "title": "Your reliable Best Beef partner.",
       "body": "Exceptional Cambodian beef for restaurants, hotels and fine kitchens. Tell us about your menu, and we will propose the cuts to match it.",
-      "quote": "Request a proposal",
+      "telegram": "Message us on Telegram",
+      "telegramMessage": "Hello Best Beef, I'd like to talk about supplying my business.",
       "cuts": "View cuts and pricing"
     },
     "offers": {
@@ -810,18 +808,21 @@
     "optional": "optional",
     "chooseOne": "Choose one",
     "noPreference": "No preference",
-    "submit": "Send inquiry",
-    "submitBusiness": "Send inquiry",
-    "sending": "Sending…",
-    "previewTitle": "Preview only: not sent",
-    "previewBody": "This demo does not send or save anything you enter.",
-    "privacy": "Preview site: nothing you enter here is sent or saved.",
-    "fromQuote": "We have filled in the cut from your quote request. You can change it below.",
+    "submit": "Open in Telegram",
+    "telegramNote": "This opens Telegram with your details filled in. Press Send in Telegram to reach us.",
+    "privacy": "Your details are sent through Telegram to our chat. This website does not receive or store them.",
+    "opened": "Telegram opened in a new tab.",
+    "openAgain": "Didn't open? Open Telegram",
+    "telegramMessage": {
+      "contactIntro": "Hello Best Beef, here is my order inquiry from your website.",
+      "businessIntro": "Hello Best Beef, here is my business inquiry from your website.",
+      "row": "{label}: {value}"
+    },
     "minimumOrder": "Minimum order: {kg} kg per cut.",
-    "chatTelegram": "Chat on Telegram",
     "errorSummary": "{count, plural, one {There is # problem} other {There are # problems}} with this form.",
     "errors": {
-      "tooLong": "This is too long. Use {max} characters or fewer."
+      "tooLong": "This is too long. Use {max} characters or fewer.",
+      "tooLongForTelegram": "Your details are too long for one Telegram message. Please shorten them and try again."
     },
     "fields": {
       "name": {

@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { ChillDial } from "@/components/about/chill-dial";
+import { CertificationBadges } from "@/components/certifications";
 import { HowToOrder } from "@/components/how-to-order";
 import { IconBadge } from "@/components/icons";
 import { MarqueeBand } from "@/components/marquee-band";
@@ -18,7 +19,8 @@ export const generateMetadata = () => pageMetadata("about");
 
 /**
  * About: Cambodian beef, given the time it deserves. Surfaces: dark hero and story, kraft mission
- * and vision, light 72 hours (#chill), dark How to order (#how-to-order, the same section as on
+ * and vision, light 72 hours (#chill, with the Halal / GMP / HACCP badge row linking to
+ * /business#certifications), dark How to order (#how-to-order, the same section as on
  * Home), light values, and a raised marquee band before the footer. The 72-hour dial comes before
  * How to order so the two light sections are never back to back. Only verified facts (CLAUDE.md
  * section 12); the engraved steer and the step photos are illustrations.
@@ -122,6 +124,8 @@ export default async function Page() {
               lang={lang("about.chill.title")}
               className="title-lg mt-3 max-w-[16ch] text-balance"
             />
+            {/* The certification badges (owner-stated, Round E): links to /business#certifications. */}
+            <CertificationBadges className="mt-8" />
           </div>
         </div>
       </section>

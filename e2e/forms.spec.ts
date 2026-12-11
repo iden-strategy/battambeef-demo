@@ -193,7 +193,7 @@ test.describe("business inquiry form", () => {
     await form.getByRole("button", { name: SUBMIT }).click();
 
     // One new tab, to our Telegram chat, with the details typed in (the exact text: telegram-form.spec.ts).
-    await expect(form.getByRole("status")).toContainText("Telegram opened in a new tab.");
+    await expect(form.getByRole("status")).toContainText("Telegram should open in a new tab. If it didn't, use the link below.");
     const opens = await readWindowOpens(page);
     expect(opens).toHaveLength(1);
     expect(opens[0].url.startsWith(`${TELEGRAM}?text=`)).toBe(true);
@@ -478,7 +478,7 @@ test.describe("contact form", () => {
     await form.getByLabel("Message").fill(`Hello there ${SECRET}`);
     await expect(form.locator("div[tabindex=\"-1\"]")).toHaveCount(0);
     await form.getByRole("button", { name: SUBMIT }).click();
-    await expect(form.getByRole("status")).toContainText("Telegram opened in a new tab.");
+    await expect(form.getByRole("status")).toContainText("Telegram should open in a new tab. If it didn't, use the link below.");
     const opens = await readWindowOpens(page);
     expect(opens).toHaveLength(1);
     expect(opens[0].url.startsWith(`${TELEGRAM}?text=`)).toBe(true);

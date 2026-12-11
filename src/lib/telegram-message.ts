@@ -10,13 +10,41 @@ export const MAX_TELEGRAM_HREF = 6000;
 
 /** Control characters (C0, DEL, C1) and the line/paragraph separators. */
 const CONTROL = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g;
-/** Bidirectional embedding, override and isolate characters (they can reorder what the chat shows). */
-const BIDI = /[\u202A-\u202E\u2066-\u2069]/g;
+/**
+ * Bidirectional marks, embeddings, overrides and isolates (they can reorder what the chat shows):
+ * U+061C, U+200E, U+200F, U+202A-U+202E, U+2066-U+2069. U+200B, U+200C and U+200D are NOT here:
+ * Khmer text needs them.
+ */
+const BIDI = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 const ELLIPSIS = "…";
+const REPLACEMENT = "\uFFFD";
 
-/** One line of visitor text: control characters become spaces, runs of spaces collapse, trimmed. */
+/** Fallback for engines without String.prototype.toWellFormed: each unpaired surrogate becomes U+FFFD. */
+export function wellFormedFallback(text: string): string {
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const next = i + 1 < text.length ? text.charCodeAt(i + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        out += text[i] + text[i + 1];
+        i++;
+      } else out += REPLACEMENT;
+    } else if (c >= 0xdc00 && c <= 0xdfff) out += REPLACEMENT;
+    else out += text[i];
+  }
+  return out;
+}
+
+/** The string with no unpaired surrogates (encodeURIComponent throws on those). */
+export function toWellFormed(text: string): string {
+  const native = (text as string & { toWellFormed?: () => string }).toWellFormed;
+  return typeof native === "function" ? native.call(text) : wellFormedFallback(text);
+}
+
+/** One line of visitor text: well-formed, bidi marks removed, control characters become spaces, runs of spaces collapse, trimmed. */
 export function cleanLine(raw: string): string {
-  return raw.replace(BIDI, "").replace(CONTROL, " ").replace(/\s+/g, " ").trim();
+  return toWellFormed(raw).replace(BIDI, "").replace(CONTROL, " ").replace(/\s+/g, " ").trim();
 }
 
 /** Free text that may keep its line breaks (at most one blank line in a row); otherwise as cleanLine. */

@@ -422,6 +422,35 @@
     "cta": "Order on Telegram",
     "ctaMessage": "Hello Best Beef, I'd like to place an order."
   },
+  "certifications": {
+    "label": "Safety & regulatory standards",
+    "title": "Certifications & standards.",
+    "seeAll": "See our certifications",
+    "items": {
+      "gmp": {
+        "title": "GMP (Good Manufacturing Practice)",
+        "p1": "Standardised technical flow lines ensuring consistent, clean results.",
+        "p2": "Highly hygienic operational staff with structured safety attire.",
+        "p3": "Continuous inspection of workspace sanitation.",
+        "alt": "GMP certified badge"
+      },
+      "haccp": {
+        "title": "HACCP (Hazard Analysis and Critical Control Point)",
+        "p1": "Comprehensive monitoring at all physical control checkpoints.",
+        "p2": "Immediate thermal control systems on cold storage chains.",
+        "p3": "Independent laboratory analysis of finished packaged lots.",
+        "alt": "HACCP badge"
+      },
+      "halal": {
+        "title": "Halal dietary guidelines",
+        "p1": "100% compliant processing techniques.",
+        "p2": "Sourcing restricted strictly to verified healthy farm stock.",
+        "p3": "Dedicated, segregated storage and processing lines for complete safety.",
+        "alt": "Halal Cambodia seal"
+      }
+    },
+    "note": "Certificates available on request."
+  },
   "about": {
     "hero": {
       "label": "About Best Beef",
@@ -811,7 +840,7 @@
     "submit": "Open in Telegram",
     "telegramNote": "This opens Telegram with your details filled in. Press Send in Telegram to reach us.",
     "privacy": "Your details are sent through Telegram to our chat. This website does not receive or store them.",
-    "opened": "Telegram opened in a new tab.",
+    "opened": "Telegram should open in a new tab. If it didn't, use the link below.",
     "openAgain": "Didn't open? Open Telegram",
     "telegramMessage": {
       "contactIntro": "Hello Best Beef, here is my order inquiry from your website.",
@@ -822,7 +851,8 @@
     "errorSummary": "{count, plural, one {There is # problem} other {There are # problems}} with this form.",
     "errors": {
       "tooLong": "This is too long. Use {max} characters or fewer.",
-      "tooLongForTelegram": "Your details are too long for one Telegram message. Please shorten them and try again."
+      "tooLongForTelegram": "Your details are too long for one Telegram message. Please shorten them and try again.",
+      "prepareFailed": "Something went wrong preparing your Telegram message. Please check your details and try again."
     },
     "fields": {
       "name": {

@@ -147,6 +147,29 @@ test.describe("Our Cuts: the cow map is the only filter", () => {
     await expect(page.getByRole("link", { name: "ភាសាខ្មែរ" }).first()).toHaveAttribute("href", "/km/business/cuts");
   });
 
+  for (const hash of ["#%3Cscript%3E", "#__proto__", "#constructor", "#" + "a".repeat(5000)]) {
+    const label = hash.length > 30 ? "a 5,000-character hash" : hash;
+    test("hostile hash " + label + ": nothing selected, all cuts show, no console errors, no layout shift", async ({ page }) => {
+      const errors: string[] = [];
+      page.on("console", (msg) => {
+        if (msg.type() === "error") errors.push(msg.text());
+      });
+      page.on("pageerror", (e) => errors.push(String(e)));
+      await page.addInitScript(watchLayoutShifts);
+      await page.goto("/en/business/cuts" + hash, { waitUntil: "load" });
+      await waitForMotionReady(page);
+      await expect(cards(page)).toHaveCount(TOTAL);
+      expect(await cardIds(page)).toEqual(ALL_IDS);
+      await expect(selectedChip(page)).toHaveCount(0);
+      await expect(showAll(page)).toHaveCount(0);
+      await expect(count(page)).toHaveText(countText("en", TOTAL));
+      await page.waitForTimeout(500);
+      const { cls, shifts } = await readLayoutShifts(page);
+      expect(cls, shifts.join("\n")).toBe(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
   test("deep links: #part preselects and filters; #all-cuts and an unknown or empty part show everything", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/en/business/cuts#loin");

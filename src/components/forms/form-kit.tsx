@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { maxFor, type Errors, type Values } from "@/components/forms/validation";
 import { useFallbackLang } from "@/i18n/use-fallback-lang";
-import { buildFormLink, type FormMessage } from "@/lib/telegram-message";
+import { buildFormLink, type FormLink, type FormMessage } from "@/lib/telegram-message";
 import { cn } from "@/lib/utils";
 
 // Order forms (CLAUDE.md sections 11 and 12): they validate, then open our Telegram chat in a new
@@ -120,8 +120,17 @@ export function TelegramForm({ id, validate, message, telegramHref, multi = [], 
     if (!form) return;
     const values = readValues(form, multi);
     const next = validate(values);
-    const link = Object.keys(next).length === 0 ? buildFormLink({ chatHref: telegramHref, row: (label, value) => t("telegramMessage.row", { label, value }), ...message(values) }) : null;
-    if (link && !link.ok) next[FORM_ERROR] = "errors.tooLongForTelegram";
+    let link: FormLink | null = null;
+    if (Object.keys(next).length === 0) {
+      try {
+        link = buildFormLink({ chatHref: telegramHref, row: (label, value) => t("telegramMessage.row", { label, value }), ...message(values) });
+        if (!link.ok) next[FORM_ERROR] = "errors.tooLongForTelegram";
+      } catch {
+        // Safety net: anything unexpected while building the link. Open nothing, never log the values.
+        link = null;
+        next[FORM_ERROR] = "errors.prepareFailed";
+      }
+    }
     setErrors(next);
     setFieldOrder(Array.from(form.elements, (el) => (el as HTMLInputElement).name).filter(Boolean));
     if (!link?.ok) {

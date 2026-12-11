@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { BusinessSubnav } from "@/components/business-subnav";
+import { CertificationsSection } from "@/components/certifications";
 import { BusinessForm } from "@/components/forms/business-form";
 import { IconBadge } from "@/components/icons";
 import { CountUp } from "@/components/motion/count-up";
@@ -34,8 +35,9 @@ const SMALL_TITLE = "title-md [--fs:clamp(1.25rem,1.1rem+0.5vw,1.5rem)]";
 
 /**
  * For Business overview (/business; sub-pages: /business/cuts, /business/knowledge): a reliable partner for professional kitchens. Surfaces: dark hero and offers,
- * light steps (breathing section), kraft reasons, light enquiry form (easier to read and fill in).
- * Only the 72-hour chilling point is stated as fact; the rest says "Details being confirmed".
+ * dark certifications (#certifications), light steps (breathing section), kraft reasons, light
+ * enquiry form (easier to read and fill in). Stated as fact: the 72-hour chilling point, and the
+ * owner-stated Halal, GMP and HACCP (Round E, certifications only); the rest says "Details being confirmed".
  */
 export default async function Page() {
   const t = await getTranslations("forBusiness");
@@ -103,7 +105,10 @@ export default async function Page() {
         </div>
       </section>
 
-      {/* 3. How to work with us (light: breathing section). The line between the steps draws
+      {/* 3. Certifications & standards (dark, #certifications): Halal, GMP, HACCP, owner-stated. */}
+      <CertificationsSection />
+
+      {/* 4. How to work with us (light: breathing section). The line between the steps draws
           itself with the scroll: vertical on phones, horizontal from 1024px. */}
       <section data-surface="light" aria-labelledby="steps-heading" className="section">
         <div className="container-page">
@@ -148,7 +153,7 @@ export default async function Page() {
         </div>
       </section>
 
-      {/* 4. Why Best Beef (kraft: this page's one kraft section). */}
+      {/* 5. Why Best Beef (kraft: this page's one kraft section). */}
       <section data-surface="kraft" aria-labelledby="why-heading" className="section">
         <div className="container-page">
           <SectionHeading id="why-heading" label={tx("why.label")} title={tx("why.title")} titleClassName="text-accent-text" />
@@ -181,7 +186,7 @@ export default async function Page() {
         </div>
       </section>
 
-      {/* 5. Business enquiry form (light: easier to read and fill in). */}
+      {/* 6. Business enquiry form (light: easier to read and fill in). */}
       <section id="enquiry" data-surface="light" aria-labelledby="enquiry-heading" className="section border-t border-border">
         <div className="container-page grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
           <div className="lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:self-start">

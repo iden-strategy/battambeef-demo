@@ -10,6 +10,7 @@ import { BUSINESS_POINTS, FEATURED_CUT_IDS, STATEMENT_PILLS } from "@/lib/data/h
 import { HERO_SLIDES, HERO_STEAK_IMAGE } from "@/lib/data/hero";
 import { ABOUT_IMAGES, CHILL_HOURS, STORY_CHAPTERS, VALUES } from "@/lib/data/about";
 import { ORDER_STEPS } from "@/lib/data/how-to-order";
+import { CERTIFICATIONS } from "@/lib/data/certifications";
 import { BUSINESS_TYPES, OFFERS, STEPS, WEEKLY_VOLUMES, WHY_POINTS } from "@/lib/data/business";
 import { FAQ, FEATURED_RECIPE_IDS, GUIDE_METHODS, QUICK_LINKS, RECIPES, STORAGE_CARDS, type Recipe } from "@/lib/data/knowledge";
 import { BRAND_COLORS, type BrandColor } from "@/lib/data/brand";
@@ -87,6 +88,8 @@ export const getBrandColor = (key: BrandColor["key"]) => BRAND_COLORS.find((c) =
 export const getChillHours = () => CHILL_HOURS;
 /** "How to order": the four steps, in order, with their 3:2 photos. */
 export const getOrderSteps = () => ORDER_STEPS;
+/** Certifications & standards (owner-stated): For Business #certifications and the About badge row only. */
+export const getCertifications = () => CERTIFICATIONS;
 
 /** The hero slides, each with its cut (a slide whose cut is missing fails the build). */
 export const getHeroSlides = () =>

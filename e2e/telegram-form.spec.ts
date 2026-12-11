@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { LIMITS } from "@/components/forms/validation";
 import { getCuts, getTelegramLink } from "@/lib/data";
 import { telegramTextHref } from "@/lib/telegram-link";
-import { MAX_TELEGRAM_HREF, buildFormLink, cleanLine, cleanNotes, type FormLinkInput } from "@/lib/telegram-message";
+import { MAX_TELEGRAM_HREF, buildFormLink, cleanLine, cleanNotes, toWellFormed, wellFormedFallback, type FormLinkInput } from "@/lib/telegram-message";
 import { readWindowOpens, recordWindowOpen } from "./helpers";
 
 // Round D: both order forms (Order Inquiry /contact, Business inquiry /business#enquiry) validate,
@@ -261,6 +261,71 @@ test.describe("Telegram form message (no browser)", () => {
     expect(buildFormLink(input)).toEqual({ ok: false });
     expect(buildFormLink({ chatHref: TELEGRAM, row: rowFor("km"), intro: "x", rows: [{ label: "a", value: khmerText(700) }] })).toEqual({ ok: false });
   });
+  test("lone surrogates become U+FFFD in one-line fields and in the notes; the link is valid", () => {
+    const hi = chr(0xd800), lo = chr(0xdc00), fffd = chr(0xfffd);
+    expect(cleanLine("a" + hi + "b")).toBe("a" + fffd + "b");
+    expect(cleanLine("a" + lo + "b")).toBe("a" + fffd + "b");
+    expect(cleanLine("end" + hi)).toBe("end" + fffd);
+    expect(cleanNotes("one" + hi + "\ntwo" + lo + "x")).toBe("one" + fffd + "\ntwo" + fffd + "x");
+    // A valid pair is kept.
+    const emoji = "\u{1F969}";
+    expect(cleanLine("steak " + emoji)).toBe("steak " + emoji);
+    // The whole link builds (encodeURIComponent would throw on a lone surrogate) and decodes.
+    for (const bad of [hi, lo]) {
+      const link = buildFormLink({ chatHref: TELEGRAM, row: rowFor("en"), intro: "Hi", rows: [{ label: "Name", value: "Da" + bad + "ra" }], notes: { label: "Message", value: "Hel" + bad + "lo\nline" + bad } });
+      expect(link.ok).toBe(true);
+      if (link.ok) {
+        expect(() => decodeURIComponent(link.href)).not.toThrow();
+        expect(new URL(link.href).searchParams.get("text")).toBe("Hi\n\nName: Da" + fffd + "ra\nMessage: Hel" + fffd + "lo\nline" + fffd);
+        expect(link.href).toContain("%EF%BF%BD");
+      }
+    }
+  });
+
+  test("the fallback (no String.prototype.toWellFormed) replaces each unpaired surrogate and keeps pairs", () => {
+    const hi = chr(0xd800), lo = chr(0xdc00), fffd = chr(0xfffd), emoji = "\u{1F969}";
+    expect(wellFormedFallback("plain សាច់គោ")).toBe("plain សាច់គោ");
+    expect(wellFormedFallback(hi)).toBe(fffd);
+    expect(wellFormedFallback(lo)).toBe(fffd);
+    expect(wellFormedFallback(hi + hi)).toBe(fffd + fffd);
+    expect(wellFormedFallback(lo + hi)).toBe(fffd + fffd);
+    expect(wellFormedFallback("a" + hi + "b" + lo + "c")).toBe("a" + fffd + "b" + fffd + "c");
+    expect(wellFormedFallback(emoji + hi + emoji)).toBe(emoji + fffd + emoji);
+    expect(wellFormedFallback(hi + emoji + lo)).toBe(fffd + emoji + fffd);
+    // The public helper gives the same answer, with or without the native method.
+    expect(toWellFormed("x" + hi + emoji)).toBe("x" + fffd + emoji);
+    const proto = String.prototype as unknown as { toWellFormed?: () => string };
+    const native = proto.toWellFormed;
+    try {
+      delete proto.toWellFormed;
+      expect(toWellFormed("x" + hi + emoji + lo)).toBe("x" + fffd + emoji + fffd);
+      expect(cleanLine("a" + lo + "b")).toBe("a" + fffd + "b");
+    } finally {
+      if (native) proto.toWellFormed = native;
+    }
+  });
+
+  test("U+200E, U+200F and U+061C are stripped like the other bidi controls", () => {
+    for (const code of [0x200e, 0x200f, 0x061c]) {
+      const mark = chr(code);
+      expect(cleanLine("Dara" + mark + "Sok")).toBe("DaraSok");
+      expect(cleanLine(mark + "Dara Sok" + mark)).toBe("Dara Sok");
+      expect(cleanNotes("one" + mark + "\ntwo" + mark)).toBe("one\ntwo");
+      const link = buildFormLink({ chatHref: TELEGRAM, row: rowFor("en"), intro: "Hi", rows: [{ label: "Name", value: "Da" + mark + "ra" }] });
+      expect(link.ok && link.text).toBe("Hi\n\nName: Dara");
+      expect(link.ok && link.href).not.toMatch(/%E2%80%8E|%E2%80%8F|%D8%9C/);
+    }
+  });
+
+  test("U+200B, U+200C and U+200D survive inside Khmer text", () => {
+    const zwsp = chr(0x200b), zwnj = chr(0x200c), zwj = chr(0x200d);
+    const khmer = "សាច់" + zwsp + "គោ" + zwnj + "កម្ពុជា" + zwj + "ល្អ";
+    expect(cleanLine(khmer)).toBe(khmer);
+    expect(cleanNotes(khmer + "\n" + khmer)).toBe(khmer + "\n" + khmer);
+    const link = buildFormLink({ chatHref: TELEGRAM, row: rowFor("km"), intro: "សួស្តី", rows: [{ label: "ឈ្មោះ", value: khmer }] });
+    expect(link.ok && link.text).toBe("សួស្តី\n\nឈ្មោះ៖ " + khmer);
+  });
+
 });
 
 // In the browser: the forms build exactly that link and open it in a new tab.
@@ -304,6 +369,66 @@ test.describe("the order forms open the Telegram link", () => {
     await expect(again).toHaveAttribute("target", "_blank");
     await expect(again).toHaveAttribute("rel", "noopener noreferrer");
     await expect(form.getByRole("status")).toContainText(en.forms.opened);
+  });
+
+  test("lone surrogates in a one-line field and in the notes: Telegram still opens, with U+FFFD in place", async ({ page }) => {
+    await page.goto("/en/contact");
+    const form = page.locator("#contact-form");
+    await form.locator("#contact-form-phone").fill("012 345 678");
+    await form.locator("#contact-form-enquiryType").selectOption("order");
+    await page.evaluate(() => {
+      const set = (id: string, value: string) => {
+        const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement;
+        el.value = value;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      set("contact-form-name", "Dara" + String.fromCharCode(0xd800) + "Sok");
+      set("contact-form-message", "Hi" + String.fromCharCode(0xdc00) + "\nthere" + String.fromCharCode(0xd83e));
+    });
+    await form.locator("button[type=submit]").click();
+    await expect(form.locator("[data-telegram-send]")).toBeVisible();
+    const opens = await readWindowOpens(page);
+    expect(opens).toHaveLength(1);
+    expect(() => decodeURIComponent(opens[0].url)).not.toThrow();
+    const text = new URL(opens[0].url).searchParams.get("text")!;
+    expect(text).toContain("Your name: Dara" + chr(0xfffd) + "Sok");
+    expect(text).toContain("Message: Hi" + chr(0xfffd) + "\nthere" + chr(0xfffd));
+    expect(text).not.toMatch(/[\uD800-\uDFFF]/);
+  });
+
+  test("safety net: if building the link fails for any reason, nothing opens and a generic error shows", async ({ page }) => {
+    await page.goto("/en/contact");
+    const form = page.locator("#contact-form");
+    await fillContact(page, { name: "Dara Sok", phone: "012 345 678", message: "Weekly order." });
+    await form.locator("#contact-form-enquiryType").selectOption("order");
+    await page.evaluate(() => {
+      window.encodeURIComponent = () => {
+        throw new URIError("test");
+      };
+    });
+    await form.locator("button[type=submit]").click();
+    const summary = form.locator('div[tabindex="-1"]');
+    await expect(summary).toBeFocused();
+    await expect(summary.getByRole("link")).toHaveCount(1);
+    await expect(summary.getByRole("link")).toHaveText(en.forms.errors.prepareFailed);
+    expect(await readWindowOpens(page)).toEqual([]);
+    await expect(form.locator("[data-telegram-send]")).toHaveCount(0);
+    await expect(form.getByRole("status")).toHaveText("");
+  });
+
+  test("km: the safety-net error is shown in Khmer", async ({ page }) => {
+    await page.goto("/km/contact");
+    const form = page.locator("#contact-form");
+    await fillContact(page, { name: "សុខ ដារា", phone: "012 345 678", message: "ការបញ្ជាទិញ។" });
+    await form.locator("#contact-form-enquiryType").selectOption("order");
+    await page.evaluate(() => {
+      window.encodeURIComponent = () => {
+        throw new URIError("test");
+      };
+    });
+    await form.locator("button[type=submit]").click();
+    await expect(form.locator('div[tabindex="-1"]').getByRole("link")).toHaveText(km.forms.errors.prepareFailed);
+    expect(await readWindowOpens(page)).toEqual([]);
   });
 
   test("km /contact: the exact Khmer message", async ({ page }) => {
